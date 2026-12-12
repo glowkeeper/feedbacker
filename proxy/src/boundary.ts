@@ -26,7 +26,9 @@ import * as z from "zod";
 // marks, the moderator's own judgements, and the AI reading's levels and rationales), approved as sent, and no submission, brief or comment of the marker's.
 // An overall-comment suggestion request (ADR 0011) is sent one block alone: how the sample was chosen and, for each sampled submission, the original marker's
 // overall mark and the moderator's own verdict, marks and comment, approved as sent: no rubric, submission, brief or AI reading.
-export const BLOCK_KINDS = ["rubric", "brief", "guide", "submission", "marking", "feedback", "rubric_image"] as const;
+// A quiz equal-credit request (ADR 0017) is sent one block alone: one question's wording, key, scheme and maximum mark, and its students' distinct answers,
+// anonymised and approved as sent: no marks, no student IDs, no rubric, submission or brief.
+export const BLOCK_KINDS = ["rubric", "brief", "guide", "submission", "marking", "feedback", "rubric_image", "quiz"] as const;
 
 /** The instructions a drafting request is sent with, and only a drafting request: "feedback-v1", "feedback-v2", … */
 export const isDraftingPrompt = (version: string) => /^feedback-v\d+$/.test(version);
@@ -38,6 +40,9 @@ export const isVerdictPrompt = (version: string) => /^verdict-comment-v\d+$/.tes
 
 /** The instructions an overall-comment suggestion request is sent with, and only that request: "overall-comment-v1", … (ADR 0011). */
 export const isOverallPrompt = (version: string) => /^overall-comment-v\d+$/.test(version);
+
+/** The instructions a quiz equal-credit request is sent with, and only that request: "quiz-equal-credit-v1", … (ADR 0017). */
+export const isQuizPrompt = (version: string) => /^quiz-equal-credit-v\d+$/.test(version);
 
 /** The instructions a rubric transcription request is sent with, and only that request: "rubric-transcription-v1", … */
 export const isTranscriptionPrompt = (version: string) => /^rubric-transcription-v\d+$/.test(version);
@@ -137,6 +142,49 @@ export function renderParts(block: Block): string | Part[] {
 /** Every figure sent in a request. */
 export const figuresOf = (request: ReadRequest) => request.blocks.flatMap((b) => b.figures);
 
+/** The blocks a kind of request may be sent, as the kinds in order, and what is said when it is sent others. */
+interface RequestShape {
+  is: (version: string) => boolean;
+  allows: (kinds: string) => boolean;
+  message: (kinds: string) => string;
+  /** Whether a submission's figures may go with it (ADR 0007): in a reading or a proposal, not in drafting or suggesting an edit. */
+  figures: boolean;
+}
+
+const only = (allowed: string) => (kinds: string) => kinds === allowed;
+
+/** Each kind of request that has instructions of its own, and the one shape of blocks it may carry. */
+const REQUEST_SHAPES: RequestShape[] = [
+  { is: isQuizPrompt, allows: only("quiz"), message: (kinds) => `a quiz equal-credit request's block must be one question and its answers alone (got ${kinds})`, figures: true },
+  { is: isOverallPrompt, allows: only("marking"), message: (kinds) => `an overall-comment suggestion request's block must be the moderation's verdicts alone (got ${kinds})`, figures: true },
+  { is: isVerdictPrompt, allows: only("rubric,marking"), message: (kinds) => `a verdict suggestion request's blocks must be a rubric, then the moderation of one submission (got ${kinds})`, figures: true },
+  { is: isEditPrompt, allows: only("rubric,marking,feedback"), message: (kinds) => `a suggestion request's blocks must be a rubric, the educator's marking, then their feedback (got ${kinds})`, figures: false },
+  {
+    is: isDraftingPrompt,
+    // The rubric, an optional brief, an optional feedback guide, the submission, then the marking.
+    allows: (kinds) => /^rubric,(?:brief,)?(?:guide,)?submission,marking$/.test(kinds),
+    message: (kinds) => `a drafting request's blocks must be a rubric, an optional brief, an optional feedback guide, one submission, then the educator's marking (got ${kinds})`,
+    figures: false,
+  },
+];
+
+/** Any other instructions are a reading's or a proposal's: the rubric, an optional brief, then one submission; and nothing of the others' blocks. */
+const READING: RequestShape = {
+  is: () => true,
+  allows: (kinds) => kinds === "rubric,brief,submission" || kinds === "rubric,submission",
+  message: (kinds) =>
+    kinds.includes("quiz")
+      ? "a quiz question may be sent only in a quiz equal-credit request"
+      : kinds.includes("feedback")
+        ? "the educator's feedback may be sent only in a suggestion request"
+        : kinds.includes("marking") || kinds.includes("guide")
+          ? "the educator's marking and feedback guide may be sent only in a drafting request"
+          : `blocks must be a rubric, an optional brief, then one submission (got ${kinds})`,
+  figures: true,
+};
+
+const shapeOf = (version: string): RequestShape => REQUEST_SHAPES.find((s) => s.is(version)) ?? READING;
+
 /**
  * Check the request's shape against the rules on what the AI may be sent. The order is
  * fixed, stable content first: the rubric, an optional brief, then exactly
@@ -158,31 +206,8 @@ export function checkBoundary(request: ReadRequest): void {
     checkSchemaSize(request);
     return;
   }
-  const drafting = isDraftingPrompt(request.prompt.version);
-  const editing = isEditPrompt(request.prompt.version);
-  const verdicting = isVerdictPrompt(request.prompt.version);
-  const overall = isOverallPrompt(request.prompt.version);
-  const reading = kinds === "rubric,brief,submission" || kinds === "rubric,submission";
-  // A drafting request: the rubric, an optional brief, an optional feedback guide, the submission, then the marking.
-  const draftingShape = /^rubric,(?:brief,)?(?:guide,)?submission,marking$/.test(kinds);
-  if (overall ? kinds !== "marking" : verdicting ? kinds !== "rubric,marking" : editing ? kinds !== "rubric,marking,feedback" : drafting ? !draftingShape : !reading) {
-    throw new Refusal(
-      "boundary",
-      overall
-        ? `an overall-comment suggestion request's block must be the moderation's verdicts alone (got ${kinds})`
-        : verdicting
-        ? `a verdict suggestion request's blocks must be a rubric, then the moderation of one submission (got ${kinds})`
-        : editing
-          ? `a suggestion request's blocks must be a rubric, the educator's marking, then their feedback (got ${kinds})`
-        : drafting
-          ? `a drafting request's blocks must be a rubric, an optional brief, an optional feedback guide, one submission, then the educator's marking (got ${kinds})`
-          : kinds.includes("feedback")
-            ? "the educator's feedback may be sent only in a suggestion request"
-            : kinds.includes("marking") || kinds.includes("guide")
-              ? "the educator's marking and feedback guide may be sent only in a drafting request"
-              : `blocks must be a rubric, an optional brief, then one submission (got ${kinds})`,
-    );
-  }
+  const shape = shapeOf(request.prompt.version);
+  if (!shape.allows(kinds)) throw new Refusal("boundary", shape.message(kinds));
   for (const block of request.blocks) {
     if (block.kind !== "rubric" && block.kind !== "brief" && block.approved_sha256 === null) {
       throw new Refusal("boundary", `the ${block.kind} block has no approval hash`);
@@ -193,7 +218,7 @@ export function checkBoundary(request: ReadRequest): void {
     if (block.approved_sha256 !== null && sha256Text(block.text) !== block.approved_sha256) {
       throw new Refusal("boundary", `the ${block.kind} text does not match its approval hash`);
     }
-    checkFigures(block, !drafting && !editing);
+    checkFigures(block, shape.figures);
   }
   checkSchemaSize(request);
 }

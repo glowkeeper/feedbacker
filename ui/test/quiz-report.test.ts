@@ -147,6 +147,6 @@ test("a failed export leaves the last one as it was", async () => {
 
 test("the blocks can be built without a workspace", async () => {
   const { quiz, attempts, checks } = await loadCheckedQuiz(ws);
-  const blocks = quizReportBlocks({ quiz, attempts, findings: checks.findings, decisions: new Map(), recommendations: null });
+  const blocks = quizReportBlocks({ quiz, attempts, findings: checks.findings, equivalences: [], decisions: new Map(), recommendations: null });
   expect(blocks[0]).toMatchObject({ kind: "heading", level: 1 });
 });

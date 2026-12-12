@@ -80,7 +80,7 @@ export const OUTPUT_SCHEMA: Record<string, unknown> = (() => {
 // --- The proxy, as the reading sees it ----------------------------------------------------------
 
 export interface ReadingBlock {
-  kind: "rubric" | "brief" | "guide" | "submission" | "marking" | "feedback" | "rubric_image"; // "rubric_image": a rubric transcription request's only block, the image of a rubric (rubricReading.ts);  "guide" and "marking": the educator's feedback guide and marking, in a drafting request (drafting.ts); "marking" and "feedback" in a suggestion request (suggestEdit.ts)
+  kind: "rubric" | "brief" | "guide" | "submission" | "marking" | "feedback" | "rubric_image" | "quiz"; // "quiz": one question and its answers, alone (quizEquivalence.ts); "rubric_image": a rubric transcription request's only block, the image of a rubric (rubricReading.ts);  "guide" and "marking": the educator's feedback guide and marking, in a drafting request (drafting.ts); "marking" and "feedback" in a suggestion request (suggestEdit.ts)
   heading: string;
   text: string;
   approved_sha256: string | null;
@@ -874,9 +874,10 @@ export async function keepReading(ws: Workspace, id: string, response: ProxyResp
 export interface CallInputs {
   provider: string;
   prompt_version: string;
-  rubric_version: string;
-  approval_id: string;
-  approved_text_sha256: string;
+  /** Null for a call that has no rubric (a quiz's). */
+  rubric_version: string | null;
+  approval_id: string | null;
+  approved_text_sha256: string | null;
   brief_approval_id: string | null;
   brief_sha256: string | null;
   /** The figures sent with it (ADR 0007): placeholder and hash. */

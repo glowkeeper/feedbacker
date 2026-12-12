@@ -10916,6 +10916,81 @@
           "value": ""
         }
       ]
+    },
+    {
+      "name": "quiz equivalences fixture",
+      "type": "QuizEquivalences",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/equivalences.json"
+    },
+    {
+      "name": "quiz equivalence naming one answer",
+      "type": "QuizEquivalences",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/equivalences.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "suggestions",
+            0,
+            "answers"
+          ],
+          "value": [{"ref": "KEY", "normal": null, "sent": "chlorophyll"}]
+        }
+      ]
+    },
+    {
+      "name": "quiz equivalence with no evidence",
+      "type": "QuizEquivalences",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/equivalences.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "suggestions",
+            0,
+            "evidence"
+          ],
+          "value": []
+        }
+      ]
+    },
+    {
+      "name": "quiz equivalence with evidence that is not known",
+      "type": "QuizEquivalences",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/equivalences.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "suggestions",
+            0,
+            "evidence"
+          ],
+          "value": ["a hunch"]
+        }
+      ]
+    },
+    {
+      "name": "model call with a rubric version but no approval",
+      "type": "QuizEquivalences",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/equivalences.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "suggestions",
+            0,
+            "call",
+            "rubric_version"
+          ],
+          "value": "v1"
+        }
+      ]
     }
   ]
 }

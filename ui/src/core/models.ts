@@ -744,6 +744,9 @@ export const TokenUsage = z.strictObject({
 });
 export type TokenUsage = z.output<typeof TokenUsage>;
 
+/** The instructions of the requests that have no rubric to be made against: a quiz's. */
+const CALLS_WITHOUT_A_RUBRIC = /^quiz-/;
+
 /** Provenance for one model call (ADR 0003). */
 export const ModelCall = z
   .strictObject({
@@ -752,9 +755,9 @@ export const ModelCall = z
     model_reported: optional(z.string()),
     request_id: optional(z.string()),
     prompt_version: NonEmptyText,
-    rubric_version: NonEmptyText,
-    approval_id: Identifier,
-    approved_text_sha256: Sha256,
+    rubric_version: optional(NonEmptyText).describe("The rubric the call was made against: null for a call that has none (a quiz's)."),
+    approval_id: optional(Identifier),
+    approved_text_sha256: optional(Sha256),
     brief_approval_id: optional(Identifier).describe(
       "The approved brief included in the request, if any.",
     ),
@@ -777,6 +780,10 @@ export const ModelCall = z
     error: optional(z.string()),
   })
   .superRefine((call, ctx) => {
+    const rubricFields = [call.rubric_version, call.approval_id, call.approved_text_sha256];
+    const present = rubricFields.filter((f) => f !== null).length;
+    if (present !== 0 && present !== rubricFields.length) return fail(ctx, "a call has all of rubric_version, approval_id and approved_text_sha256, or none of them");
+    if (present === 0 && !CALLS_WITHOUT_A_RUBRIC.test(call.prompt_version)) return fail(ctx, `a call made with '${call.prompt_version}' is made against an approved rubric and text`);
     if ((call.brief_approval_id === null) !== (call.brief_sha256 === null)) {
       return fail(ctx, "a brief in the call needs both brief_approval_id and brief_sha256");
     }
@@ -785,6 +792,42 @@ export const ModelCall = z
     }
   });
 export type ModelCall = z.output<typeof ModelCall>;
+
+// --- AI judgement of a quiz's answers ---------------------------------------
+
+export const EquivalenceEvidence = z.enum(["key", "question_wording", "scheme", "answer_wording"]);
+export type EquivalenceEvidence = z.output<typeof EquivalenceEvidence>;
+
+/**
+ * The AI's suggestion that different answers to one question deserve the same credit. It highlights and does not decide:
+ * the educator accepts or rejects it, and nothing changes a mark. `normal` is an answer as the checks compare it (null
+ * for the key), `sent` is the anonymised text the AI was sent for it, and `ref` is the name it had in the request.
+ */
+export const AnswerEquivalence = z.strictObject({
+  id: NonEmptyText.describe("Stable for the same answers to the same question, so a decision stays with it."),
+  question_id: Identifier,
+  answers: z.array(z.strictObject({ ref: NonEmptyText, normal: optional(z.string()), sent: z.string() })).min(2),
+  reason: NonEmptyText,
+  evidence: z.array(EquivalenceEvidence).min(1).describe("What the AI says it relied on."),
+  call: ModelCall,
+  provenance: Provenance,
+});
+export type AnswerEquivalence = z.output<typeof AnswerEquivalence>;
+
+/** The AI's suggestions on a quiz's answers, for the reviews the quiz was imported from. */
+export const QuizEquivalences = z
+  .strictObject({
+    kind: z.literal("quiz_equivalences").default("quiz_equivalences"),
+    quiz_id: Identifier,
+    suggestions: z.array(AnswerEquivalence).default([]),
+    provenance: Provenance,
+  })
+  .superRefine((record, ctx) => {
+    const errors: string[] = [];
+    collectUnique(record.suggestions.map((x) => x.id), "suggestion of equal credit", errors);
+    if (errors.length) fail(ctx, errors.join("; "));
+  });
+export type QuizEquivalences = z.output<typeof QuizEquivalences>;
 
 export const EvidenceQuote = z.strictObject({
   text: NonEmptyText,
@@ -1474,6 +1517,7 @@ export const CONTRACT_TYPES = {
   QuizAttempt,
   QuizFindingDecisions,
   QuizRecommendations,
+  QuizEquivalences,
   AISuggestion,
   ModeratorJudgement,
   SubmissionVerdict,
