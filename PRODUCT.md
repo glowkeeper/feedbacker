@@ -349,6 +349,15 @@ cannot be removed.
    anonymised, and no student's ID, no count and nothing else; the marker's
    marks and comments are sent here, and only here, because a scheme can only
    be worked back from them. Each request is shown in full before it is sent.
+   **Asking for a proposed mark** is sent one distinct answer at a time: the
+   question's wording, its key, how partial credit is given, what it is worth,
+   and that one answer, anonymised, and nothing else: no other answer and no
+   mark. **Asking for feedback on a quiz** is sent one student at a time, for the
+   questions the educator marked below full marks: each question's wording and
+   key, that student's answer and the educator's comment, anonymised, and the
+   marks the educator gave; where the correct answers are not released the AI is
+   told not to state them and a draft that does is left out. Each request is
+   shown in full before it is sent.
 3. **What the AI is never sent:**
    - original files or their metadata;
    - the pseudonym key;

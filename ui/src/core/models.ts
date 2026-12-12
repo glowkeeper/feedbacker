@@ -887,6 +887,103 @@ export const QuizSchemes = z
   });
 export type QuizSchemes = z.output<typeof QuizSchemes>;
 
+// --- Marking a quiz ------------------------------------------------------------
+
+/**
+ * A mark the educator gave a student's response, kept apart from the marks imported with the attempt (which are the
+ * original marker's). `from_proposal` names the AI's proposal it was made from, if it was; the mark is the educator's
+ * either way.
+ */
+export const EducatorMark = z.strictObject({
+  submission_id: Identifier,
+  question_id: Identifier,
+  mark: z.number().min(0),
+  comment: optional(z.string()),
+  from_proposal: optional(NonEmptyText),
+  marked_at: Timestamp,
+});
+export type EducatorMark = z.output<typeof EducatorMark>;
+
+/** The educator's own marks on a quiz's responses, for the reviews the quiz was imported from. */
+export const QuizMarks = z
+  .strictObject({
+    kind: z.literal("quiz_marks").default("quiz_marks"),
+    quiz_id: Identifier,
+    marks: z.array(EducatorMark).default([]),
+    provenance: Provenance,
+  })
+  .superRefine((record, ctx) => {
+    const errors: string[] = [];
+    collectUnique(record.marks.map((m) => `${m.submission_id}/${m.question_id}`), "mark on a response", errors);
+    if (errors.length) fail(ctx, errors.join("; "));
+  });
+export type QuizMarks = z.output<typeof QuizMarks>;
+
+export const ProposalEvidence = z.enum(["key", "scheme", "question_wording", "answer_wording"]);
+export type ProposalEvidence = z.output<typeof ProposalEvidence>;
+
+/**
+ * The mark the AI proposes for an answer, against the key or the scheme. It is never a mark: it becomes the educator's
+ * only when they accept it, and applies to every response with the same answer (`normal`, as the checks compare it)
+ * that they haven't marked. `sent` is the anonymised answer the AI was sent.
+ */
+export const MarkProposal = z.strictObject({
+  id: NonEmptyText.describe("Stable for the same answer to the same question."),
+  question_id: Identifier,
+  normal: z.string(),
+  sent: z.string(),
+  proposed_mark: z.number().min(0),
+  reason: NonEmptyText,
+  evidence: z.array(ProposalEvidence).min(1).describe("What the AI says it relied on."),
+  call: ModelCall,
+  provenance: Provenance,
+});
+export type MarkProposal = z.output<typeof MarkProposal>;
+
+/** The AI's proposed marks on a quiz's answers, for the reviews the quiz was imported from. */
+export const QuizProposals = z
+  .strictObject({
+    kind: z.literal("quiz_proposals").default("quiz_proposals"),
+    quiz_id: Identifier,
+    proposals: z.array(MarkProposal).default([]),
+    provenance: Provenance,
+  })
+  .superRefine((record, ctx) => {
+    const errors: string[] = [];
+    collectUnique(record.proposals.map((x) => x.id), "proposed mark", errors);
+    if (errors.length) fail(ctx, errors.join("; "));
+  });
+export type QuizProposals = z.output<typeof QuizProposals>;
+
+/**
+ * Feedback drafted for one student on one question they lost marks on. It is a draft until the educator approves it;
+ * `edited` says whether the educator changed the AI's words. `call` is the call that drafted it.
+ */
+export const QuizFeedbackItem = z.strictObject({
+  submission_id: Identifier,
+  question_id: Identifier,
+  text: NonEmptyText,
+  edited: z.boolean(),
+  approved: z.boolean(),
+  call: ModelCall,
+});
+export type QuizFeedbackItem = z.output<typeof QuizFeedbackItem>;
+
+/** The feedback drafted on a quiz's questions, for the reviews the quiz was imported from. */
+export const QuizFeedback = z
+  .strictObject({
+    kind: z.literal("quiz_feedback").default("quiz_feedback"),
+    quiz_id: Identifier,
+    items: z.array(QuizFeedbackItem).default([]),
+    provenance: Provenance,
+  })
+  .superRefine((record, ctx) => {
+    const errors: string[] = [];
+    collectUnique(record.items.map((i) => `${i.submission_id}/${i.question_id}`), "feedback on a response", errors);
+    if (errors.length) fail(ctx, errors.join("; "));
+  });
+export type QuizFeedback = z.output<typeof QuizFeedback>;
+
 export const EvidenceQuote = z.strictObject({
   text: NonEmptyText,
   verified: z
@@ -1578,6 +1675,9 @@ export const CONTRACT_TYPES = {
   QuizEquivalences,
   QuizNoRubric,
   QuizSchemes,
+  QuizMarks,
+  QuizProposals,
+  QuizFeedback,
   AISuggestion,
   ModeratorJudgement,
   SubmissionVerdict,

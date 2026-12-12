@@ -938,6 +938,54 @@
       ],
       "type": "object"
     },
+    "EducatorMark": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from_proposal": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "mark": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "marked_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "question_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "submission_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "submission_id",
+        "question_id",
+        "mark",
+        "comment",
+        "from_proposal",
+        "marked_at"
+      ],
+      "type": "object"
+    },
     "EmbeddedCriterion": {
       "additionalProperties": false,
       "properties": {
@@ -1713,6 +1761,60 @@
         "points",
         "min_mark",
         "max_mark"
+      ],
+      "type": "object"
+    },
+    "MarkProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/ModelCall"
+        },
+        "evidence": {
+          "description": "What the AI says it relied on.",
+          "items": {
+            "$ref": "#/$defs/ProposalEvidence"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "id": {
+          "description": "Stable for the same answer to the same question.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "normal": {
+          "type": "string"
+        },
+        "proposed_mark": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "question_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sent": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "question_id",
+        "normal",
+        "sent",
+        "proposed_mark",
+        "reason",
+        "evidence",
+        "call",
+        "provenance"
       ],
       "type": "object"
     },
@@ -2590,6 +2692,15 @@
       ],
       "type": "string"
     },
+    "ProposalEvidence": {
+      "enum": [
+        "key",
+        "scheme",
+        "question_wording",
+        "answer_wording"
+      ],
+      "type": "string"
+    },
     "Provenance": {
       "additionalProperties": false,
       "properties": {
@@ -2991,6 +3102,72 @@
       ],
       "type": "object"
     },
+    "QuizFeedback": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/QuizFeedbackItem"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "quiz_feedback",
+          "default": "quiz_feedback",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "quiz_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "quiz_id",
+        "items",
+        "provenance"
+      ],
+      "type": "object"
+    },
+    "QuizFeedbackItem": {
+      "additionalProperties": false,
+      "properties": {
+        "approved": {
+          "type": "boolean"
+        },
+        "call": {
+          "$ref": "#/$defs/ModelCall"
+        },
+        "edited": {
+          "type": "boolean"
+        },
+        "question_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "submission_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "submission_id",
+        "question_id",
+        "text",
+        "edited",
+        "approved",
+        "call"
+      ],
+      "type": "object"
+    },
     "QuizFindingDecisions": {
       "additionalProperties": false,
       "properties": {
@@ -3058,6 +3235,37 @@
       ],
       "type": "object"
     },
+    "QuizMarks": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "quiz_marks",
+          "default": "quiz_marks",
+          "type": "string"
+        },
+        "marks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/EducatorMark"
+          },
+          "type": "array"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "quiz_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "quiz_id",
+        "marks",
+        "provenance"
+      ],
+      "type": "object"
+    },
     "QuizNoRubric": {
       "additionalProperties": false,
       "properties": {
@@ -3086,6 +3294,37 @@
         "kind",
         "quiz_id",
         "note",
+        "provenance"
+      ],
+      "type": "object"
+    },
+    "QuizProposals": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "quiz_proposals",
+          "default": "quiz_proposals",
+          "type": "string"
+        },
+        "proposals": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MarkProposal"
+          },
+          "type": "array"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "quiz_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "quiz_id",
+        "proposals",
         "provenance"
       ],
       "type": "object"
@@ -4151,6 +4390,15 @@
     },
     {
       "$ref": "#/$defs/QuizSchemes"
+    },
+    {
+      "$ref": "#/$defs/QuizMarks"
+    },
+    {
+      "$ref": "#/$defs/QuizProposals"
+    },
+    {
+      "$ref": "#/$defs/QuizFeedback"
     },
     {
       "$ref": "#/$defs/AISuggestion"

@@ -1,0 +1,42 @@
+{
+  "kind": "quiz_feedback",
+  "quiz_id": "quiz",
+  "items": [
+    {
+      "submission_id": "s1",
+      "question_id": "q01",
+      "text": "Think about which pigment is the main one in a leaf.",
+      "edited": false,
+      "approved": false,
+      "call": {
+        "provider": "anthropic",
+        "model_requested": "claude-sonnet-5",
+        "model_reported": "claude-sonnet-5",
+        "request_id": "req_synthetic",
+        "prompt_version": "quiz-feedback-v1",
+        "rubric_version": null,
+        "approval_id": null,
+        "approved_text_sha256": null,
+        "request_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+        "response_sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+        "stop_reason": "end_turn",
+        "usage": {
+          "input_tokens": 120,
+          "output_tokens": 40
+        },
+        "produced_by": "live",
+        "timestamp": "2026-01-03T09:00:00+00:00"
+      }
+    }
+  ],
+  "provenance": {
+    "source": "model calls",
+    "transformation": "generated",
+    "actor": {
+      "kind": "moderator",
+      "label": "moderator"
+    },
+    "timestamp": "2026-01-03T09:00:00+00:00",
+    "input_hashes": []
+  }
+}

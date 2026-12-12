@@ -1,5 +1,5 @@
 /**
- * Asking the AI about a quiz, one question at a time and only when the educator asks (ADR 0017). What differs between
+ * Asking the AI about a quiz, one request at a time and only when the educator asks (ADR 0017). What differs between
  * the kinds of request (what is sent for a question, and what is made of the answer) is each kind's own; the rest is
  * here, once: the plan the educator confirms (every request as it would be sent, with a worst-case cost), the check
  * just before sending that each request is still the one confirmed, the spend limit, and the record of every call.
@@ -11,9 +11,9 @@
 import { redactor } from "./anonymise.ts";
 import { failedCall } from "./drafting.ts";
 import { IdentifiersFound, type IdentifierMatch } from "./identifiers.ts";
-import type { ModelCall, Quiz, QuizAttempt, QuizQuestion } from "./models.ts";
-import { loadQuiz, loadQuizAttempts, QUIZ_CALLS, withAdoptedSchemes } from "./quizStore.ts";
-import { callRecord, type CallInputs, DEFAULT_CAP_USD, DEFAULT_MODEL, estimate, freePath, priceOf, type ProxyResponse, ReadingError, type ReadingProxy, type ReadingRequest, stampOf } from "./reading.ts";
+import type { EducatorMark, ModelCall, Quiz, QuizAttempt, QuizFeedbackItem, QuizQuestion } from "./models.ts";
+import { educatorMarks, feedbackOf, loadQuiz, loadQuizAttempts, QUIZ_CALLS, withAdoptedSchemes } from "./quizStore.ts";
+import { callRecord, type CallInputs, DEFAULT_CAP_USD, DEFAULT_MODEL, estimate, freePath, priceOf, type ProxyResponse, ReadingError, type ReadingProxy, type ReadingRequest, requestKey, stampOf } from "./reading.ts";
 import { formatNumber, roundTo } from "./strings.ts";
 import { ProviderError, ProxyRefusal, WorkspaceError, type Workspace } from "./workspace.ts";
 
@@ -30,6 +30,15 @@ export function mostGiven<T extends { count: number }>(distinct: Iterable<[strin
 /** The first lines of a question's block: how many marks it is worth, and its wording. */
 export const questionLines = (q: QuizQuestion): string[] => [`Question ${q.number}, worth ${formatNumber(q.max_mark)} marks.`, `The question: ${q.text.replace(/\s+/gu, " ").trim()}`];
 
+/** Where something the AI made came from: the call, the request it answered, and when. */
+export const modelCallProvenance = (call: ModelCall, request: ReadingRequest, when: Date) => ({
+  source: `model call ${call.request_id || call.request_sha256.slice(0, 16)}`,
+  transformation: "generated" as const,
+  actor: { kind: "model" as const, label: call.model_reported || call.model_requested },
+  timestamp: when.toISOString(),
+  input_hashes: [requestKey(request)],
+});
+
 export class QuizAskError extends Error {
   constructor(message: string) {
     super(message);
@@ -37,10 +46,12 @@ export class QuizAskError extends Error {
   }
 }
 
-/** One question's request, as it would be sent. */
+/** One request, as it would be sent: about a question, or an answer to one, or a student's. */
 export interface QuizAsk {
-  question_id: string;
-  question_number: number;
+  /** Names the call's record, and is unique among the requests of a run. */
+  key: string;
+  /** Says what the request is about, to the educator: "question 3". */
+  label: string;
   /** The distinct answers beyond the most the AI is sent, left out. */
   left_out: number;
   /** Exactly what is sent. */
@@ -65,6 +76,14 @@ export interface QuizRun<Made> {
   stopped: string | null;
 }
 
+/** What a request is built from: the quiz, its attempts, the educator's marks and the feedback drafted so far. */
+export interface AskInput {
+  quiz: Quiz;
+  attempts: QuizAttempt[];
+  marks: EducatorMark[];
+  feedback: QuizFeedbackItem[];
+}
+
 /** What is particular to one kind of request. */
 export interface QuizAskKind<A extends QuizAsk, Made> {
   promptVersion: string;
@@ -75,12 +94,12 @@ export interface QuizAskKind<A extends QuizAsk, Made> {
   /** Said when no question has anything to ask. */
   nothingToAsk: string;
   /** Every question's request as it would be sent, the answers made anonymous by `redact`. */
-  build(quiz: Quiz, attempts: QuizAttempt[], redact: (text: string) => string, model: string): A[];
+  build(input: AskInput, redact: (text: string) => string, model: string): A[];
   /** What looks like an identifier in a request, which makes it unsendable. */
   identifiers(ask: A): IdentifierMatch[];
   /** The AI's answer, checked: anything that isn't what was asked for is unparsed, never trusted. */
   parse(data: unknown): ProxyResponse;
-  /** Keep what a complete answer comes to for one question, and say what was left out of it. */
+  /** Keep what a complete answer comes to for one request, and say what was left out of it. */
   keep(ws: Workspace, quiz: Quiz, ask: A, response: ProxyResponse, call: ModelCall, when: Date, warnings: string[]): Promise<Made[]>;
 }
 
@@ -94,7 +113,8 @@ async function loadedQuiz(ws: Workspace, kind: { usesAdoptedSchemes: boolean }):
 /** Every question's request as it would be sent now, and the anonymiser that made them, which keeps what it made. */
 async function currentAsks<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: QuizAskKind<A, Made>, model: string) {
   const redact = await redactor(ws);
-  const asks = kind.build(quiz, await loadQuizAttempts(ws), (t) => redact.text(t) ?? "", model);
+  const input = { quiz, attempts: await loadQuizAttempts(ws), marks: await educatorMarks(ws, quiz), feedback: await feedbackOf(ws, quiz) };
+  const asks = kind.build(input, (t) => redact.text(t) ?? "", model);
   const found = asks.flatMap((a) => kind.identifiers(a));
   if (found.length) throw new IdentifiersFound(found); // listed on the screen, never sent
   return { asks, redact };
@@ -118,8 +138,8 @@ export async function planAsks<A extends QuizAsk, Made>(ws: Workspace, proxy: Re
 }
 
 /** What came back from a call, whatever it was, kept beside the quiz, with the raw response apart from it. */
-async function recordCall(ws: Workspace, questionId: string, call: ModelCall, response: ProxyResponse | null, outcome: string, when: Date) {
-  const record = await freePath(ws, `${QUIZ_CALLS}/${questionId}--${stampOf(when)}`);
+async function recordCall(ws: Workspace, key: string, call: ModelCall, response: ProxyResponse | null, outcome: string, when: Date) {
+  const record = await freePath(ws, `${QUIZ_CALLS}/${key}--${stampOf(when)}`);
   try {
     await ws.writeJson(record, { outcome, call }, { private: true });
     if (response) await ws.writeJson(record.replace(`${QUIZ_CALLS}/`, `${QUIZ_CALLS}/raw/`), JSON.parse(response.raw_json), { private: true });
@@ -128,7 +148,7 @@ async function recordCall(ws: Workspace, questionId: string, call: ModelCall, re
   }
 }
 
-/** Ask the AI about one question, and keep what it comes to. A failed call is recorded and ends the run. */
+/** Ask the AI one request, and keep what it comes to. A failed call is recorded and ends the run. */
 async function askOne<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: QuizAskKind<A, Made>, plan: QuizPlan<A>, ask: A, runId: string, proxy: ReadingProxy, now: () => Date, run: QuizRun<Made>) {
   const inputs: CallInputs = { provider: plan.provider ?? "unknown", prompt_version: kind.promptVersion, rubric_version: null, approval_id: null, approved_text_sha256: null, brief_approval_id: null, brief_sha256: null };
   let response: ProxyResponse;
@@ -136,7 +156,7 @@ async function askOne<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: 
     response = kind.parse(await proxy.read(runId, ask.request));
   } catch (err) {
     if (err instanceof ProviderError) {
-      if (err.requestSha256) await recordCall(ws, ask.question_id, failedCall(inputs, plan.model, null, err, now(), "live"), null, "provider_error", now());
+      if (err.requestSha256) await recordCall(ws, ask.key, failedCall(inputs, plan.model, null, err, now(), "live"), null, "provider_error", now());
       throw new QuizAskError(err.message);
     }
     if (err instanceof ProxyRefusal || err instanceof WorkspaceError) throw new QuizAskError(err.message);
@@ -144,13 +164,13 @@ async function askOne<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: 
   }
   const when = now();
   const call = callRecord(response, inputs, plan.model, null, when);
-  await recordCall(ws, ask.question_id, call, response, response.outcome, when);
+  await recordCall(ws, ask.key, call, response, response.outcome, when);
   run.spentUsd = roundTo(run.spentUsd + response.cost_usd, 6);
   if (response.outcome !== "complete") throw new QuizAskError(`nothing usable came back (${response.outcome}); ask again`); // the call and its cost are kept
   run.suggestions.push(...(await kind.keep(ws, quiz, ask, response, call, when, run.warnings)));
 }
 
-/** Send a confirmed plan: every request rebuilt and checked against what was confirmed first, then each question asked in turn. */
+/** Send a confirmed plan: every request rebuilt and checked against what was confirmed first, then each request made in turn. */
 export async function runAsks<A extends QuizAsk, Made>(ws: Workspace, plan: QuizPlan<A>, kind: QuizAskKind<A, Made>, options: { proxy: ReadingProxy; now?: () => Date }): Promise<QuizRun<Made>> {
   const now = options.now ?? (() => new Date());
   await kind.precondition?.(ws);
@@ -169,12 +189,12 @@ export async function runAsks<A extends QuizAsk, Made>(ws: Workspace, plan: Quiz
     throw err;
   }
   for (const ask of current) {
-    if (ask.left_out) run.warnings.push(`question ${ask.question_number}: ${ask.left_out} answers beyond the ${MAX_ANSWERS} most given were not sent`);
+    if (ask.left_out) run.warnings.push(`${ask.label}: ${ask.left_out} answers beyond the ${MAX_ANSWERS} most given were not sent`);
     try {
       await askOne(ws, quiz, kind, plan, ask, runId, options.proxy, now, run);
     } catch (err) {
       if (!(err instanceof QuizAskError)) throw err;
-      run.stopped = `question ${ask.question_number}: ${err.message}`;
+      run.stopped = `${ask.label}: ${err.message}`;
       break;
     }
   }

@@ -308,8 +308,8 @@ describe("a quiz request (ADR 0017): one question and its answers are sent only 
     expect((proxy.provider as FakeProvider).calls[0].blocks).toEqual([`ONE QUESTION AND ITS ANSWERS\n\n${QUESTION}`]);
   });
 
-  test("a suggested-scheme request is sent the same one block, and no other", async () => {
-    const scheme = (blocks: unknown[]) => equal(blocks, "quiz-scheme-v1");
+  test.each(["quiz-scheme-v1", "quiz-mark-v1", "quiz-feedback-v1"])("a %s request is sent the same one block, and no other", async (version) => {
+    const scheme = (blocks: unknown[]) => equal(blocks, version);
     expect((await read(scheme([quiz()]))).res.status).toBe(200);
     const refused = await read(scheme([rubric, quiz()]));
     expect(refused.res.status).toBe(422);
