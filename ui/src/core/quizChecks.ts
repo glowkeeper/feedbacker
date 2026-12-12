@@ -16,7 +16,7 @@
  */
 
 import { fold } from "./strings.ts";
-import type { Quiz, QuizAttempt, QuizQuestion, QuestionType } from "./models.ts";
+import type { FindingDecision, Quiz, QuizAttempt, QuizQuestion, QuestionType } from "./models.ts";
 
 export type FindingKind = "equal_answers_unequal_marks" | "key_answer_lost_marks";
 
@@ -157,3 +157,7 @@ export function checkQuizMarking(quiz: Quiz, attempts: QuizAttempt[]): QuizMarki
   }
   return { findings, partial_credit };
 }
+
+/** The responses in a finding the educator accepted, as "<submission ID>/<question ID>": the only ones a correction can be on. */
+export const acceptedResponses = (findings: QuizFinding[], decisions: Map<string, FindingDecision>): Set<string> =>
+  new Set(findings.filter((f) => decisions.get(f.id) === "accepted").flatMap((f) => f.compared.map((c) => `${c.submission_id}/${f.question_id}`)));

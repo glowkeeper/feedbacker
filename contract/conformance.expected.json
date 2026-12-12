@@ -6473,6 +6473,7 @@
           }
         ],
         "mark": 2.5,
+        "page": null,
         "position": null,
         "question_id": "q1-a",
         "raw_mark": "2.5 out of 5.0",
@@ -6483,6 +6484,7 @@
         "comment": null,
         "history": [],
         "mark": 5,
+        "page": null,
         "position": null,
         "question_id": "q2",
         "raw_mark": "5.0 out of 5.0",
@@ -6493,6 +6495,7 @@
         "comment": null,
         "history": [],
         "mark": 0,
+        "page": null,
         "position": null,
         "question_id": "q3",
         "raw_mark": "0.0 out of 5.0",
@@ -6560,6 +6563,7 @@
           }
         ],
         "mark": 2.5,
+        "page": null,
         "position": null,
         "question_id": "q1-a",
         "raw_mark": "2.5 out of 5.0",
@@ -6570,6 +6574,7 @@
         "comment": null,
         "history": [],
         "mark": null,
+        "page": null,
         "position": null,
         "question_id": "q2",
         "raw_mark": null,
@@ -6580,6 +6585,7 @@
         "comment": null,
         "history": [],
         "mark": 0,
+        "page": null,
         "position": null,
         "question_id": "q3",
         "raw_mark": "0.0 out of 5.0",
@@ -6766,6 +6772,35 @@
     ],
     "title": "Invented networks quiz",
     "version": "1"
+  },
+  "quiz recommendations fixture": {
+    "corrections": [
+      {
+        "proposed_mark": 5,
+        "question_id": "q04",
+        "reason": "The same answer as the full-mark answers.",
+        "submission_id": "sub-003"
+      },
+      {
+        "proposed_mark": 2.5,
+        "question_id": "q05",
+        "reason": "The same answer earned 2.5 elsewhere.",
+        "submission_id": "sub-004"
+      }
+    ],
+    "design_comments": "Too much of the quiz asks for recall.",
+    "kind": "quiz_recommendations",
+    "provenance": {
+      "actor": {
+        "kind": "moderator",
+        "label": "moderator"
+      },
+      "input_hashes": [],
+      "source": "manual entry",
+      "timestamp": "2026-01-02T11:00:00Z",
+      "transformation": "recorded"
+    },
+    "quiz_id": "quiz"
   },
   "quiz with no groups or versions": {
     "groups": [],

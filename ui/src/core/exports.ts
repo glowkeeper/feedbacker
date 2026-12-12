@@ -13,15 +13,8 @@ import { currentApprovedRecord } from "./record.ts";
 import { summaryBlocks, toMarkdown } from "./summary.ts";
 import { EXPORTS, type Workspace } from "./workspace.ts";
 
-export async function exportApproved(ws: Workspace, now?: Date): Promise<{ paths: string[]; record: ModerationRecord }> {
-  const record = await currentApprovedRecord(ws, now); // one snapshot, checked once
-  const blocks = summaryBlocks(record);
-  const title = blocks[0].kind === "heading" ? blocks[0].text : record.id;
-  const files: [string, string, string | Uint8Array][] = [
-    [`${record.id}-record`, "json", serialiseRecord(ModerationRecord, record, "moderation record")],
-    [`${record.id}-summary`, "md", toMarkdown(blocks)],
-    [`${record.id}-summary`, "docx", writeDocx(blocks, title)],
-  ];
+/** Write exports together, all or nothing: if any write, or making them private, fails, none is left behind. Each is [name, extension, content]. */
+export async function writeExportsTogether(ws: Workspace, files: [string, string, string | Uint8Array][]): Promise<string[]> {
   const paths: string[] = [];
   try {
     for (const [name, ext, content] of files) paths.push(await ws.writeExport(name, ext, content));
@@ -32,5 +25,17 @@ export async function exportApproved(ws: Workspace, now?: Date): Promise<{ paths
     await ws.secure().catch(() => {});
     throw err;
   }
-  return { paths, record };
+  return paths;
+}
+
+export async function exportApproved(ws: Workspace, now?: Date): Promise<{ paths: string[]; record: ModerationRecord }> {
+  const record = await currentApprovedRecord(ws, now); // one snapshot, checked once
+  const blocks = summaryBlocks(record);
+  const title = blocks[0].kind === "heading" ? blocks[0].text : record.id;
+  const files: [string, string, string | Uint8Array][] = [
+    [`${record.id}-record`, "json", serialiseRecord(ModerationRecord, record, "moderation record")],
+    [`${record.id}-summary`, "md", toMarkdown(blocks)],
+    [`${record.id}-summary`, "docx", writeDocx(blocks, title)],
+  ];
+  return { paths: await writeExportsTogether(ws, files), record };
 }

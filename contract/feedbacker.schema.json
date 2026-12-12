@@ -2559,6 +2559,20 @@
           ],
           "default": null
         },
+        "page": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The page of the source review the question starts on."
+        },
         "position": {
           "anyOf": [
             {
@@ -2603,6 +2617,7 @@
       "required": [
         "question_id",
         "position",
+        "page",
         "response",
         "state",
         "mark",
@@ -2785,6 +2800,34 @@
       ],
       "type": "object"
     },
+    "QuizCorrection": {
+      "additionalProperties": false,
+      "properties": {
+        "proposed_mark": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "question_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "submission_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "submission_id",
+        "question_id",
+        "proposed_mark",
+        "reason"
+      ],
+      "type": "object"
+    },
     "QuizFindingDecisions": {
       "additionalProperties": false,
       "properties": {
@@ -2935,6 +2978,46 @@
         "max_mark",
         "key",
         "scheme"
+      ],
+      "type": "object"
+    },
+    "QuizRecommendations": {
+      "additionalProperties": false,
+      "properties": {
+        "corrections": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/QuizCorrection"
+          },
+          "type": "array"
+        },
+        "design_comments": {
+          "default": null,
+          "description": "The educator's own words on how the quiz is designed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "const": "quiz_recommendations",
+          "default": "quiz_recommendations",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "quiz_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "quiz_id",
+        "corrections",
+        "design_comments",
+        "provenance"
       ],
       "type": "object"
     },
@@ -3768,6 +3851,9 @@
     },
     {
       "$ref": "#/$defs/QuizFindingDecisions"
+    },
+    {
+      "$ref": "#/$defs/QuizRecommendations"
     },
     {
       "$ref": "#/$defs/AISuggestion"

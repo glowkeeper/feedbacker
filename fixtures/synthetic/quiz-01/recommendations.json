@@ -1,0 +1,16 @@
+{
+  "kind": "quiz_recommendations",
+  "quiz_id": "quiz",
+  "corrections": [
+    { "submission_id": "sub-003", "question_id": "q04", "proposed_mark": 5, "reason": "The same answer as the full-mark answers." },
+    { "submission_id": "sub-004", "question_id": "q05", "proposed_mark": 2.5, "reason": "The same answer earned 2.5 elsewhere." }
+  ],
+  "design_comments": "Too much of the quiz asks for recall.",
+  "provenance": {
+    "source": "manual entry",
+    "transformation": "recorded",
+    "actor": { "kind": "moderator", "label": "moderator" },
+    "timestamp": "2026-01-02T11:00:00+00:00",
+    "input_hashes": []
+  }
+}

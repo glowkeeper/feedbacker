@@ -10850,6 +10850,72 @@
           "value": "maybe"
         }
       ]
+    },
+    {
+      "name": "quiz recommendations fixture",
+      "type": "QuizRecommendations",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/recommendations.json"
+    },
+    {
+      "name": "quiz correction of one response twice",
+      "type": "QuizRecommendations",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/recommendations.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "corrections",
+            1,
+            "submission_id"
+          ],
+          "value": "sub-003"
+        },
+        {
+          "op": "set",
+          "path": [
+            "corrections",
+            1,
+            "question_id"
+          ],
+          "value": "q04"
+        }
+      ]
+    },
+    {
+      "name": "quiz correction with a negative proposed mark",
+      "type": "QuizRecommendations",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/recommendations.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "corrections",
+            0,
+            "proposed_mark"
+          ],
+          "value": -1
+        }
+      ]
+    },
+    {
+      "name": "quiz correction with no reason",
+      "type": "QuizRecommendations",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/recommendations.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "corrections",
+            0,
+            "reason"
+          ],
+          "value": ""
+        }
+      ]
     }
   ]
 }

@@ -643,6 +643,7 @@ export type ResponseStep = z.output<typeof ResponseStep>;
 export const QuestionResponse = z.strictObject({
   question_id: Identifier,
   position: optional(z.int().min(1)).describe("Where the question came in this student's attempt, when questions are shuffled."),
+  page: optional(z.int().min(1)).describe("The page of the source review the question starts on."),
   response: optional(z.string()),
   state: optional(z.string()).describe("e.g. 'Partially correct', as written."),
   mark: optional(z.number().min(0)),
@@ -701,6 +702,34 @@ export const QuizFindingDecisions = z
     if (errors.length) fail(ctx, errors.join("; "));
   });
 export type QuizFindingDecisions = z.output<typeof QuizFindingDecisions>;
+
+/** One mark the educator recommends changing, on one student's response. The recorded mark and the source page are read from the attempt, not repeated here. */
+export const QuizCorrection = z.strictObject({
+  submission_id: Identifier,
+  question_id: Identifier,
+  proposed_mark: z.number().min(0),
+  reason: NonEmptyText,
+});
+export type QuizCorrection = z.output<typeof QuizCorrection>;
+
+/**
+ * What the educator recommends after checking a quiz's marking: the marks they propose to change, and their own
+ * comments on the design of the quiz. These are recommendations, never amendments: no recorded mark is changed.
+ */
+export const QuizRecommendations = z
+  .strictObject({
+    kind: z.literal("quiz_recommendations").default("quiz_recommendations"),
+    quiz_id: Identifier,
+    corrections: z.array(QuizCorrection).default([]),
+    design_comments: optional(z.string()).describe("The educator's own words on how the quiz is designed."),
+    provenance: Provenance,
+  })
+  .superRefine((record, ctx) => {
+    const errors: string[] = [];
+    collectUnique(record.corrections.map((c) => `${c.submission_id}/${c.question_id}`), "correction of a response", errors);
+    if (errors.length) fail(ctx, errors.join("; "));
+  });
+export type QuizRecommendations = z.output<typeof QuizRecommendations>;
 
 // --- AI suggestion ---------------------------------------------------------
 
@@ -1444,6 +1473,7 @@ export const CONTRACT_TYPES = {
   Quiz,
   QuizAttempt,
   QuizFindingDecisions,
+  QuizRecommendations,
   AISuggestion,
   ModeratorJudgement,
   SubmissionVerdict,
