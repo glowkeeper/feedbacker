@@ -33,7 +33,7 @@ export interface VarianceRow {
 
 /** A question's text as one short line. */
 const QUESTION_LABEL_LENGTH = 60;
-function questionLabel(q: QuizQuestion): string {
+export function questionLabel(q: QuizQuestion): string {
   const letters = [...q.text.replace(/\s+/gu, " ").trim()];
   return `Q${q.number}: ${letters.slice(0, QUESTION_LABEL_LENGTH).join("")}${letters.length > QUESTION_LABEL_LENGTH ? "…" : ""}`;
 }
@@ -109,13 +109,14 @@ interface ReportInput {
   schemes: QuizSchemes | null;
 }
 
-const KIND: Record<QuizFinding["kind"], string> = {
+/** What each kind of finding says, in words. */
+export const FINDING_KIND: Record<QuizFinding["kind"], string> = {
   equal_answers_unequal_marks: "Equal answers, different marks",
   key_answer_lost_marks: "Answer matching the key lost marks",
 };
 
 function findingRows(questions: Map<string, QuizQuestion>, findings: QuizFinding[], decisions: Map<string, FindingDecision>): string[][] {
-  return findings.map((f) => [questionLabel(questions.get(f.question_id)!), KIND[f.kind], String(f.compared.length), decisions.get(f.id) ?? "not decided"]);
+  return findings.map((f) => [questionLabel(questions.get(f.question_id)!), FINDING_KIND[f.kind], String(f.compared.length), decisions.get(f.id) ?? "not decided"]);
 }
 
 /** What the AI says it relied on, in words. */
