@@ -155,7 +155,7 @@ const only = (allowed: string) => (kinds: string) => kinds === allowed;
 
 /** Each kind of request that has instructions of its own, and the one shape of blocks it may carry. */
 const REQUEST_SHAPES: RequestShape[] = [
-  { is: isQuizPrompt, allows: only("quiz"), message: (kinds) => `a quiz equal-credit request's block must be one question and its answers alone (got ${kinds})`, figures: true },
+  { is: isQuizPrompt, allows: only("quiz"), message: (kinds) => `a quiz equal-credit request's block must be one question and its answers alone (got ${kinds})`, figures: false },
   { is: isOverallPrompt, allows: only("marking"), message: (kinds) => `an overall-comment suggestion request's block must be the moderation's verdicts alone (got ${kinds})`, figures: true },
   { is: isVerdictPrompt, allows: only("rubric,marking"), message: (kinds) => `a verdict suggestion request's blocks must be a rubric, then the moderation of one submission (got ${kinds})`, figures: true },
   { is: isEditPrompt, allows: only("rubric,marking,feedback"), message: (kinds) => `a suggestion request's blocks must be a rubric, the educator's marking, then their feedback (got ${kinds})`, figures: false },

@@ -321,6 +321,14 @@ describe("a quiz equal-credit request (ADR 0017): one question and its answers a
     expect((proxy.provider as FakeProvider).calls).toEqual([]);
   });
 
+  test("refuses a figure sent with a question", async () => {
+    const withFigure = { ...quiz(`${QUESTION}\n[FIGURE_1]`), figures_not_sent: ["[FIGURE_1]"] };
+    const { res, json, proxy } = await read(equal([withFigure]));
+    expect(res.status).toBe(422);
+    expect(json.error.message).toContain("figures may be sent only with a submission");
+    expect((proxy.provider as FakeProvider).calls).toEqual([]);
+  });
+
   test("refuses a direct identifier in an answer", async () => {
     const { res, json } = await read(equal([quiz(`${QUESTION}\nA3: mail me at j.pike@example.com`)]));
     expect(res.status).toBe(422);

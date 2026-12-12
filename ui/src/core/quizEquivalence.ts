@@ -296,10 +296,7 @@ async function askOne(ws: Workspace, quiz: Quiz, plan: EqualCreditPlan, ask: Equ
   const call = callRecord(response, inputs, plan.model, null, when);
   await recordCall(ws, ask.question_id, call, response, response.outcome, when);
   result.spentUsd = roundTo(result.spentUsd + response.cost_usd, 6);
-  if (response.outcome !== "complete") {
-    result.warnings.push(`question ${ask.question_number}: no suggestions came back (${response.outcome}); ask again`);
-    return;
-  }
+  if (response.outcome !== "complete") throw new EqualCreditError(`no suggestions came back (${response.outcome}); ask again`); // the call and its cost are kept
   const suggestions = suggestionsFrom(response.parsed as z.output<typeof EqualCreditOut>, ask, call, ask.request, when, result.warnings);
   await keepSuggestions(ws, quiz, ask.question_id, suggestions, when);
   result.suggestions.push(...suggestions);

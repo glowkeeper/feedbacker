@@ -12,7 +12,7 @@
 import { acceptedResponses, type QuizFinding } from "./quizChecks.ts";
 import { writeExportsTogether } from "./exports.ts";
 import { writeDocx } from "./docxWriter.ts";
-import type { AnswerEquivalence, FindingDecision, Quiz, QuizAttempt, QuizQuestion, QuizRecommendations } from "./models.ts";
+import type { AnswerEquivalence, EquivalenceEvidence, FindingDecision, Quiz, QuizAttempt, QuizQuestion, QuizRecommendations } from "./models.ts";
 import { formatNumber } from "./strings.ts";
 import { toMarkdown, type SummaryBlock } from "./summary.ts";
 import { loadCheckedQuiz } from "./quizStore.ts";
@@ -115,8 +115,11 @@ function findingRows(questions: Map<string, QuizQuestion>, findings: QuizFinding
   return findings.map((f) => [questionLabel(questions.get(f.question_id)!), KIND[f.kind], String(f.compared.length), decisions.get(f.id) ?? "not decided"]);
 }
 
+/** What the AI says it relied on, in words. */
+const EVIDENCE: Record<EquivalenceEvidence, string> = { key: "the key", question_wording: "the question's wording", scheme: "the scheme", answer_wording: "the answers' wording" };
+
 function equivalenceRows(questions: Map<string, QuizQuestion>, equivalences: AnswerEquivalence[], decisions: Map<string, FindingDecision>): string[][] {
-  return equivalences.map((e) => [questionLabel(questions.get(e.question_id)!), e.answers.map((a) => (a.normal === null ? `the key (${a.sent})` : a.sent)).join("; "), e.reason, decisions.get(e.id) ?? "not decided"]);
+  return equivalences.map((e) => [questionLabel(questions.get(e.question_id)!), e.answers.map((a) => (a.normal === null ? `the key (${a.sent})` : a.sent)).join("; "), e.reason, e.evidence.map((x) => EVIDENCE[x]).join(", "), decisions.get(e.id) ?? "not decided"]);
 }
 
 /** The report's outline. Throws if a recommended correction is not on an accepted finding. */
@@ -147,7 +150,7 @@ export function quizReportBlocks(input: ReportInput): SummaryBlock[] {
       : { kind: "paragraph", lines: [["The checks found nothing to look at."]] },
     { kind: "heading", level: 2, text: "What the AI suggested about answers" },
     equivalences.length
-      ? { kind: "table", caption: "Different answers the AI suggested may deserve the same credit, and the educator's decision on each", head: ["Question", "Answers compared", "Reason", "Decision"], rows: equivalenceRows(questions, equivalences, decisions) }
+      ? { kind: "table", caption: "Different answers the AI suggested may deserve the same credit, and the educator's decision on each", head: ["Question", "Answers compared", "Reason", "Relied on", "Decision"], rows: equivalenceRows(questions, equivalences, decisions) }
       : { kind: "paragraph", lines: [["No suggestions from the AI are recorded."]] },
     { kind: "heading", level: 2, text: "What this report leaves out" },
     { kind: "list", items: EXCLUSIONS },

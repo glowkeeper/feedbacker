@@ -89,11 +89,13 @@ test("a group the AI names badly is left out with a warning, and is never kept",
   expect(result.warnings).toHaveLength(3);
 });
 
-test("a reply that isn't what was asked for gives no suggestions", async () => {
+test("a reply that isn't what was asked for gives no suggestions, ends the run, and is still paid for and recorded", async () => {
   replies.push(() => ({ message: { model: "claude-sonnet-5", content: [{ type: "text", text: JSON.stringify({ nonsense: true }) }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } } }), says([]), says([]));
   const result = await runEqualCredit(ws, await planEqualCredit(ws, client), { proxy: client });
   expect(result.suggestions).toEqual([]);
-  expect(result.warnings[0]).toContain("unparsed");
+  expect(result.stopped).toContain("unparsed");
+  expect(result.spentUsd).toBeGreaterThan(0);
+  expect(sent).toHaveLength(1); // the later questions were not asked
 });
 
 test("asking again replaces that question's suggestions, and a decision stays with the same answers", async () => {
@@ -167,7 +169,7 @@ test("a suggestion, and the decision on it, are in the report", async () => {
   await decideFinding(ws, suggestions[0].id, "accepted");
   const text = toMarkdown((await exportQuizReport(ws)).blocks);
   expect(text).toContain("What the AI suggested about answers");
-  expect(text).toMatch(/the key \(chlorophyll\); chlorophyl \| A misspelling\. \| accepted/);
+  expect(text).toMatch(/the key \(chlorophyll\); chlorophyl \| A misspelling\. \| the key \| accepted/);
 });
 
 test("suggestions belong to the reviews they were made on", async () => {
