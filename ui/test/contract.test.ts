@@ -19,7 +19,7 @@ test("the schema is up to date", () => {
 test("contract types have distinct kinds", () => {
   const kinds = Object.values(CONTRACT_TYPES).map((schema) => schema.shape.kind.parse(undefined));
   expect(new Set(kinds).size).toBe(kinds.length);
-  for (const kind of ["ai_suggestion", "moderator_judgement", "original_assessment"]) expect(kinds).toContain(kind);
+  for (const kind of ["ai_suggestion", "moderator_judgement", "original_assessment", "quiz", "quiz_attempt"]) expect(kinds).toContain(kind);
 });
 
 // --- Conformance with the Python reference ------------------------------------

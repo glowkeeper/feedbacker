@@ -563,6 +563,125 @@ export const OriginalAssessment = z
   });
 export type OriginalAssessment = z.output<typeof OriginalAssessment>;
 
+// --- Quiz ------------------------------------------------------------------
+
+export const QuestionType = z.enum([
+  "multiple_choice",
+  "multiple_answer",
+  "true_false",
+  "fill_blanks",
+  "short_answer",
+  "essay",
+  "other",
+]);
+export type QuestionType = z.output<typeof QuestionType>;
+
+/** A version of a quiz some students sat, e.g. a teaching group's. */
+export const QuizGroup = z.strictObject({ id: Identifier, label: NonEmptyText });
+export type QuizGroup = z.output<typeof QuizGroup>;
+
+/**
+ * One question of a quiz. `family_id` ties the versions of a question that
+ * different groups saw; `group_id` says which group saw this version (null:
+ * all). `type` is `other` when the question's own type is not one Feedbacker
+ * knows, and `raw_type` keeps it as written. `key` and `scheme` are held as
+ * written and are sensitive assessment material.
+ */
+export const QuizQuestion = z.strictObject({
+  id: Identifier,
+  number: z.int().min(1).describe("Its position in the quiz."),
+  family_id: optional(Identifier),
+  group_id: optional(Identifier),
+  type: QuestionType,
+  raw_type: optional(z.string()),
+  text: NonEmptyText,
+  max_mark: z.number().positive(),
+  key: optional(z.string()).describe("The correct answer, as the source gives it."),
+  scheme: optional(z.string()).describe("How partial credit is given, as written."),
+});
+export type QuizQuestion = z.output<typeof QuizQuestion>;
+
+/** An online quiz: its questions, and the groups that sat different versions. */
+export const Quiz = z
+  .strictObject({
+    kind: z.literal("quiz").default("quiz"),
+    id: Identifier,
+    version: NonEmptyText,
+    title: NonEmptyText,
+    groups: z.array(QuizGroup).default([]),
+    questions: z.array(QuizQuestion).min(1),
+    provenance: Provenance,
+  })
+  .superRefine((quiz, ctx) => {
+    const errors: string[] = [];
+    collectUnique(quiz.groups.map((g) => g.id), "quiz group", errors);
+    collectUnique(quiz.questions.map((q) => q.id), "quiz question", errors);
+    const groups = new Set(quiz.groups.map((g) => g.id));
+    for (const q of quiz.questions) {
+      if (q.group_id !== null && !groups.has(q.group_id)) {
+        errors.push(`quiz question '${q.id}' names group '${q.group_id}', which the quiz does not have`);
+      }
+    }
+    collectUnique(quiz.questions.map((q) => `${q.group_id ?? ""}/${q.number}`), "quiz question number (per group)", errors);
+    if (errors.length) fail(ctx, errors.join("; "));
+  });
+export type Quiz = z.output<typeof Quiz>;
+
+/** One step in a response's history, as Moodle records it. `time` is as written: it carries no timezone. */
+export const ResponseStep = z.strictObject({
+  step: z.int().min(1),
+  time: optional(z.string()),
+  action: NonEmptyText.describe("As written, including any comment and the name of whoever graded."),
+  state: optional(z.string()),
+  mark: optional(z.number().min(0)),
+  raw_mark: optional(z.string()).describe("The mark exactly as written, e.g. '2.5 out of 5.0'."),
+});
+export type ResponseStep = z.output<typeof ResponseStep>;
+
+/**
+ * A student's response to one question, and what the marker awarded. `mark`
+ * is null when none was recorded; `raw_mark`, `state` and `response` keep the
+ * source's wording exactly.
+ */
+export const QuestionResponse = z.strictObject({
+  question_id: Identifier,
+  response: optional(z.string()),
+  state: optional(z.string()).describe("e.g. 'Partially correct', as written."),
+  mark: optional(z.number().min(0)),
+  raw_mark: optional(z.string()),
+  comment: optional(z.string()).describe("The marker's comment, as written."),
+  history: z.array(ResponseStep).default([]),
+});
+export type QuestionResponse = z.output<typeof QuestionResponse>;
+
+/**
+ * One student's attempt at a quiz, with the marks the original marker gave.
+ * `reported_grade` is the grade the source reports, kept apart from the
+ * question marks so that a difference can be shown, never silently settled.
+ * Never sent to a model.
+ */
+export const QuizAttempt = z
+  .strictObject({
+    kind: z.literal("quiz_attempt").default("quiz_attempt"),
+    submission_id: Identifier,
+    quiz_id: Identifier,
+    group_id: optional(Identifier),
+    raw_started: optional(z.string()),
+    raw_completed: optional(z.string()),
+    duration_seconds: optional(z.number().min(0)),
+    reported_grade: optional(z.number().min(0)),
+    reported_max_grade: optional(z.number().positive()),
+    raw_grade: optional(z.string()),
+    responses: z.array(QuestionResponse).default([]),
+    provenance: Provenance,
+  })
+  .superRefine((attempt, ctx) => {
+    const errors: string[] = [];
+    collectUnique(attempt.responses.map((r) => r.question_id), `quiz attempt '${attempt.submission_id}' response to question`, errors);
+    if (errors.length) fail(ctx, errors.join("; "));
+  });
+export type QuizAttempt = z.output<typeof QuizAttempt>;
+
 // --- AI suggestion ---------------------------------------------------------
 
 export const ProducedBy = z.enum(["live", "batch", "cache"]);
@@ -1302,6 +1421,8 @@ export const CONTRACT_TYPES = {
   Brief,
   Submission,
   OriginalAssessment,
+  Quiz,
+  QuizAttempt,
   AISuggestion,
   ModeratorJudgement,
   SubmissionVerdict,

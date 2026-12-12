@@ -1,0 +1,76 @@
+{
+  "kind": "quiz",
+  "id": "quiz-demo",
+  "version": "1",
+  "title": "Invented networks quiz",
+  "groups": [
+    {
+      "id": "grp-a",
+      "label": "Group A"
+    },
+    {
+      "id": "grp-b",
+      "label": "Group B"
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1-a",
+      "number": 1,
+      "family_id": "fam-ports",
+      "group_id": "grp-a",
+      "type": "short_answer",
+      "raw_type": "Short answer",
+      "text": "Name the protocol that turns a website name into an address.",
+      "max_mark": 5,
+      "key": "DNS",
+      "scheme": "Full marks for DNS or Domain Name System; half for describing the job without the name."
+    },
+    {
+      "id": "q1-b",
+      "number": 1,
+      "family_id": "fam-ports",
+      "group_id": "grp-b",
+      "type": "short_answer",
+      "raw_type": "Short answer",
+      "text": "State which service looks up the address behind a website name.",
+      "max_mark": 5,
+      "key": "DNS",
+      "scheme": null
+    },
+    {
+      "id": "q2",
+      "number": 2,
+      "family_id": null,
+      "group_id": null,
+      "type": "true_false",
+      "raw_type": "True/False",
+      "text": "A cable can carry data in only one direction.",
+      "max_mark": 5,
+      "key": "False",
+      "scheme": null
+    },
+    {
+      "id": "q3",
+      "number": 3,
+      "family_id": null,
+      "group_id": null,
+      "type": "multiple_answer",
+      "raw_type": "Multiple response",
+      "text": "Choose the input devices.",
+      "max_mark": 5,
+      "key": "Keyboard; Scanner",
+      "scheme": "2.5 per correct choice, minus 2.5 per wrong choice, not below zero."
+    }
+  ],
+  "provenance": {
+    "source": "manual entry",
+    "transformation": "entered",
+    "actor": {
+      "kind": "moderator",
+      "label": "moderator"
+    },
+    "timestamp": "2026-01-01T09:00:00+00:00",
+    "input_hashes": []
+  }
+}

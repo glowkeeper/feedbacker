@@ -2522,6 +2522,351 @@
       ],
       "type": "object"
     },
+    "QuestionResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "comment": {
+          "default": null,
+          "description": "The marker's comment, as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "history": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ResponseStep"
+          },
+          "type": "array"
+        },
+        "mark": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "question_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "raw_mark": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "response": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "default": null,
+          "description": "e.g. 'Partially correct', as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "question_id",
+        "response",
+        "state",
+        "mark",
+        "raw_mark",
+        "comment",
+        "history"
+      ],
+      "type": "object"
+    },
+    "QuestionType": {
+      "enum": [
+        "multiple_choice",
+        "multiple_answer",
+        "true_false",
+        "fill_blanks",
+        "short_answer",
+        "essay",
+        "other"
+      ],
+      "type": "string"
+    },
+    "Quiz": {
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/QuizGroup"
+          },
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "kind": {
+          "const": "quiz",
+          "default": "quiz",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "questions": {
+          "items": {
+            "$ref": "#/$defs/QuizQuestion"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "version",
+        "title",
+        "groups",
+        "questions",
+        "provenance"
+      ],
+      "type": "object"
+    },
+    "QuizAttempt": {
+      "additionalProperties": false,
+      "properties": {
+        "duration_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kind": {
+          "const": "quiz_attempt",
+          "default": "quiz_attempt",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "quiz_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "raw_completed": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "raw_grade": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "raw_started": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reported_grade": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reported_max_grade": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "responses": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/QuestionResponse"
+          },
+          "type": "array"
+        },
+        "submission_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "submission_id",
+        "quiz_id",
+        "group_id",
+        "raw_started",
+        "raw_completed",
+        "duration_seconds",
+        "reported_grade",
+        "reported_max_grade",
+        "raw_grade",
+        "responses",
+        "provenance"
+      ],
+      "type": "object"
+    },
+    "QuizGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "QuizQuestion": {
+      "additionalProperties": false,
+      "properties": {
+        "family_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "key": {
+          "default": null,
+          "description": "The correct answer, as the source gives it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max_mark": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "number": {
+          "description": "Its position in the quiz.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "raw_type": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scheme": {
+          "default": null,
+          "description": "How partial credit is given, as written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/QuestionType"
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "family_id",
+        "group_id",
+        "type",
+        "raw_type",
+        "text",
+        "max_mark",
+        "key",
+        "scheme"
+      ],
+      "type": "object"
+    },
     "RecordSubmission": {
       "additionalProperties": false,
       "properties": {
@@ -2699,6 +3044,64 @@
         "sampled",
         "links",
         "provenance"
+      ],
+      "type": "object"
+    },
+    "ResponseStep": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "description": "As written, including any comment and the name of whoever graded.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "mark": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "raw_mark": {
+          "default": null,
+          "description": "The mark exactly as written, e.g. '2.5 out of 5.0'.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "time": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "step",
+        "time",
+        "action",
+        "state",
+        "mark",
+        "raw_mark"
       ],
       "type": "object"
     },
@@ -3285,6 +3688,12 @@
     },
     {
       "$ref": "#/$defs/OriginalAssessment"
+    },
+    {
+      "$ref": "#/$defs/Quiz"
+    },
+    {
+      "$ref": "#/$defs/QuizAttempt"
     },
     {
       "$ref": "#/$defs/AISuggestion"

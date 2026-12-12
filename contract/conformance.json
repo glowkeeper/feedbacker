@@ -10491,6 +10491,325 @@
         "opened_this": false,
         "skimmed_unflagged": true
       }
+    },
+    {
+      "name": "quiz fixture",
+      "type": "Quiz",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json"
+    },
+    {
+      "name": "quiz attempt fixture",
+      "type": "QuizAttempt",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/attempt.json"
+    },
+    {
+      "name": "quiz with no groups or versions",
+      "type": "Quiz",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "groups"
+          ],
+          "value": []
+        },
+        {
+          "op": "set",
+          "path": [
+            "questions"
+          ],
+          "value": [
+            {
+              "id": "q2",
+              "number": 2,
+              "family_id": null,
+              "group_id": null,
+              "type": "true_false",
+              "raw_type": "True/False",
+              "text": "A cable can carry data in only one direction.",
+              "max_mark": 5,
+              "key": "False",
+              "scheme": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "quiz question of an unknown type kept as other",
+      "type": "Quiz",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "questions",
+            2,
+            "type"
+          ],
+          "value": "other"
+        },
+        {
+          "op": "set",
+          "path": [
+            "questions",
+            2,
+            "raw_type"
+          ],
+          "value": "Drag and drop"
+        }
+      ]
+    },
+    {
+      "name": "quiz question type not known",
+      "type": "Quiz",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "questions",
+            2,
+            "type"
+          ],
+          "value": "drag_and_drop"
+        }
+      ]
+    },
+    {
+      "name": "quiz with no questions",
+      "type": "Quiz",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "questions"
+          ],
+          "value": []
+        }
+      ]
+    },
+    {
+      "name": "quiz question worth no marks",
+      "type": "Quiz",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "questions",
+            0,
+            "max_mark"
+          ],
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "quiz with a duplicate question",
+      "type": "Quiz",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "questions",
+            3,
+            "id"
+          ],
+          "value": "q2"
+        }
+      ]
+    },
+    {
+      "name": "quiz with a duplicate group",
+      "type": "Quiz",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "groups",
+            1,
+            "id"
+          ],
+          "value": "grp-a"
+        }
+      ]
+    },
+    {
+      "name": "quiz question in a group the quiz lacks",
+      "type": "Quiz",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "questions",
+            1,
+            "group_id"
+          ],
+          "value": "grp-z"
+        }
+      ]
+    },
+    {
+      "name": "quiz with two questions numbered alike in one group",
+      "type": "Quiz",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "questions",
+            3,
+            "number"
+          ],
+          "value": 2
+        }
+      ]
+    },
+    {
+      "name": "quiz with an unknown field",
+      "type": "Quiz",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/quiz.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "colour"
+          ],
+          "value": "red"
+        }
+      ]
+    },
+    {
+      "name": "quiz attempt with no recorded mark for a response",
+      "type": "QuizAttempt",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/attempt.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "responses",
+            1,
+            "mark"
+          ],
+          "value": null
+        },
+        {
+          "op": "set",
+          "path": [
+            "responses",
+            1,
+            "raw_mark"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "name": "quiz attempt with a negative mark",
+      "type": "QuizAttempt",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/attempt.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "responses",
+            1,
+            "mark"
+          ],
+          "value": -1
+        }
+      ]
+    },
+    {
+      "name": "quiz attempt with two responses to one question",
+      "type": "QuizAttempt",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/attempt.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "responses",
+            2,
+            "question_id"
+          ],
+          "value": "q2"
+        }
+      ]
+    },
+    {
+      "name": "quiz attempt with a history step numbered zero",
+      "type": "QuizAttempt",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/attempt.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "responses",
+            0,
+            "history",
+            0,
+            "step"
+          ],
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "quiz attempt with a history step that says nothing",
+      "type": "QuizAttempt",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/attempt.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "responses",
+            0,
+            "history",
+            0,
+            "action"
+          ],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "quiz attempt with a naive timestamp in its provenance",
+      "type": "QuizAttempt",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/attempt.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "provenance",
+            "timestamp"
+          ],
+          "value": "2026-01-01T09:00:00"
+        }
+      ]
     }
   ]
 }

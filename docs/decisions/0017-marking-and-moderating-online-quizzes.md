@@ -1,0 +1,78 @@
+# 0017: Marking and moderating online quizzes, by question
+
+- **Status:** Proposed (discussed with the maintainer on 2026-12-12; scope, scheme visibility, total checks and build order agreed)
+- **Date:** 2026-12-12
+- **Amends:** 0007 (figures that belong to a question, not to a student)
+
+In this record, **the AI** means the AI service Feedbacker sends material to, through the local proxy.
+
+## Context
+
+Feedbacker has assumed one kind of assessment: a student's piece of work, marked against a rubric of criteria and levels. A real moderation of an online quiz in Moodle (20 questions of several types, two teaching groups, one marker, about 56 attempts) showed a different shape:
+
+- **There was no rubric or marking scheme.** The basis for partial credit lived in the answer key and in the marker's manual decisions on short-answer and essay questions. Institutional regulations require a rubric.
+- **The risks sit in the question, not the student.** A key that is too narrow, equal answers marked differently, and different partial-credit rules for different multiple-answer questions each affect everyone who met that question. Sampling scripts finds them slowly; looking across the whole cohort, question by question, finds them directly.
+- **The input is a Moodle attempt review**, one document per student, with each question's text, the response, the mark, the key, the marker's comment, and a response history that records any manual grading, with time and comment.
+- **Versions differ.** Teaching groups saw the same question families with different tasks, so marks are not directly comparable between them.
+
+Marking such a quiz has the same shape: the short-answer and essay questions need marks proposed and checked across the whole cohort.
+
+## Decision
+
+**Feedbacker marks and moderates online quizzes, as a capability alongside its marking and moderation of written work.** The educator remains responsible for every mark, and nothing here changes a mark by itself.
+
+**1. The unit is the question.** An assessment may be a quiz: a set of questions, each with its own type, marks, key and, where there is one, scheme. Each attempt is a student's responses to them.
+
+**2. Moodle attempt reviews are imported.** Each question's text, response, mark, key, comment and response history are read, and the history is kept as the traceability record it already is: who graded what, when, and with what comment. Original marks are imported, never inferred.
+
+**3. "No rubric supplied" is an explicit choice** on the rubric step, and the absence is a finding carried into the moderation report. Where it is chosen, the AI may be asked to **suggest a marking scheme** from the questions, keys, and the marks and comments the marker gave. A suggestion is labelled as one, is never presented as what the marker used, and becomes the scheme only if the educator adopts it.
+
+**4. Consistency is checked across the whole cohort, question by question.** Code groups normalised responses by question and finds where equal answers received different marks and where correct-looking answers lost marks. The AI judges whether two different answers deserve the same mark (an exact term, an expansion, a plural or case variation, an executable command that meets the task). It highlights; it does not decide. The educator accepts or rejects each finding.
+
+**5. Variance is reported.** For each question: how many scored full, partial and nothing, overall and by teaching group, so that a question nearly everyone passed, or one on which the groups differ, is visible. It is reported as a pattern, never as proof that one version was easier.
+
+**6. Moderation output is a schedule of recommendations**, not amendments: student, question, recorded mark, proposed mark, reason and source page, with the exclusions stated (disputed synonyms, speculative re-marking, retrospective changes to scoring policy). The variance table and the moderator's comments on the design of the quiz, such as how much it asks students to recall rather than explain, go in the same report. The moderator's comments are their own words.
+
+**7. Figures that belong to a question are question material.** A diagram in a question stem is the same in every attempt and is not a student's work, so it carries no personal data. It is held once, by hash, approved once for the whole quiz, and sent only where a question needs it. A figure a student produced is still reviewed figure by figure under 0007. The educator can leave any figure out.
+
+**8. Feedback drafted for a quiz works question by question, and does not release keys.** Where an assessment's correct answers are not published, drafted feedback explains the error without stating the key, and the question bank is treated as sensitive assessment material.
+
+## Options considered
+
+| Option | Decision |
+| --- | --- |
+| Treat a quiz as a rubric with one criterion per question | **Rejected.** It hides question-level patterns, and a missing rubric would block the import. |
+| Sample scripts as for written work | **Rejected for quizzes.** A fault in a question affects everyone; the whole cohort is checked by question, and a sample is still available for reading. |
+| Code only, with no AI | **Rejected.** Grouping is code, but whether two different answers deserve equal credit is a judgement the AI is suited to. |
+| Review every question figure per script | **Rejected.** The figure is identical across scripts and holds no student data. |
+| Draft a marking scheme and apply it | **Rejected.** A suggested scheme is the educator's to adopt. |
+
+## Decision test
+
+1. **Educator authority:** every finding and every proposed mark is accepted or rejected by the educator; a suggested scheme applies only if adopted.
+2. **Explainable behaviour:** each finding names the question, the responses compared and the marks, and the AI's reason.
+3. **Sensitive-data exposure:** responses are anonymised as other text is; question figures are approved once; keys and the question bank are held as sensitive.
+4. **Institutional control:** the same proxy, provider interface, spend controls and egress log.
+5. **Consistency:** the same question is judged the same way for every attempt, and the same finding is reported the same way in marking and in moderation.
+6. **Accessible and sustainable:** no new service; the import reads files the educator already has.
+
+## Consequences
+
+- A quiz assessment type, with its schema and conformance cases in both cores.
+- An import for Moodle attempt reviews, and a synthetic quiz set built from the real one (the same kinds of question, mark pattern and error, with new questions, answers and names), so that nothing real is in the public repository.
+- Rubric step: "no rubric supplied"; the report states it.
+- Moderation report: schedule of recommendations, variance table, moderator's comments.
+- Marking: question-level proposals and the same cohort-wide check.
+- Amendment to 0007 for question material; `PRODUCT.md`, `docs/data-handling.md` and the runbook describe it.
+- New prompts (suggested scheme, equivalence of answers) are reviewed by the maintainer before use.
+
+## Taken in building it
+
+- **A suggested scheme stays internal.** It is evidence for moderation and for the institution's regulations, and it describes marking already done, so it is not shown to students. A module leader may choose to publish an adopted scheme for a later run; that is theirs to decide.
+- **Totals are checked on import.** Feedbacker compares each attempt's question marks with the grade Moodle reports, and flags any difference. It never changes either.
+- **Order of building:**
+  1. the Moodle import and the synthetic quiz set (everything else depends on them, and neither needs the AI);
+  2. the cohort-wide check and the variance table, from the import alone;
+  3. the AI's judgement of whether different answers deserve equal credit;
+  4. "no rubric supplied" and the suggested scheme;
+  5. marking of quiz questions.

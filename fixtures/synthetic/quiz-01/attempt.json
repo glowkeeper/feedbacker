@@ -1,0 +1,82 @@
+{
+  "kind": "quiz_attempt",
+  "submission_id": "sub-001",
+  "quiz_id": "quiz-demo",
+  "group_id": "grp-a",
+  "raw_started": "Wednesday, 1 January 2026, 4:27 PM",
+  "raw_completed": "Wednesday, 1 January 2026, 5:07 PM",
+  "duration_seconds": 2376,
+  "reported_grade": 12.5,
+  "reported_max_grade": 20,
+  "raw_grade": "12.5 out of 20.0",
+  "responses": [
+    {
+      "question_id": "q1-a",
+      "response": "domain name system",
+      "state": "Partially correct",
+      "mark": 2.5,
+      "raw_mark": "2.5 out of 5.0",
+      "comment": "Name the protocol, not only its job.",
+      "history": [
+        {
+          "step": 1,
+          "time": "01/01/26, 16:27:55",
+          "action": "Started",
+          "state": "Not yet answered",
+          "mark": null
+        },
+        {
+          "step": 2,
+          "time": "01/01/26, 16:29:51",
+          "action": "Saved: domain name system",
+          "state": "Answer saved",
+          "mark": null
+        },
+        {
+          "step": 3,
+          "time": "01/01/26, 17:07:31",
+          "action": "Attempt finished",
+          "state": "Partially correct",
+          "mark": 2.5,
+          "raw_mark": "2.5"
+        },
+        {
+          "step": 4,
+          "time": "04/01/26, 15:52:52",
+          "action": "Manually graded 2.5 with comment: Name the protocol, not only its job. A. Marker",
+          "state": "Partially correct",
+          "mark": 2.5,
+          "raw_mark": "2.5 out of 5.0"
+        }
+      ]
+    },
+    {
+      "question_id": "q2",
+      "response": "False",
+      "state": "Correct",
+      "mark": 5,
+      "raw_mark": "5.0 out of 5.0",
+      "comment": null,
+      "history": []
+    },
+    {
+      "question_id": "q3",
+      "response": "Keyboard; Printer",
+      "state": "Partially correct",
+      "mark": 0,
+      "raw_mark": "0.0 out of 5.0",
+      "comment": null,
+      "history": []
+    }
+  ],
+  "provenance": {
+    "source": "manual entry",
+    "transformation": "entered",
+    "actor": {
+      "kind": "moderator",
+      "label": "moderator"
+    },
+    "timestamp": "2026-01-01T09:00:00+00:00",
+    "input_hashes": []
+  }
+}

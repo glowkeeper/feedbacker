@@ -6415,6 +6415,357 @@
       }
     ]
   },
+  "quiz attempt fixture": {
+    "duration_seconds": 2376.0,
+    "group_id": "grp-a",
+    "kind": "quiz_attempt",
+    "provenance": {
+      "actor": {
+        "kind": "moderator",
+        "label": "moderator"
+      },
+      "input_hashes": [],
+      "source": "manual entry",
+      "timestamp": "2026-01-01T09:00:00Z",
+      "transformation": "entered"
+    },
+    "quiz_id": "quiz-demo",
+    "raw_completed": "Wednesday, 1 January 2026, 5:07 PM",
+    "raw_grade": "12.5 out of 20.0",
+    "raw_started": "Wednesday, 1 January 2026, 4:27 PM",
+    "reported_grade": 12.5,
+    "reported_max_grade": 20.0,
+    "responses": [
+      {
+        "comment": "Name the protocol, not only its job.",
+        "history": [
+          {
+            "action": "Started",
+            "mark": null,
+            "raw_mark": null,
+            "state": "Not yet answered",
+            "step": 1,
+            "time": "01/01/26, 16:27:55"
+          },
+          {
+            "action": "Saved: domain name system",
+            "mark": null,
+            "raw_mark": null,
+            "state": "Answer saved",
+            "step": 2,
+            "time": "01/01/26, 16:29:51"
+          },
+          {
+            "action": "Attempt finished",
+            "mark": 2.5,
+            "raw_mark": "2.5",
+            "state": "Partially correct",
+            "step": 3,
+            "time": "01/01/26, 17:07:31"
+          },
+          {
+            "action": "Manually graded 2.5 with comment: Name the protocol, not only its job. A. Marker",
+            "mark": 2.5,
+            "raw_mark": "2.5 out of 5.0",
+            "state": "Partially correct",
+            "step": 4,
+            "time": "04/01/26, 15:52:52"
+          }
+        ],
+        "mark": 2.5,
+        "question_id": "q1-a",
+        "raw_mark": "2.5 out of 5.0",
+        "response": "domain name system",
+        "state": "Partially correct"
+      },
+      {
+        "comment": null,
+        "history": [],
+        "mark": 5.0,
+        "question_id": "q2",
+        "raw_mark": "5.0 out of 5.0",
+        "response": "False",
+        "state": "Correct"
+      },
+      {
+        "comment": null,
+        "history": [],
+        "mark": 0.0,
+        "question_id": "q3",
+        "raw_mark": "0.0 out of 5.0",
+        "response": "Keyboard; Printer",
+        "state": "Partially correct"
+      }
+    ],
+    "submission_id": "sub-001"
+  },
+  "quiz attempt with no recorded mark for a response": {
+    "duration_seconds": 2376.0,
+    "group_id": "grp-a",
+    "kind": "quiz_attempt",
+    "provenance": {
+      "actor": {
+        "kind": "moderator",
+        "label": "moderator"
+      },
+      "input_hashes": [],
+      "source": "manual entry",
+      "timestamp": "2026-01-01T09:00:00Z",
+      "transformation": "entered"
+    },
+    "quiz_id": "quiz-demo",
+    "raw_completed": "Wednesday, 1 January 2026, 5:07 PM",
+    "raw_grade": "12.5 out of 20.0",
+    "raw_started": "Wednesday, 1 January 2026, 4:27 PM",
+    "reported_grade": 12.5,
+    "reported_max_grade": 20.0,
+    "responses": [
+      {
+        "comment": "Name the protocol, not only its job.",
+        "history": [
+          {
+            "action": "Started",
+            "mark": null,
+            "raw_mark": null,
+            "state": "Not yet answered",
+            "step": 1,
+            "time": "01/01/26, 16:27:55"
+          },
+          {
+            "action": "Saved: domain name system",
+            "mark": null,
+            "raw_mark": null,
+            "state": "Answer saved",
+            "step": 2,
+            "time": "01/01/26, 16:29:51"
+          },
+          {
+            "action": "Attempt finished",
+            "mark": 2.5,
+            "raw_mark": "2.5",
+            "state": "Partially correct",
+            "step": 3,
+            "time": "01/01/26, 17:07:31"
+          },
+          {
+            "action": "Manually graded 2.5 with comment: Name the protocol, not only its job. A. Marker",
+            "mark": 2.5,
+            "raw_mark": "2.5 out of 5.0",
+            "state": "Partially correct",
+            "step": 4,
+            "time": "04/01/26, 15:52:52"
+          }
+        ],
+        "mark": 2.5,
+        "question_id": "q1-a",
+        "raw_mark": "2.5 out of 5.0",
+        "response": "domain name system",
+        "state": "Partially correct"
+      },
+      {
+        "comment": null,
+        "history": [],
+        "mark": null,
+        "question_id": "q2",
+        "raw_mark": null,
+        "response": "False",
+        "state": "Correct"
+      },
+      {
+        "comment": null,
+        "history": [],
+        "mark": 0.0,
+        "question_id": "q3",
+        "raw_mark": "0.0 out of 5.0",
+        "response": "Keyboard; Printer",
+        "state": "Partially correct"
+      }
+    ],
+    "submission_id": "sub-001"
+  },
+  "quiz fixture": {
+    "groups": [
+      {
+        "id": "grp-a",
+        "label": "Group A"
+      },
+      {
+        "id": "grp-b",
+        "label": "Group B"
+      }
+    ],
+    "id": "quiz-demo",
+    "kind": "quiz",
+    "provenance": {
+      "actor": {
+        "kind": "moderator",
+        "label": "moderator"
+      },
+      "input_hashes": [],
+      "source": "manual entry",
+      "timestamp": "2026-01-01T09:00:00Z",
+      "transformation": "entered"
+    },
+    "questions": [
+      {
+        "family_id": "fam-ports",
+        "group_id": "grp-a",
+        "id": "q1-a",
+        "key": "DNS",
+        "max_mark": 5.0,
+        "number": 1,
+        "raw_type": "Short answer",
+        "scheme": "Full marks for DNS or Domain Name System; half for describing the job without the name.",
+        "text": "Name the protocol that turns a website name into an address.",
+        "type": "short_answer"
+      },
+      {
+        "family_id": "fam-ports",
+        "group_id": "grp-b",
+        "id": "q1-b",
+        "key": "DNS",
+        "max_mark": 5.0,
+        "number": 1,
+        "raw_type": "Short answer",
+        "scheme": null,
+        "text": "State which service looks up the address behind a website name.",
+        "type": "short_answer"
+      },
+      {
+        "family_id": null,
+        "group_id": null,
+        "id": "q2",
+        "key": "False",
+        "max_mark": 5.0,
+        "number": 2,
+        "raw_type": "True/False",
+        "scheme": null,
+        "text": "A cable can carry data in only one direction.",
+        "type": "true_false"
+      },
+      {
+        "family_id": null,
+        "group_id": null,
+        "id": "q3",
+        "key": "Keyboard; Scanner",
+        "max_mark": 5.0,
+        "number": 3,
+        "raw_type": "Multiple response",
+        "scheme": "2.5 per correct choice, minus 2.5 per wrong choice, not below zero.",
+        "text": "Choose the input devices.",
+        "type": "multiple_answer"
+      }
+    ],
+    "title": "Invented networks quiz",
+    "version": "1"
+  },
+  "quiz question of an unknown type kept as other": {
+    "groups": [
+      {
+        "id": "grp-a",
+        "label": "Group A"
+      },
+      {
+        "id": "grp-b",
+        "label": "Group B"
+      }
+    ],
+    "id": "quiz-demo",
+    "kind": "quiz",
+    "provenance": {
+      "actor": {
+        "kind": "moderator",
+        "label": "moderator"
+      },
+      "input_hashes": [],
+      "source": "manual entry",
+      "timestamp": "2026-01-01T09:00:00Z",
+      "transformation": "entered"
+    },
+    "questions": [
+      {
+        "family_id": "fam-ports",
+        "group_id": "grp-a",
+        "id": "q1-a",
+        "key": "DNS",
+        "max_mark": 5.0,
+        "number": 1,
+        "raw_type": "Short answer",
+        "scheme": "Full marks for DNS or Domain Name System; half for describing the job without the name.",
+        "text": "Name the protocol that turns a website name into an address.",
+        "type": "short_answer"
+      },
+      {
+        "family_id": "fam-ports",
+        "group_id": "grp-b",
+        "id": "q1-b",
+        "key": "DNS",
+        "max_mark": 5.0,
+        "number": 1,
+        "raw_type": "Short answer",
+        "scheme": null,
+        "text": "State which service looks up the address behind a website name.",
+        "type": "short_answer"
+      },
+      {
+        "family_id": null,
+        "group_id": null,
+        "id": "q2",
+        "key": "False",
+        "max_mark": 5.0,
+        "number": 2,
+        "raw_type": "Drag and drop",
+        "scheme": null,
+        "text": "A cable can carry data in only one direction.",
+        "type": "other"
+      },
+      {
+        "family_id": null,
+        "group_id": null,
+        "id": "q3",
+        "key": "Keyboard; Scanner",
+        "max_mark": 5.0,
+        "number": 3,
+        "raw_type": "Multiple response",
+        "scheme": "2.5 per correct choice, minus 2.5 per wrong choice, not below zero.",
+        "text": "Choose the input devices.",
+        "type": "multiple_answer"
+      }
+    ],
+    "title": "Invented networks quiz",
+    "version": "1"
+  },
+  "quiz with no groups or versions": {
+    "groups": [],
+    "id": "quiz-demo",
+    "kind": "quiz",
+    "provenance": {
+      "actor": {
+        "kind": "moderator",
+        "label": "moderator"
+      },
+      "input_hashes": [],
+      "source": "manual entry",
+      "timestamp": "2026-01-01T09:00:00Z",
+      "transformation": "entered"
+    },
+    "questions": [
+      {
+        "family_id": null,
+        "group_id": null,
+        "id": "q2",
+        "key": "False",
+        "max_mark": 5.0,
+        "number": 2,
+        "raw_type": "True/False",
+        "scheme": null,
+        "text": "A cable can carry data in only one direction.",
+        "type": "true_false"
+      }
+    ],
+    "title": "Invented networks quiz",
+    "version": "1"
+  },
   "record submission: anonymised and approved, without its extract": {
     "anonymised": {
       "provenance": {
