@@ -163,7 +163,7 @@ export async function loadCheckedQuiz(ws: Workspace) {
   const quiz = await loadQuiz(ws);
   if (!quiz) throw new WorkspaceError("import the quiz before checking how it was marked");
   const attempts = await loadQuizAttempts(ws);
-  const noRubric = await loadNoRubric(ws);
+  const noRubric = (await noRubricSupplied(ws, quiz)) ? await loadNoRubric(ws) : null;
   const decided = madeOn(await loadFindingDecisions(ws), quiz)?.decisions ?? [];
   return {
     quiz,
@@ -173,8 +173,8 @@ export async function loadCheckedQuiz(ws: Workspace) {
     decisions: new Map(decided.map((d): [string, FindingDecision] => [d.finding_id, d.decision])),
     recommendations: madeOn(await loadRecommendations(ws), quiz),
     equivalences: madeOn(await loadEquivalences(ws), quiz)?.suggestions ?? [],
-    noRubric: noRubric?.quiz_id === quiz.id ? noRubric : null,
-    schemes: madeOn(await loadSchemes(ws), quiz),
+    noRubric,
+    schemes: noRubric ? madeOn(await loadSchemes(ws), quiz) : null, // suggested schemes belong to the statement that no rubric was supplied
   };
 }
 

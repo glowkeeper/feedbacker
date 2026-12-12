@@ -191,3 +191,10 @@ test("adopting a suggestion as it is, is not an edit; the AI's own record keeps 
   expect(record.adopted[0].edited).toBe(false);
   expect(record.provenance.transformation).toBe("generated");
 });
+
+test("the report stops saying no rubric was supplied once a rubric is", async () => {
+  await chooseNoRubric(ws);
+  await ws.writeJson("rubric.json", {});
+  expect((await loadCheckedQuiz(ws)).noRubric).toBeNull();
+  expect(toMarkdown((await exportQuizReport(ws)).blocks)).not.toContain("No rubric was supplied");
+});
