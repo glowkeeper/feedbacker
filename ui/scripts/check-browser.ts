@@ -363,6 +363,7 @@ try {
     Brief: "Assessment brief",
     Quiz: "Online quiz",
     "Quiz checks": "Checks on the quiz's marking",
+    "Quiz and the AI": "Asking the AI about the quiz",
     Anonymisation: "Anonymisation",
     "Original marking": "Original marking",
     "AI reading": "AI reading",
@@ -806,6 +807,26 @@ try {
     if (!(tableShown && paged && accepted && pressed && recommended && commented && exported)) appNotes.push(`quiz checks parts: ${JSON.stringify({ tableShown, paged, accepted, pressed, recommended, commented, exported })}`);
     await audit("Quiz checks");
     return tableShown && paged && accepted && pressed && recommended && commented && exported;
+  });
+
+  // Asking the AI about the quiz: what would be sent read and confirmed, and equal credit decided.
+  await step("Quiz and the AI");
+  const quizAiOk = await expectStep("quiz and the AI", async () => {
+    // This assessment has a rubric, so it can't be said that none was supplied, and no scheme is suggested (the unit tests cover those).
+    const schemesBlocked = await shown(page.getByText("A rubric is held for this assessment, so there is no scheme to suggest."));
+    const said = await shown(page.getByText("A rubric is held for this assessment, so it can't be said that none was supplied."));
+    await press("Plan equal credit");
+    await page.getByRole("heading", { name: "Check what will be sent: equal credit" }).waitFor({ timeout: 15_000 });
+    await disclose("Show exactly what is sent for question 1");
+    const sentShown = (await page.locator("pre").first().innerText()).includes("KEY:");
+    await press("Confirm and send");
+    const kept = await shown(page.getByRole("heading", { name: "What came back" }).first());
+    await page.getByRole("button", { name: /^Accept this suggestion, on / }).first().focus();
+    await page.keyboard.press("Enter");
+    const accepted = await shown(page.getByText(/Accepted the suggestion of equal credit on /));
+    if (!(schemesBlocked && said && sentShown && kept && accepted)) appNotes.push(`quiz and the AI parts: ${JSON.stringify({ schemesBlocked, said, sentShown, kept, accepted })}`);
+    await audit("Quiz and the AI");
+    return schemesBlocked && said && sentShown && kept && accepted;
   });
 
   // Before anything is approved, a plan says there is nothing to read, with no estimate to confirm; closing it moves focus to the heading.
@@ -1548,7 +1569,7 @@ try {
     await page.getByRole("heading", { name: "Marking overview" }).waitFor({ timeout: 15_000 });
     const typed = (await page.locator(".workspace-head").innerText()).startsWith("Marking workspace mark-check");
     const steps = await page.getByRole("navigation", { name: "Marking steps" }).getByRole("button").allInnerTexts();
-    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Quiz", "Quiz checks", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
+    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Quiz", "Quiz checks", "Quiz and the AI", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
     await audit("Marking overview");
     await press("Details");
     await page.getByRole("heading", { name: "The assessment" }).waitFor({ timeout: 15_000 });
@@ -2827,11 +2848,11 @@ try {
   console.log(`${pressBudgetOk ? "PASS" : "FAIL"} the fastest paths stay within their press budgets: a student marked, written up and approved in ${BUDGET.student.marking + BUDGET.student.feedback + BUDGET.student.approval} presses, and a cohort's marks taken, drafts recorded and feedback approved in ${BUDGET.cohort.take + BUDGET.cohort.record + BUDGET.cohort.approve}, whatever its size`);
 
   const focusOk = unfocused.length === 0;
-  const appOk = chooserFocused && emptyOk && documentOk && requestOk && originalsOk && rubricOk && briefOk && quizOk && quizChecksOk && anonymisedOk && nothingOk && reviewOk && markingOk && comparedOk && readingOk && lateRuleOk && batchOk && lockedOk && judgedOk && blindOk && overviewOk && exportOk && deleteOk && markingWorkspaceOk && moduleOk && identifiersOk && manyOk && narrowOk && setOk && feedbackSetOk && figuresOk && nextOk && wordsOk && takeOk && sharedGapOk && draftsOk && focusOk;
+  const appOk = chooserFocused && emptyOk && documentOk && requestOk && originalsOk && rubricOk && briefOk && quizOk && quizChecksOk && quizAiOk && anonymisedOk && nothingOk && reviewOk && markingOk && comparedOk && readingOk && lateRuleOk && batchOk && lockedOk && judgedOk && blindOk && overviewOk && exportOk && deleteOk && markingWorkspaceOk && moduleOk && identifiersOk && manyOk && narrowOk && setOk && feedbackSetOk && figuresOk && nextOk && wordsOk && takeOk && sharedGapOk && draftsOk && focusOk;
   if (!appOk) failures++;
   console.log(`${appOk ? "PASS" : "FAIL"} the app sets up a moderation from the keyboard: request, originals, a previewed grid rubric, the brief, anonymisation with review (real values only on request) and approval, the original marking (import, check, confirm, enter by hand) and the AI reading (plan, confirm, send), refused for a text a later rule covers until it is anonymised and approved again, and read again as a batch (sent, left, checked and collected); then reviews one submission openly, records a judgement, adapts the AI draft into its comment, compares it and records a verdict, and another blind (hidden until every criterion is judged, then revealed and revised); the overview shows each step and the agreement across the sample; then the moderation is completed, approved and exported, with a re-identified copy on confirmation; and finally the workspace is deleted, only once its exports are listed and ticked as kept and its name is typed; a module is made, its assessments added, its request document read once and its brief held once, and its marks shown at three levels; focus moves to each step's heading`);
   if (!appOk) console.log(`    agreement: ${JSON.stringify(agreed)} ${JSON.stringify(byCriterion)}`);
-  if (!appOk) console.log(`    steps: ${JSON.stringify({ chooserFocused, emptyOk, documentOk, requestOk, originalsOk, rubricOk, briefOk, quizOk, quizChecksOk, anonymisedOk, nothingOk, reviewOk, markingOk, comparedOk, readingOk, lateRuleOk, batchOk, lockedOk, judgedOk, blindOk, overviewOk, exportOk, deleteOk, moduleOk, identifiersOk, manyOk, narrowOk, setOk, feedbackSetOk, figuresOk, nextOk, wordsOk, takeOk, sharedGapOk, draftsOk, unfocused })}\n    ${appNotes.join("\n    ")}\n    rows: ${JSON.stringify(rows)}`);
+  if (!appOk) console.log(`    steps: ${JSON.stringify({ chooserFocused, emptyOk, documentOk, requestOk, originalsOk, rubricOk, briefOk, quizOk, quizChecksOk, quizAiOk, anonymisedOk, nothingOk, reviewOk, markingOk, comparedOk, readingOk, lateRuleOk, batchOk, lockedOk, judgedOk, blindOk, overviewOk, exportOk, deleteOk, moduleOk, identifiersOk, manyOk, narrowOk, setOk, feedbackSetOk, figuresOk, nextOk, wordsOk, takeOk, sharedGapOk, draftsOk, unfocused })}\n    ${appNotes.join("\n    ")}\n    rows: ${JSON.stringify(rows)}`);
 
   // If the proxy stops answering after a screen has rendered, focus moves to the error's heading.
   await page.goto(`http://127.0.0.1:${port}/app.html?health=fail`);

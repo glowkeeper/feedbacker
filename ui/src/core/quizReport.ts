@@ -120,16 +120,21 @@ function findingRows(questions: Map<string, QuizQuestion>, findings: QuizFinding
 }
 
 /** What the AI says it relied on, in words. */
-const EVIDENCE: Record<EquivalenceEvidence, string> = { key: "the key", question_wording: "the question's wording", scheme: "the scheme", answer_wording: "the answers' wording" };
+export const EQUIVALENCE_EVIDENCE: Record<EquivalenceEvidence, string> = { key: "the key", question_wording: "the question's wording", scheme: "the scheme", answer_wording: "the answers' wording" };
+
+/** How an answer is said where the AI's suggestions are shown, on the screen and in the report: the key is said to be the key. */
+export const answerWords = (a: AnswerEquivalence["answers"][number]) => (a.normal === null ? `the key (${a.sent})` : a.sent);
+/** What the AI says the marks and comments of a suggested scheme don't make clear. */
+export const notClearWords = (s: { not_clear?: string | null }) => s.not_clear?.trim() || "nothing";
 
 function equivalenceRows(questions: Map<string, QuizQuestion>, equivalences: AnswerEquivalence[], decisions: Map<string, FindingDecision>): string[][] {
-  return equivalences.map((e) => [questionLabel(questions.get(e.question_id)!), e.answers.map((a) => (a.normal === null ? `the key (${a.sent})` : a.sent)).join("; "), e.reason, e.evidence.map((x) => EVIDENCE[x]).join(", "), decisions.get(e.id) ?? "not decided"]);
+  return equivalences.map((e) => [questionLabel(questions.get(e.question_id)!), e.answers.map(answerWords).join("; "), e.reason, e.evidence.map((x) => EQUIVALENCE_EVIDENCE[x]).join(", "), decisions.get(e.id) ?? "not decided"]);
 }
 
 export const SCHEMES_ARE_SUGGESTIONS =
   "These schemes are the AI's suggestions, worked back from the marks and comments the marker gave. They are not what the marker used. A scheme is the scheme for a question only where the educator adopted it, and none is shown to students.";
 
-const SCHEME_EVIDENCE: Record<SchemeEvidence, string> = { key: "the key", question_wording: "the question's wording", marks_given: "the marks given", marker_comments: "the marker's comments", answer_wording: "the answers' wording" };
+export const SCHEME_EVIDENCE_WORDS: Record<SchemeEvidence, string> = { key: "the key", question_wording: "the question's wording", marks_given: "the marks given", marker_comments: "the marker's comments", answer_wording: "the answers' wording" };
 
 function schemeRows(questions: Map<string, QuizQuestion>, schemes: QuizSchemes): string[][] {
   const adopted = new Map(schemes.adopted.map((a) => [a.question_id, a]));
@@ -139,7 +144,7 @@ function schemeRows(questions: Map<string, QuizQuestion>, schemes: QuizSchemes):
     .map((s) => {
       const taken = adopted.get(s.question_id);
       const status = !taken ? "not adopted" : taken.edited ? "adopted, with the educator's changes" : "adopted";
-      return [questionLabel(questions.get(s.question_id)!), (taken?.text ?? s.text).replace(/\s+/gu, " "), status, s.evidence.map((x) => SCHEME_EVIDENCE[x]).join(", "), s.not_clear?.trim() || "nothing"];
+      return [questionLabel(questions.get(s.question_id)!), (taken?.text ?? s.text).replace(/\s+/gu, " "), status, s.evidence.map((x) => SCHEME_EVIDENCE_WORDS[x]).join(", "), notClearWords(s)];
     });
 }
 

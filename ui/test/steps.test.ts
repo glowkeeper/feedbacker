@@ -36,7 +36,7 @@ function overview(submissions: SubmissionRow[], fields: Partial<Overview> = {}):
     criteria: 4,
     rubricProblem: null,
     brief: { imported: "missing", approved: "missing", problem: null },
-    quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, problem: null },
+    quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, problem: null },
     submissions,
     problem: null,
     ...fields,
@@ -47,10 +47,10 @@ const notReady = { reasons: [{ text: "sub-001 [STUDENT_A]: not reviewed yet", ar
 const ready = { reasons: [], current: false };
 
 test("the steps are in working order, the rubric before the submissions, with related steps grouped", () => {
-  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "quiz", "quizchecks", "originals", "marking", "anonymisation", "reading", "review", "export"]);
+  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "quiz", "quizchecks", "quizai", "originals", "marking", "anonymisation", "reading", "review", "export"]);
   const groups = MODERATION_STEPS.flatMap((e) => ("group" in e ? [[e.group, e.steps.map((s) => s.label)]] : []));
   expect(groups).toEqual([
-    ["Assessment", ["Rubric", "Brief", "Quiz", "Quiz checks"]],
+    ["Assessment", ["Rubric", "Brief", "Quiz", "Quiz checks", "Quiz and the AI"]],
     ["Submissions", ["Original files", "Original marking"]],
   ]);
 });
@@ -233,8 +233,19 @@ test("on Export, what to do now follows how many are ready to approve and how ma
   expect(nextOf(rowsOf(2, { feedback: "done", approval: "done" }), "export")!.text).toBe("All 2 are approved. Export them, and copy each student's marks and feedback to the marking platform.");
 });
 
+test("asking the AI about a quiz opens once a quiz is imported, and is done when each suggestion of equal credit is decided", () => {
+  const ask = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, problem: null, ...quiz } }), ready).get("quizai")!;
+  expect(moderationStates(overview([]), ready).get("quizai")).toMatchObject({ locked: [{ text: "Import the quiz", goTo: "quiz" }] });
+  expect(ask({})).toMatchObject({ status: "missing", locked: null, reason: "the AI has not been asked about equal credit" });
+  expect(ask({ asked: true })).toMatchObject({ status: "done", reason: "the AI found no answers that deserve equal credit" });
+  expect(ask({ asked: true, suggestions: 3 })).toMatchObject({ status: "missing", reason: "0 of 3 suggestions of equal credit decided" });
+  expect(ask({ asked: true, suggestions: 3, suggestionsDecided: 1 })).toMatchObject({ status: "attention" });
+  expect(ask({ asked: true, suggestions: 3, suggestionsDecided: 3 })).toMatchObject({ status: "done" });
+  expect(ask({ imported: "attention", problem: "quiz.json is not a valid record" })).toMatchObject({ status: "attention", reason: "quiz.json is not a valid record" });
+});
+
 test("the quiz checks open once a quiz is imported, and are done when every finding is decided", () => {
-  const checks = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, problem: null, ...quiz } }), ready).get("quizchecks")!;
+  const checks = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, problem: null, ...quiz } }), ready).get("quizchecks")!;
   expect(moderationStates(overview([]), ready).get("quizchecks")).toMatchObject({ locked: [{ text: "Import the quiz", goTo: "quiz" }] });
   expect(checks({})).toMatchObject({ status: "done", locked: null, reason: "the checks found nothing to look at" });
   expect(checks({ findings: 3 })).toMatchObject({ status: "missing", reason: "0 of 3 findings decided" });
