@@ -10,7 +10,7 @@ import { loadAssessment, type AssessmentDetails, type RecordArea, type RecordPro
 import { loadExportState } from "./exportStep.ts";
 import { loadOverview, type Overview, type Step } from "./overview.ts";
 
-export type StepId = "overview" | "request" | "assessment" | "cohort" | "rubric" | "brief" | "quiz" | "quizchecks" | "originals" | "marking" | "anonymisation" | "reading" | "review" | "mark" | "feedback" | "export";
+export type StepId = "overview" | "request" | "assessment" | "cohort" | "rubric" | "brief" | "quiz" | "quizchecks" | "quizai" | "originals" | "marking" | "anonymisation" | "reading" | "review" | "mark" | "feedback" | "export";
 
 export interface StepDef {
   id: StepId;
@@ -33,6 +33,7 @@ export const MODERATION_STEPS: NavEntry[] = [
       { id: "brief", label: "Brief", heading: "Assessment brief", optional: true },
       { id: "quiz", label: "Quiz", heading: "Online quiz", optional: true },
       { id: "quizchecks", label: "Quiz checks", heading: "Checks on the quiz's marking", optional: true },
+      { id: "quizai", label: "Quiz and the AI", heading: "Asking the AI about the quiz", optional: true },
     ],
   },
   {
@@ -136,6 +137,15 @@ function quizChecksState(o: Overview): StepState {
   return { status: decided === findings ? "done" : decided ? "attention" : "missing", reason: `${decided} of ${plural(findings, "finding", "findings")} decided`, locked: null };
 }
 
+/** Asking the AI about a quiz: it opens once a quiz is imported, and is done when each suggestion of equal credit has been decided; asking is the educator's choice. */
+function quizAiState(o: Overview): StepState {
+  const { imported, suggestions, suggestionsDecided } = o.quiz;
+  if (imported === "attention") return { status: "attention", reason: o.quiz.problem, locked: null };
+  if (imported !== "done") return { status: "missing", reason: null, locked: [{ text: "Import the quiz", goTo: "quiz" }] };
+  if (!suggestions) return { status: "missing", reason: "the AI has not been asked about equal credit", locked: null };
+  return { status: suggestionsDecided === suggestions ? "done" : suggestionsDecided ? "attention" : "missing", reason: `${suggestionsDecided} of ${plural(suggestions, "suggestion", "suggestions")} of equal credit decided`, locked: null };
+}
+
 /** Each step's status, why, and whether it is locked, from the workspace as it is now. */
 export function moderationStates(o: Overview, readiness: Readiness): Map<StepId, StepState> {
   const rows = o.submissions;
@@ -180,6 +190,7 @@ export function moderationStates(o: Overview, readiness: Readiness): Map<StepId,
     ],
     ["quiz", quizState(o)],
     ["quizchecks", quizChecksState(o)],
+    ["quizai", quizAiState(o)],
     [
       "originals",
       open(
@@ -236,6 +247,7 @@ export const MARKING_STEPS: NavEntry[] = [
       { id: "brief", label: "Brief", heading: "Assessment brief", optional: true },
       { id: "quiz", label: "Quiz", heading: "Online quiz", optional: true },
       { id: "quizchecks", label: "Quiz checks", heading: "Checks on the quiz's marking", optional: true },
+      { id: "quizai", label: "Quiz and the AI", heading: "Asking the AI about the quiz", optional: true },
     ],
   },
   { step: { id: "cohort", label: "Submissions", heading: "The cohort's submissions" } },
@@ -334,6 +346,7 @@ export function markingStates(o: Overview, assessment: AssessmentDetails | null,
     ["rubric", shared.get("rubric")!],
     ["quiz", quizState(o)],
     ["quizchecks", quizChecksState(o)],
+    ["quizai", quizAiState(o)],
     ["brief", o.brief.imported === "missing" ? open("missing", "no brief imported; it is optional, but the AI's suggestions use it") : shared.get("brief")!],
     ["cohort", cohort],
     ["anonymisation", anonymisation],

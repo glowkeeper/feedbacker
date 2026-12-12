@@ -106,6 +106,17 @@ function standInSuggestion(request: ReadingRequest) {
   return { outcome: "complete", parsed: { text: "Clear work. Next time, go further." }, model_reported: request.model, request_id: "req_edit", stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10, cache_read_tokens: 0, cache_write_tokens: 0 }, raw_json: "{}", provider: "stand-in", request_sha256: "0".repeat(64), cost_usd: 0.001 };
 }
 
+const standInAnswer = (request: ReadingRequest, parsed: unknown) => ({ outcome: "complete", parsed, model_reported: request.model, request_id: "req_quiz", stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10, cache_read_tokens: 0, cache_write_tokens: 0 }, raw_json: "{}", provider: "stand-in", request_sha256: "0".repeat(64), cost_usd: 0.001 });
+
+/** A stand-in's answer to a quiz question's equal credit: its key and its first answer, as if they meant the same. */
+function standInEqualCredit(request: ReadingRequest) {
+  const first = /^(A\d+):/m.exec(request.blocks[0].text)?.[1];
+  return standInAnswer(request, { groups: first ? [{ answers: ["KEY", first], reason: "The first answer is the key in other words (a fictional judgement).", evidence: ["key"] }] : [] });
+}
+
+/** A stand-in's answer to a quiz question's scheme. */
+const standInScheme = (request: ReadingRequest) => standInAnswer(request, { scheme: "Full marks for the key; part marks for an answer that names part of it (a fictional scheme).", evidence: ["key", "marks_given"], not_clear: "" });
+
 /** A stand-in batch: it has ended by the second time it is checked. */
 const batch = { requests: [] as ReadingRequest[], checks: 0, cancelled: false };
 const batchProgress = () => {
@@ -149,7 +160,11 @@ const standInRubricAnswer = () => ({
 const readStandIn = (request: Parameters<AppProxy["read"]>[1]) =>
   request.prompt.version.startsWith("rubric-transcription-")
     ? standInRubric()
-    : request.prompt.version.startsWith("overall-comment-")
+    : request.prompt.version.startsWith("quiz-equal-credit-")
+      ? standInEqualCredit(request)
+      : request.prompt.version.startsWith("quiz-scheme-")
+        ? standInScheme(request)
+        : request.prompt.version.startsWith("overall-comment-")
       ? standInOverall(request)
       : request.prompt.version.startsWith("verdict-comment-")
         ? standInVerdict(request)

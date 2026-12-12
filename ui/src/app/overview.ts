@@ -72,7 +72,7 @@ export interface Overview {
   criteria: number; // in the source rubric, when it loads
   rubricProblem: string | null;
   brief: { imported: Step; approved: Step; problem: string | null };
-  quiz: { imported: Step; attempts: number; questions: number; findings: number; decided: number; problem: string | null }; // an online quiz's attempt reviews, when the assessment is one
+  quiz: { imported: Step; attempts: number; questions: number; findings: number; decided: number; suggestions: number; suggestionsDecided: number; problem: string | null }; // an online quiz's attempt reviews, when the assessment is one
   submissions: SubmissionRow[];
   problem: string | null;
 }
@@ -80,7 +80,7 @@ export interface Overview {
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export async function loadOverview(ws: Workspace): Promise<Overview> {
-  const overview: Overview = { request: null, rubric: "missing", criteria: 0, rubricProblem: null, brief: { imported: "missing", approved: "missing", problem: null }, quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, problem: null }, submissions: [], problem: null };
+  const overview: Overview = { request: null, rubric: "missing", criteria: 0, rubricProblem: null, brief: { imported: "missing", approved: "missing", problem: null }, quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, suggestions: 0, suggestionsDecided: 0, problem: null }, submissions: [], problem: null };
   let rubric: Rubric | null = null;
   if (await ws.exists(RUBRIC)) {
     try {
@@ -102,10 +102,10 @@ export async function loadOverview(ws: Workspace): Promise<Overview> {
   }
   if (await ws.exists(QUIZ)) {
     try {
-      const { quiz, attempts, checks, decisions } = await loadCheckedQuiz(ws);
-      overview.quiz = { imported: "done", attempts: attempts.length, questions: quiz.questions.length, findings: checks.findings.length, decided: checks.findings.filter((f) => decisions.has(f.id)).length, problem: null };
+      const { quiz, attempts, checks, decisions, equivalences } = await loadCheckedQuiz(ws);
+      overview.quiz = { imported: "done", attempts: attempts.length, questions: quiz.questions.length, findings: checks.findings.length, decided: checks.findings.filter((f) => decisions.has(f.id)).length, suggestions: equivalences.length, suggestionsDecided: equivalences.filter((e) => decisions.has(e.id)).length, problem: null };
     } catch (err) {
-      overview.quiz = { imported: "attention", attempts: 0, questions: 0, findings: 0, decided: 0, problem: message(err) };
+      overview.quiz = { imported: "attention", attempts: 0, questions: 0, findings: 0, decided: 0, suggestions: 0, suggestionsDecided: 0, problem: message(err) };
     }
   }
   // The workspace's submissions: a moderation's sample, or a marking workspace's cohort.
