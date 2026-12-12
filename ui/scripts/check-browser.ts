@@ -809,13 +809,12 @@ try {
     return tableShown && paged && accepted && pressed && recommended && commented && exported;
   });
 
-  // Asking the AI about the quiz: no rubric said, what would be sent read and confirmed, equal credit decided, and a scheme adopted.
+  // Asking the AI about the quiz: what would be sent read and confirmed, and equal credit decided.
   await step("Quiz and the AI");
   const quizAiOk = await expectStep("quiz and the AI", async () => {
-    const schemesBlocked = await shown(page.getByText("Say that no rubric was supplied, above, before asking the AI to suggest a scheme."));
-    await page.getByLabel(/If the quiz had no rubric, say so/).fill("Marked from the key alone.");
-    await press("Say that no rubric was supplied");
-    const said = await shown(page.getByText("Recorded that no rubric was supplied for this quiz."));
+    // This assessment has a rubric, so it can't be said that none was supplied, and no scheme is suggested (the unit tests cover those).
+    const schemesBlocked = await shown(page.getByText("A rubric is held for this assessment, so there is no scheme to suggest."));
+    const said = await shown(page.getByText("A rubric is held for this assessment, so it can't be said that none was supplied."));
     await press("Plan equal credit");
     await page.getByRole("heading", { name: "Check what will be sent: equal credit" }).waitFor({ timeout: 15_000 });
     await disclose("Show exactly what is sent for question 1");
@@ -825,16 +824,9 @@ try {
     await page.getByRole("button", { name: /^Accept this suggestion, on / }).first().focus();
     await page.keyboard.press("Enter");
     const accepted = await shown(page.getByText(/Accepted the suggestion of equal credit on /));
-    await press("Plan suggested schemes");
-    await page.getByRole("heading", { name: "Check what will be sent: suggested schemes" }).waitFor({ timeout: 15_000 });
-    await press("Confirm and send");
-    await page.getByRole("button", { name: /^Adopt this scheme for / }).first().waitFor({ timeout: 15_000 });
-    await page.getByRole("button", { name: /^Adopt this scheme for / }).first().focus();
-    await page.keyboard.press("Enter");
-    const adopted = await shown(page.getByText(/Adopted the scheme for /));
-    if (!(schemesBlocked && said && sentShown && kept && accepted && adopted)) appNotes.push(`quiz and the AI parts: ${JSON.stringify({ schemesBlocked, said, sentShown, kept, accepted, adopted })}`);
+    if (!(schemesBlocked && said && sentShown && kept && accepted)) appNotes.push(`quiz and the AI parts: ${JSON.stringify({ schemesBlocked, said, sentShown, kept, accepted })}`);
     await audit("Quiz and the AI");
-    return schemesBlocked && said && sentShown && kept && accepted && adopted;
+    return schemesBlocked && said && sentShown && kept && accepted;
   });
 
   // Before anything is approved, a plan says there is nothing to read, with no estimate to confirm; closing it moves focus to the heading.

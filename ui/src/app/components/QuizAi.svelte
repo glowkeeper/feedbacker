@@ -192,7 +192,7 @@
           {proxy}
           what="suggested schemes"
           sends="For each essay or question that earned part marks and has no scheme from its source: its wording, its key, and each different answer with the marks and comments the marker gave it, anonymised. No student's ID."
-          blocked={view.noRubric ? null : "Say that no rubric was supplied, above, before asking the AI to suggest a scheme."}
+          blocked={view.noRubric ? null : view.rubricSupplied ? "A rubric is held for this assessment, so there is no scheme to suggest." : "Say that no rubric was supplied, above, before asking the AI to suggest a scheme."}
           plan={(o) => planSchemeSuggestions(workspace, proxy, o)}
           run={(p: SchemePlan) => runSchemeSuggestions(workspace, p, { proxy })}
           onKept={kept}
