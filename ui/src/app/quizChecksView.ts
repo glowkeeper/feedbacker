@@ -4,7 +4,7 @@
  * findings they accepted, and their own comments on the quiz's design.
  */
 
-import { FINDING_KIND, loadCheckedQuiz, questionLabel, quizVariance, type FindingDecision, type QuizCorrection, type VarianceRow, type Workspace } from "../core/index.ts";
+import { checkOwnMarking, educatorMarks, FINDING_KIND, loadCheckedQuiz, questionLabel, quizVariance, type FindingDecision, type QuizCorrection, type VarianceRow, type Workspace } from "../core/index.ts";
 
 /** What a response is known by on this screen: who made it, and to which question. */
 export const responseKey = (submissionId: string, questionId: string) => `${submissionId}/${questionId}`;
@@ -37,10 +37,21 @@ export interface QuizChecksView {
   findings: FindingView[];
   corrections: number;
   designComments: string;
+  /** How many responses the educator has marked: the checks can be run over those. */
+  ownMarks: number;
 }
 
-export async function quizChecksView(ws: Workspace): Promise<QuizChecksView> {
-  const { quiz, attempts, checks, decisions, recommendations } = await loadCheckedQuiz(ws);
+/**
+ * What the screen shows: the checks over the original marker's marks, which the educator decides on and recommends corrections to; or, with `own`,
+ * the same checks over the educator's own marks, to read and put right in their own marking, with nothing to decide.
+ */
+export async function quizChecksView(ws: Workspace, own = false): Promise<QuizChecksView> {
+  const loaded = await loadCheckedQuiz(ws);
+  const { quiz, attempts } = loaded;
+  const ownMarks = (await educatorMarks(ws, quiz)).length;
+  const checks = own ? await checkOwnMarking(ws) : loaded.checks;
+  const decisions = own ? new Map<string, FindingDecision>() : loaded.decisions;
+  const recommendations = own ? null : loaded.recommendations;
   const questions = new Map(quiz.questions.map((q) => [q.id, q]));
   const corrections = new Map((recommendations?.corrections ?? []).map((c) => [responseKey(c.submission_id, c.question_id), c]));
   // A correction belongs to a response, and stands while any accepted finding holds that response. So a finding shows the corrections
@@ -49,7 +60,7 @@ export async function quizChecksView(ws: Workspace): Promise<QuizChecksView> {
   const shownOn = (f: { id: string }, key: string) => decisions.get(f.id) === "accepted" || !held.has(key);
   return {
     title: quiz.title,
-    variance: quizVariance(quiz, attempts).map((v) => ({ ...v, question: questionLabel(questions.get(v.question_id)!) })),
+    variance: own ? [] : quizVariance(quiz, attempts).map((v) => ({ ...v, question: questionLabel(questions.get(v.question_id)!) })),
     findings: checks.findings.map((f) => ({
       id: f.id,
       question_id: f.question_id,
@@ -65,5 +76,6 @@ export async function quizChecksView(ws: Workspace): Promise<QuizChecksView> {
     })),
     corrections: corrections.size,
     designComments: recommendations?.design_comments ?? "",
+    ownMarks,
   };
 }

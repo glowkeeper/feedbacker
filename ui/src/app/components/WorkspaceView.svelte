@@ -13,6 +13,8 @@
   import BriefImport from "./BriefImport.svelte";
   import QuizAi from "./QuizAi.svelte";
   import QuizChecks from "./QuizChecks.svelte";
+  import QuizMarking from "./QuizMarking.svelte";
+  import QuizFeedback from "./QuizFeedback.svelte";
   import QuizImport from "./QuizImport.svelte";
   import OriginalsImport from "./OriginalsImport.svelte";
   import OverviewView from "./OverviewView.svelte";
@@ -187,6 +189,10 @@
   <QuizChecks {workspace} step={states?.get("quizchecks")} onChanged={changed} />
 {:else if section === "quizai"}
   <QuizAi {workspace} {proxy} step={states?.get("quizai")} onChanged={changed} />
+{:else if section === "quizmarking"}
+  <QuizMarking {workspace} {proxy} step={states?.get("quizmarking")} onChanged={changed} />
+{:else if section === "quizfeedback"}
+  <QuizFeedback {workspace} {proxy} step={states?.get("quizfeedback")} onChanged={changed} />
 {:else if section === "anonymisation"}
   <AnonymisationView {workspace} step={states?.get("anonymisation")} onChanged={changed} />
 {:else if section === "marking"}

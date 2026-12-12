@@ -19,10 +19,15 @@
   let comments = $state("");
   let commentsRead = false; // the saved comments fill the box once; after that the box holds what is being typed
   let drafts: Record<string, { mark: string; reason: string }> = $state({}); // a proposed mark and its reason, for each response, as typed
+  let own = $state(false); // whether the checks are over the educator's own marks, in place of the original marker's
   let screen: StepScreen;
 
+  let reads = 0; // the latest read is the one shown, whatever order they finish in
   async function refresh() {
-    view = await quizChecksView(workspace);
+    const read = ++reads;
+    const next = await quizChecksView(workspace, own);
+    if (read !== reads) return;
+    view = next;
     if (!commentsRead) comments = view.designComments;
     commentsRead = true;
     for (const f of view.findings) {
@@ -46,7 +51,7 @@
     if (view) current = Math.min(Math.max(current + by, 0), view.findings.length - 1);
   };
 
-  const everyDecided = $derived(view !== null && view.findings.every((f) => f.decision !== null));
+  const everyDecided = $derived(view !== null && !own && view.findings.every((f) => f.decision !== null));
 
   /** Do something that changes what is recorded, then read the workspace again; one thing at a time. */
   async function run(what: () => Promise<string>) {
@@ -124,12 +129,30 @@
     {@const v = view!}
     <dl class="steps">
       <dt>Quiz</dt><dd>{v.title}</dd>
-      <dt>Findings</dt><dd class={everyDecided ? "done" : "attention"}>{v.findings.filter((f) => f.decision).length} of {v.findings.length} decided</dd>
-      <dt>Corrections recommended</dt><dd>{v.corrections}</dd>
+      {#if own}
+        <dt>Findings in your own marks</dt><dd>{v.findings.length}</dd>
+      {:else}
+        <dt>Findings</dt><dd class={everyDecided ? "done" : "attention"}>{v.findings.filter((f) => f.decision).length} of {v.findings.length} decided</dd>
+        <dt>Corrections recommended</dt><dd>{v.corrections}</dd>
+      {/if}
     </dl>
   {/snippet}
   {#snippet work()}
     {#if view}
+      {#if view.ownMarks || own}
+        <fieldset class="group">
+          <legend>Which marks to check</legend>
+          <label class="check"><input type="radio" name="whose" checked={!own} onchange={() => ((own = false), (current = 0))} /> The original marker's marks</label>
+          <label class="check"><input type="radio" name="whose" checked={own} onchange={() => ((own = true), (current = 0))} /> My own marks</label>
+        </fieldset>
+        {#if own}
+          <p>
+            These are the same checks, over the marks you gave on Quiz marking. They are for you to read and to put right in your own marking: change a mark there and the finding
+            goes. Nothing here is decided or reported.
+          </p>
+        {/if}
+      {/if}
+      {#if !own}
       <section aria-labelledby="variance-heading">
         <h2 id="variance-heading">How marks fell on each question</h2>
         <p class="hint">These counts are a pattern to look at, not evidence that one version of a question was easier: groups that sat different versions may differ in other ways too.</p>
@@ -147,6 +170,7 @@
           </table>
         </TableRegion>
       </section>
+      {/if}
 
       <section aria-labelledby="findings-heading">
         <h2 id="findings-heading">What the checks found</h2>
@@ -163,7 +187,7 @@
         {#each view.findings.slice(current, current + 1) as f (f.id)}
           <section class="criterion" aria-labelledby="finding-heading">
             <h3 id="finding-heading">{f.question}</h3>
-            <p>{f.kind}. Decision: {f.decision ?? "not decided"}.</p>
+            <p>{f.kind}.{own ? "" : ` Decision: ${f.decision ?? "not decided"}.`}</p>
             <TableRegion label={`The responses compared on ${f.question}`}>
               <table>
                 <caption>The responses compared, and the marks they earned out of {f.max_mark}{accepted(f) ? "; recommend a mark for any response that should have had another" : f.rows.some((r) => r.correction) ? "; this finding is not accepted, so its recommendations are left out of the report until you accept it or take them back" : ""}</caption>
@@ -196,14 +220,15 @@
                 </tbody>
               </table>
             </TableRegion>
-            <div class="actions">
+            {#if !own}<div class="actions">
               <button type="button" aria-label={`Accept this finding, on Q${f.question_number}: ${f.kind}`} aria-pressed={f.decision === "accepted"} aria-disabled={busy} onclick={() => decide(f, "accepted")}>Accept this finding</button>
               <button type="button" aria-label={`Reject this finding, on Q${f.question_number}: ${f.kind}`} aria-pressed={f.decision === "rejected"} aria-disabled={busy} onclick={() => decide(f, "rejected")}>Reject this finding</button>
-            </div>
+            </div>{/if}
           </section>
         {/each}
       </section>
 
+      {#if !own}
       <section aria-labelledby="design-heading">
         <h2 id="design-heading">Your comments on the design of the quiz</h2>
         <form onsubmit={saveComments}>
@@ -212,13 +237,14 @@
           <button type="submit" aria-disabled={busy}>Save my comments</button>
         </form>
       </section>
+      {/if}
     {/if}
   {/snippet}
   {#snippet actions()}
-    <form onsubmit={exportReport}>
+    {#if !own}<form onsubmit={exportReport}>
       <p class="hint">The report is written as Markdown and Word into this workspace's exports, with how marks fell, your recommendations, what the checks found and your comments. It names students by submission ID only.</p>
       <button type="submit" aria-disabled={busy}>Export the report</button>
-    </form>
+    </form>{/if}
     <Waiting active={busy} text="Working…" />
   {/snippet}
 </StepScreen>
