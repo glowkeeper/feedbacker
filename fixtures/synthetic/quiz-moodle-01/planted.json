@@ -24,12 +24,12 @@
     {
       "id": "same-answer-different-marks",
       "question": "parts",
-      "group": "a",
       "students": [
         "S2701004",
-        "S2701006"
+        "S2701006",
+        "S2701009"
       ],
-      "note": "'stigma; stem' earned 2.5 (S2701004), 0 (S2701006)"
+      "note": "'stigma; stem' earned 2.5 (S2701004), 0 (S2701006), 2.5 (S2701009)"
     },
     {
       "id": "same-answer-different-marks",
@@ -72,6 +72,18 @@
         "S2701010"
       ],
       "note": "chose the key answer and was given 0"
+    },
+    {
+      "id": "same-answer-different-marks",
+      "question": "autumn",
+      "students": [
+        "S2701002",
+        "S2701005",
+        "S2701007",
+        "S2701009",
+        "S2701012"
+      ],
+      "note": "'because it gets cold and the leaves die' earned 2.5 (S2701002), 5 (S2701005), 2.5 (S2701007), 2.5 (S2701009), 2.5 (S2701012)"
     },
     {
       "id": "comment-does-not-explain",

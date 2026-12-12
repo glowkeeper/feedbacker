@@ -78,20 +78,21 @@ const STUDENTS: Student[] = [
 
 /** Answers that are the same but for capitals, spaces and a full stop at the end. */
 const normal = (answer: string) => answer.trim().toLowerCase().replace(/\.$/, "");
-/** An answer that says nothing about whether it earns marks: the essay's, which a marker judges. */
-const markedByJudgement = (f: Family) => f.kind === "essay";
+
+/** The students who met the same question: both groups if the wording is the same, else each group on its own. */
+const askedTogether = (f: Family): ("a" | "b")[][] => (f.text.a === f.text.b ? [["a", "b"]] : [["a"], ["b"]]);
 
 /**
  * The faults in the data, found from it, so that what is listed cannot differ from what is printed: the same answer
- * marked differently in a group, the key chosen and not credited, a total that is not the questions' sum, and a
+ * marked differently on a question, the key chosen and not credited, a total that is not the questions' sum, and a
  * comment that does not explain a mark.
  */
 function plantedFaults() {
   const faults: { id: string; question: string; group?: string; students: string[]; note: string }[] = [];
   FAMILIES.forEach((f, fi) => {
-    if (markedByJudgement(f)) return;
-    for (const group of ["a", "b"] as const) {
-      const rows = STUDENTS.filter((s) => s.group === group && s.rows[fi][0]).map((s) => ({ id: s.id, answer: normal(s.rows[fi][0]), mark: s.rows[fi][1] }));
+    for (const groups of askedTogether(f)) {
+      const group = groups.length === 1 ? groups[0] : undefined;
+      const rows = STUDENTS.filter((s) => groups.includes(s.group) && s.rows[fi][0]).map((s) => ({ id: s.id, answer: normal(s.rows[fi][0]), mark: s.rows[fi][1] }));
       for (const answer of new Set(rows.map((r) => r.answer))) {
         const same = rows.filter((r) => r.answer === answer);
         if (new Set(same.map((r) => r.mark)).size > 1) {
@@ -99,6 +100,7 @@ function plantedFaults() {
         }
       }
     }
+    if (f.kind === "essay") return;
     for (const s of STUDENTS) {
       if (normal(s.rows[fi][0]) === normal(f.key) && s.rows[fi][1] < MAX) faults.push({ id: "key-lost-marks", question: f.id, students: [s.id], note: `chose the key answer and was given ${s.rows[fi][1]}` });
     }

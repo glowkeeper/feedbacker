@@ -10810,6 +10810,46 @@
           "value": "2026-01-01T09:00:00"
         }
       ]
+    },
+    {
+      "name": "quiz finding decisions fixture",
+      "type": "QuizFindingDecisions",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/decisions.json"
+    },
+    {
+      "name": "quiz finding decided twice",
+      "type": "QuizFindingDecisions",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/decisions.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "decisions",
+            1,
+            "finding_id"
+          ],
+          "value": "equal_answers_unequal_marks:q04:carbon dioxide"
+        }
+      ]
+    },
+    {
+      "name": "quiz finding decision other than accepted or rejected",
+      "type": "QuizFindingDecisions",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/decisions.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "decisions",
+            0,
+            "decision"
+          ],
+          "value": "maybe"
+        }
+      ]
     }
   ]
 }
