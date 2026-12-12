@@ -117,7 +117,9 @@ async function checkedQuiz(ws: Workspace) {
   const quiz = await loadQuiz(ws);
   if (!quiz) throw new WorkspaceError("import the quiz before checking how it was marked");
   const checks = checkQuizMarking(quiz, await loadQuizAttempts(ws));
-  const decisions = (await loadFindingDecisions(ws))?.decisions ?? [];
+  const record = await loadFindingDecisions(ws);
+  // Decisions made on another quiz are not this quiz's.
+  const decisions = record && record.quiz_id === quiz.id ? record.decisions : [];
   return { quiz, checks, decisions };
 }
 
@@ -128,7 +130,19 @@ export async function checkImportedQuiz(ws: Workspace): Promise<QuizMarkingCheck
 }
 
 /** Record that the educator accepts or rejects a finding, replacing an earlier decision on it. Only a finding the checks now make can be decided. */
-export async function decideFinding(ws: Workspace, findingId: string, decision: FindingDecision, now: Date = new Date()): Promise<QuizFindingDecisions> {
+export function decideFinding(ws: Workspace, findingId: string, decision: FindingDecision, now: Date = new Date()): Promise<QuizFindingDecisions> {
+  return afterEarlierDecisions(ws, () => recordDecision(ws, findingId, decision, now));
+}
+
+/** Decisions on one workspace go one after another, so that each is made on the file the one before wrote. */
+const lastDecision = new WeakMap<Workspace, Promise<unknown>>();
+function afterEarlierDecisions<T>(ws: Workspace, run: () => Promise<T>): Promise<T> {
+  const result = (lastDecision.get(ws) ?? Promise.resolve()).then(run, run);
+  lastDecision.set(ws, result.catch(() => undefined));
+  return result;
+}
+
+async function recordDecision(ws: Workspace, findingId: string, decision: FindingDecision, now: Date): Promise<QuizFindingDecisions> {
   const { quiz, checks, decisions } = await checkedQuiz(ws);
   if (!checks.findings.some((f) => f.id === findingId)) throw new WorkspaceError(`the checks make no finding '${findingId}'`);
   const others = decisions.filter((d) => d.finding_id !== findingId);

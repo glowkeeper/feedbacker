@@ -10,7 +10,9 @@
  *
  * Answers are the same when they are the same after folding case, collapsing spaces, dropping closing punctuation and,
  * for a multiple-answer question, ordering the options. An answer left blank, or given no mark, is not compared.
- * An option that itself holds a comma or semicolon can't be told from two options, and is counted as two. Different spellings or wordings are not equal here; whether they deserve the same mark is for the educator.
+ * The key is the one correct answer the quiz holds; an answer that the marker accepted
+ * as another way of saying it shows as an answer that earned full marks, and so as a difference when others lost marks.
+ * A multiple-answer question with no key has no partial-credit table. An option that itself holds a comma or semicolon can't be told from two options, and is counted as two. Different spellings or wordings are not equal here; whether they deserve the same mark is for the educator.
  */
 
 import { fold } from "./strings.ts";
@@ -129,8 +131,8 @@ function countRight(options: string[], right: Set<string>): { correct: number; w
   return { correct, wrong: options.length - correct };
 }
 
-function partialCredit(q: QuizQuestion, rows: ComparedResponse[]): PartialCredit {
-  const right = new Set(optionsOf(q, q.key ?? ""));
+function partialCredit(q: QuizQuestion, key: string, rows: ComparedResponse[]): PartialCredit {
+  const right = new Set(optionsOf(q, key));
   const counted = rows.map((r) => ({ ...countRight(optionsOf(q, r.response), right), mark: r.mark }));
   const cells = groupBy(counted, (c) => `${c.correct}/${c.wrong}`);
   const out: PartialCreditRow[] = [...cells.values()].map((same) => ({
@@ -151,7 +153,7 @@ export function checkQuizMarking(quiz: Quiz, attempts: QuizAttempt[]): QuizMarki
   for (const q of [...quiz.questions].sort((a, b) => a.number - b.number)) {
     const rows = marked.get(q.id) ?? [];
     findings.push(...equalAnswersUnequalMarks(q, rows), ...keyAnswerLostMarks(q, rows));
-    if (q.type === "multiple_answer") partial_credit.push(partialCredit(q, rows));
+    if (q.type === "multiple_answer" && q.key !== null) partial_credit.push(partialCredit(q, q.key, rows));
   }
   return { findings, partial_credit };
 }

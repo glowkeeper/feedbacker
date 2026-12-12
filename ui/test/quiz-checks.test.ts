@@ -116,3 +116,21 @@ test("a question that asks for free text is not checked against its key", () => 
   const essay = { ...quiz, questions: quiz.questions.map((q) => (q.id === "q02" ? { ...q, key: "Because it gets cold and the leaves die." } : q)) };
   expect(checkQuizMarking(essay, attempts).findings.filter((f) => f.kind === "key_answer_lost_marks" && f.question_id === "q02")).toEqual([]);
 });
+
+test("decisions made at the same time are all kept", async () => {
+  const { findings } = await checkImportedQuiz(ws);
+  await Promise.all(findings.slice(0, 4).map((f) => decideFinding(ws, f.id, "accepted")));
+  expect((await loadFindingDecisions(ws))!.decisions).toHaveLength(4);
+});
+
+test("decisions recorded for another quiz are not applied to this one", async () => {
+  const { findings } = await checkImportedQuiz(ws);
+  await decideFinding(ws, findings[0].id, "accepted");
+  await ws.writeJson("quiz-findings.json", { ...(await loadFindingDecisions(ws)), quiz_id: "other" });
+  expect((await checkImportedQuiz(ws)).decisions.size).toBe(0);
+});
+
+test("a multiple-answer question with no key has no partial-credit table", () => {
+  const keyless = { ...quiz, questions: quiz.questions.map((q) => (q.id === "q05" ? { ...q, key: null } : q)) };
+  expect(checkQuizMarking(keyless, attempts).partial_credit).toEqual([]);
+});
