@@ -106,10 +106,13 @@ test("the marks are not changed by deciding", async () => {
   expect(JSON.stringify((await checkImportedQuiz(ws)).findings)).toBe(before);
 });
 
-test("importing the quiz again clears the decisions made on the one before", async () => {
+test("decisions belong to the marks they were made on: other reviews leave them behind, the same ones keep them", async () => {
+  const files = pdfs().map((f) => bytesSource(f, new Uint8Array(readFileSync(new URL(f, DIR)))));
   await decideFinding(ws, (await checkImportedQuiz(ws)).findings[0].id, "accepted");
-  await importQuizReviews(ws, pdfs().map((f) => bytesSource(f, new Uint8Array(readFileSync(new URL(f, DIR))))), { replace: true });
-  expect(await loadFindingDecisions(ws)).toBeNull();
+  await importQuizReviews(ws, files, { replace: true });
+  expect((await checkImportedQuiz(ws)).decisions.size).toBe(1);
+  await importQuizReviews(ws, files.slice(0, 8), { replace: true });
+  expect((await checkImportedQuiz(ws)).decisions.size).toBe(0);
 });
 
 test("a question that asks for free text is not checked against its key", () => {

@@ -36,6 +36,8 @@ export interface ParsedStep {
 export interface ParsedQuestion {
   /** Where it came in this student's attempt (questions are shuffled). */
   position: number;
+  /** The page of the review it starts on. */
+  page: number;
   text: string;
   /** Whether the wording has the student's own answer in it, so it differs from one student to the next. */
   inline: boolean;
@@ -416,6 +418,7 @@ function readQuestion(start: Start, info: Placed[], content: Placed[], warnings:
   if (!text) warnings.push(`question ${start.number}: no wording found`);
   return {
     position: start.number,
+    page: start.page,
     text,
     inline,
     type,
@@ -662,6 +665,7 @@ function buildAttempt(a: ParsedAttempt, quiz: Quiz, groupId: string | null, ques
     responses.push({
       question_id: id,
       position: q.position,
+      page: q.page,
       response: q.response,
       state: q.state,
       mark: q.mark,

@@ -9,14 +9,16 @@ import { ownerOf } from "./assessment.ts";
 import { isExternalId, newKeyEntry } from "./request.ts";
 import { replaceRecords } from "./replaceRecords.ts";
 import { assembleQuiz, QuizImportError, readAttemptReview, type ParsedAttempt, type QuizImportWarning } from "./quizImport.ts";
-import { checkQuizMarking, type QuizMarkingChecks } from "./quizChecks.ts";
-import { FindingDecision, Quiz, QuizAttempt, QuizFindingDecisions } from "./models.ts";
+import { acceptedResponses, checkQuizMarking, type QuizMarkingChecks } from "./quizChecks.ts";
+import { FindingDecision, Quiz, QuizAttempt, QuizCorrection, QuizFindingDecisions, QuizRecommendations } from "./models.ts";
+import { redactor } from "./anonymise.ts";
 import { withEntries, WorkspaceError, type KeyEntry, type Workspace } from "./workspace.ts";
 import type { ByteSource } from "./zip.ts";
 
 export const QUIZ = "quiz.json";
 export const QUIZ_ATTEMPTS = "quiz-attempts";
 export const QUIZ_FINDINGS = "quiz-findings.json";
+export const QUIZ_RECOMMENDATIONS = "quiz-recommendations.json";
 export const quizAttemptPath = (submissionId: string) => `${QUIZ_ATTEMPTS}/${submissionId}.json`;
 
 export interface QuizImportResult {
@@ -81,8 +83,6 @@ export async function importQuizReviews(ws: Workspace, sources: ByteSource[], op
   await useSubmissionIds(ws, parsed);
   const assembled = assembleQuiz(parsed, { quizId: "quiz", actor: ownerOf(ws), now: options.now });
   await replaceRecords(ws, { folder: QUIZ_ATTEMPTS, records: new Map(assembled.attempts.map((a) => [`${a.submission_id}.json`, a])), index: { path: QUIZ, data: assembled.quiz } });
-  // Decisions were made on the marks of the quiz that was there, so they don't carry over to another import.
-  if (await ws.exists(QUIZ_FINDINGS)) await ws.fs.remove(QUIZ_FINDINGS);
   await ws.secure();
   return { ...assembled, failed };
 }
@@ -112,45 +112,120 @@ export async function loadFindingDecisions(ws: Workspace): Promise<QuizFindingDe
   return parsed.data;
 }
 
-/** The imported quiz, the checks on how it was marked, and the educator's decisions so far. */
-async function checkedQuiz(ws: Workspace) {
+export async function loadRecommendations(ws: Workspace): Promise<QuizRecommendations | null> {
+  if (!(await ws.exists(QUIZ_RECOMMENDATIONS))) return null;
+  const parsed = QuizRecommendations.safeParse(await ws.readJson(QUIZ_RECOMMENDATIONS));
+  if (!parsed.success) throw new WorkspaceError(`${QUIZ_RECOMMENDATIONS} is not a valid record of recommendations`);
+  return parsed.data;
+}
+
+const sameHashes = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((h, i) => h === [...b].sort()[i]);
+
+/**
+ * Decisions and recommendations belong to the marks they were made on: the quiz's input hashes are the reviews it was
+ * imported from. Importing different reviews leaves them behind, unused; importing the same ones again keeps them.
+ */
+const madeOn = <T extends { quiz_id: string; provenance: { input_hashes: string[] } }>(record: T | null, quiz: Quiz): T | null =>
+  record && record.quiz_id === quiz.id && sameHashes(record.provenance.input_hashes, quiz.provenance.input_hashes) ? record : null;
+
+/** The imported quiz, the checks on how it was marked, and the educator's decisions and recommendations so far. */
+export async function loadCheckedQuiz(ws: Workspace) {
   const quiz = await loadQuiz(ws);
   if (!quiz) throw new WorkspaceError("import the quiz before checking how it was marked");
-  const checks = checkQuizMarking(quiz, await loadQuizAttempts(ws));
-  const record = await loadFindingDecisions(ws);
-  // Decisions made on another quiz are not this quiz's.
-  const decisions = record && record.quiz_id === quiz.id ? record.decisions : [];
-  return { quiz, checks, decisions };
+  const attempts = await loadQuizAttempts(ws);
+  const decided = madeOn(await loadFindingDecisions(ws), quiz)?.decisions ?? [];
+  return {
+    quiz,
+    attempts,
+    checks: checkQuizMarking(quiz, attempts),
+    decided,
+    decisions: new Map(decided.map((d): [string, FindingDecision] => [d.finding_id, d.decision])),
+    recommendations: madeOn(await loadRecommendations(ws), quiz),
+  };
 }
 
 /** Check how the imported quiz was marked, with the educator's decision (if any) beside each finding. */
 export async function checkImportedQuiz(ws: Workspace): Promise<QuizMarkingChecks & { decisions: Map<string, FindingDecision> }> {
-  const { checks, decisions } = await checkedQuiz(ws);
-  return { ...checks, decisions: new Map(decisions.map((d) => [d.finding_id, d.decision])) };
+  const { checks, decisions } = await loadCheckedQuiz(ws);
+  return { ...checks, decisions };
 }
 
 /** Record that the educator accepts or rejects a finding, replacing an earlier decision on it. Only a finding the checks now make can be decided. */
 export function decideFinding(ws: Workspace, findingId: string, decision: FindingDecision, now: Date = new Date()): Promise<QuizFindingDecisions> {
-  return afterEarlierDecisions(ws, () => recordDecision(ws, findingId, decision, now));
+  return inTurn(ws, () => recordDecision(ws, findingId, decision, now));
 }
 
-/** Decisions on one workspace go one after another, so that each is made on the file the one before wrote. */
-const lastDecision = new WeakMap<Workspace, Promise<unknown>>();
-function afterEarlierDecisions<T>(ws: Workspace, run: () => Promise<T>): Promise<T> {
-  const result = (lastDecision.get(ws) ?? Promise.resolve()).then(run, run);
-  lastDecision.set(ws, result.catch(() => undefined));
+/** Changes to a workspace's quiz records go one after another, so that each is made on the file the one before wrote. */
+const lastInTurn = new WeakMap<Workspace, Promise<unknown>>();
+function inTurn<T>(ws: Workspace, run: () => Promise<T>): Promise<T> {
+  const result = (lastInTurn.get(ws) ?? Promise.resolve()).then(run, run);
+  lastInTurn.set(ws, result.catch(() => undefined));
   return result;
 }
 
 async function recordDecision(ws: Workspace, findingId: string, decision: FindingDecision, now: Date): Promise<QuizFindingDecisions> {
-  const { quiz, checks, decisions } = await checkedQuiz(ws);
+  const { quiz, checks, decided } = await loadCheckedQuiz(ws);
   if (!checks.findings.some((f) => f.id === findingId)) throw new WorkspaceError(`the checks make no finding '${findingId}'`);
-  const others = decisions.filter((d) => d.finding_id !== findingId);
+  const others = decided.filter((d) => d.finding_id !== findingId);
   const record = QuizFindingDecisions.parse({
     quiz_id: quiz.id,
     decisions: [...others, { finding_id: findingId, decision, decided_at: now.toISOString() }],
-    provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString() },
+    provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz.provenance.input_hashes },
   });
   await ws.writeJson(QUIZ_FINDINGS, record, { private: true });
   return record;
+}
+
+/** What the educator has recommended so far; a part left out stays as it is. */
+interface Recommended {
+  corrections: QuizCorrection[];
+  design_comments: string | null;
+}
+
+/** Write the recommendations, with the educator's free text anonymised as a verdict's comment is. */
+async function writeRecommendations(ws: Workspace, change: (current: Recommended) => Recommended, now: Date) {
+  const quiz = await loadQuiz(ws);
+  if (!quiz) throw new WorkspaceError("import the quiz before recommending changes to it");
+  const recommendations = madeOn(await loadRecommendations(ws), quiz);
+  const next = change({ corrections: recommendations?.corrections ?? [], design_comments: recommendations?.design_comments ?? null });
+  const redact = await redactor(ws);
+  const record = QuizRecommendations.parse({
+    quiz_id: quiz.id,
+    corrections: next.corrections.map((c) => ({ ...c, reason: redact.text(c.reason.trim()) })),
+    design_comments: redact.text(next.design_comments?.trim() || null),
+    provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz.provenance.input_hashes },
+  });
+  await redact.keep();
+  await ws.writeJson(QUIZ_RECOMMENDATIONS, record, { private: true });
+  return record;
+}
+
+const without = (corrections: QuizCorrection[], submissionId: string, questionId: string) => corrections.filter((c) => c.submission_id !== submissionId || c.question_id !== questionId);
+
+/**
+ * Recommend a mark for a student's response, replacing an earlier recommendation on it. It must be on a response in an
+ * accepted finding, and within the question's marks. It does not change the recorded mark.
+ */
+export function recommendCorrection(ws: Workspace, input: QuizCorrection, now: Date = new Date()): Promise<QuizRecommendations> {
+  return inTurn(ws, async () => {
+    const { quiz, checks, decisions } = await loadCheckedQuiz(ws);
+    const question = quiz.questions.find((q) => q.id === input.question_id);
+    if (!question || !acceptedResponses(checks.findings, decisions).has(`${input.submission_id}/${input.question_id}`)) {
+      throw new WorkspaceError("only a response in a finding you have accepted can be recommended for a change");
+    }
+    if (!(input.proposed_mark >= 0)) throw new WorkspaceError("the proposed mark can't be negative");
+    if (input.proposed_mark > question.max_mark) throw new WorkspaceError(`the proposed mark is more than the question's ${question.max_mark}`);
+    if (!input.reason.trim()) throw new WorkspaceError("give the reason for the proposed mark");
+    return writeRecommendations(ws, (r) => ({ ...r, corrections: [...without(r.corrections, input.submission_id, input.question_id), input] }), now);
+  });
+}
+
+/** Set the educator's own comments on the design of the quiz; none clears them. */
+export function setDesignComments(ws: Workspace, comments: string | null, now: Date = new Date()): Promise<QuizRecommendations> {
+  return inTurn(ws, () => writeRecommendations(ws, (r) => ({ ...r, design_comments: comments }), now));
+}
+
+/** Take back the recommendation on a student's response; nothing happens if there is none. */
+export function removeCorrection(ws: Workspace, submissionId: string, questionId: string, now: Date = new Date()): Promise<QuizRecommendations> {
+  return inTurn(ws, () => writeRecommendations(ws, (r) => ({ ...r, corrections: without(r.corrections, submissionId, questionId) }), now));
 }

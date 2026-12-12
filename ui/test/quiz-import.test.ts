@@ -127,7 +127,7 @@ describe("a cohort", () => {
   });
 
   test("an answer typed into a sentence is not part of the question, however it differs between students", () => {
-    const question = (text: string, response: string | null) => ({ position: 1, text, inline: true, type: "short_answer" as const, options: [], key: "CPU", response, state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [] });
+    const question = (text: string, response: string | null) => ({ position: 1, page: 2, text, inline: true, type: "short_answer" as const, options: [], key: "CPU", response, state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [] });
     const attempt = (id: string, text: string, response: string | null): ParsedAttempt => ({
       submission_id: id, attempt_ref: null, sha256: id.padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null,
       raw_grade: null, reported_grade: 5, reported_max_grade: 5, questions: [question(text, response)], warnings: [],
@@ -138,7 +138,7 @@ describe("a cohort", () => {
   });
 
   test("the blank stays when every student gave the same answer", () => {
-    const question = (text: string, response: string) => ({ position: 1, text, inline: true, type: "short_answer" as const, options: [], key: "CPU", response, state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [] });
+    const question = (text: string, response: string) => ({ position: 1, page: 2, text, inline: true, type: "short_answer" as const, options: [], key: "CPU", response, state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [] });
     const attempt = (id: string, text: string, response: string): ParsedAttempt => ({
       submission_id: id, attempt_ref: null, sha256: id.padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null,
       raw_grade: null, reported_grade: 5, reported_max_grade: 5, questions: [question(text, response)], warnings: [],
@@ -149,7 +149,7 @@ describe("a cohort", () => {
   });
 
   test("two questions of one attempt are never merged, however alike their wording", () => {
-    const question = (position: number, text: string) => ({ position, text, inline: true, type: "short_answer" as const, options: [], key: null, response: "x", state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [] });
+    const question = (position: number, text: string) => ({ position, page: 2, text, inline: true, type: "short_answer" as const, options: [], key: null, response: "x", state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [] });
     const one: ParsedAttempt = {
       submission_id: "a1", attempt_ref: null, sha256: "a1".padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null, raw_grade: null, reported_grade: 10, reported_max_grade: 10,
       questions: [question(1, "Name the process that moves water out through the leaves of a plant."), question(2, "Name the process that moves water in through the roots of a plant.")], warnings: [],
