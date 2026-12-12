@@ -36,6 +36,7 @@ function overview(submissions: SubmissionRow[], fields: Partial<Overview> = {}):
     criteria: 4,
     rubricProblem: null,
     brief: { imported: "missing", approved: "missing", problem: null },
+    quiz: { imported: "missing", attempts: 0, questions: 0, problem: null },
     submissions,
     problem: null,
     ...fields,
@@ -46,10 +47,10 @@ const notReady = { reasons: [{ text: "sub-001 [STUDENT_A]: not reviewed yet", ar
 const ready = { reasons: [], current: false };
 
 test("the steps are in working order, the rubric before the submissions, with related steps grouped", () => {
-  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "originals", "marking", "anonymisation", "reading", "review", "export"]);
+  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "quiz", "originals", "marking", "anonymisation", "reading", "review", "export"]);
   const groups = MODERATION_STEPS.flatMap((e) => ("group" in e ? [[e.group, e.steps.map((s) => s.label)]] : []));
   expect(groups).toEqual([
-    ["Assessment", ["Rubric", "Brief"]],
+    ["Assessment", ["Rubric", "Brief", "Quiz"]],
     ["Submissions", ["Original files", "Original marking"]],
   ]);
 });

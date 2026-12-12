@@ -10,6 +10,7 @@ Feedbacker uses [semantic versioning](https://semver.org/). While the version st
 
 ## Unreleased
 
+- **Online quizzes can be imported** (a new optional Quiz step, in marking and moderation). Choose a Moodle quiz's attempt reviews, one PDF for each student, and Feedbacker reads each question, the student's answer, the mark and comment Moodle recorded, and the history of any manual grading, all on this computer. The student's name on the cover is never kept. A total that doesn't match the grade Moodle reports is pointed out and never changed. Nothing is sent to the AI, and nothing else uses the quiz yet.
 - The Python core and its command line are removed. Everything they did, the app does; nothing a workspace holds has changed. Workspaces made earlier open as before.
 - Marks round a half up (62.5 gives 63), where they rounded to the nearest even number (62.5 gave 62). Numbers show as written in plain digits: 85, not 85.0.
 - Names in scripts with no capital letters, such as Chinese, are now redacted when a name has a single part.

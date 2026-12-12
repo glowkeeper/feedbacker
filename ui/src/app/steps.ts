@@ -10,7 +10,7 @@ import { loadAssessment, type AssessmentDetails, type RecordArea, type RecordPro
 import { loadExportState } from "./exportStep.ts";
 import { loadOverview, type Overview, type Step } from "./overview.ts";
 
-export type StepId = "overview" | "request" | "assessment" | "cohort" | "rubric" | "brief" | "originals" | "marking" | "anonymisation" | "reading" | "review" | "mark" | "feedback" | "export";
+export type StepId = "overview" | "request" | "assessment" | "cohort" | "rubric" | "brief" | "quiz" | "originals" | "marking" | "anonymisation" | "reading" | "review" | "mark" | "feedback" | "export";
 
 export interface StepDef {
   id: StepId;
@@ -31,6 +31,7 @@ export const MODERATION_STEPS: NavEntry[] = [
     steps: [
       { id: "rubric", label: "Rubric", heading: "Source rubric" },
       { id: "brief", label: "Brief", heading: "Assessment brief", optional: true },
+      { id: "quiz", label: "Quiz", heading: "Online quiz", optional: true },
     ],
   },
   {
@@ -115,6 +116,16 @@ function reviewReasons(o: Overview): Reason[] {
 /** "k of n <things> <done>", for a reason. */
 const ofAll = (k: number, n: number, things: string, done: string) => `${k} of ${n} ${things} ${done}`;
 
+/** The quiz step: optional, since most assessments are not an online quiz. */
+function quizState(o: Overview): StepState {
+  const q = o.quiz;
+  return {
+    status: q.imported,
+    reason: q.problem ?? (q.imported === "missing" ? "no quiz imported; it is optional, for an assessment that is an online quiz" : `${plural(q.attempts, "attempt", "attempts")}, ${plural(q.questions, "question", "questions")}`),
+    locked: null,
+  };
+}
+
 /** Each step's status, why, and whether it is locked, from the workspace as it is now. */
 export function moderationStates(o: Overview, readiness: Readiness): Map<StepId, StepState> {
   const rows = o.submissions;
@@ -157,6 +168,7 @@ export function moderationStates(o: Overview, readiness: Readiness): Map<StepId,
             : "imported"),
       ),
     ],
+    ["quiz", quizState(o)],
     [
       "originals",
       open(
@@ -211,6 +223,7 @@ export const MARKING_STEPS: NavEntry[] = [
       { id: "assessment", label: "Details", heading: "The assessment" },
       { id: "rubric", label: "Rubric", heading: "Source rubric" },
       { id: "brief", label: "Brief", heading: "Assessment brief", optional: true },
+      { id: "quiz", label: "Quiz", heading: "Online quiz", optional: true },
     ],
   },
   { step: { id: "cohort", label: "Submissions", heading: "The cohort's submissions" } },
@@ -307,6 +320,7 @@ export function markingStates(o: Overview, assessment: AssessmentDetails | null,
     ["overview", open(null, null)],
     ["assessment", open(assessmentProblem ? "attention" : assessment ? "done" : "missing", assessmentProblem ?? (assessment ? assessment.title : "no assessment recorded yet"))],
     ["rubric", shared.get("rubric")!],
+    ["quiz", quizState(o)],
     ["brief", o.brief.imported === "missing" ? open("missing", "no brief imported; it is optional, but the AI's suggestions use it") : shared.get("brief")!],
     ["cohort", cohort],
     ["anonymisation", anonymisation],

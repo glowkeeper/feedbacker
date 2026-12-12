@@ -2552,6 +2552,20 @@
           ],
           "default": null
         },
+        "position": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the question came in this student's attempt, when questions are shuffled."
+        },
         "question_id": {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
           "type": "string"
@@ -2581,6 +2595,7 @@
       },
       "required": [
         "question_id",
+        "position",
         "response",
         "state",
         "mark",
