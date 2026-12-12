@@ -36,7 +36,7 @@ function overview(submissions: SubmissionRow[], fields: Partial<Overview> = {}):
     criteria: 4,
     rubricProblem: null,
     brief: { imported: "missing", approved: "missing", problem: null },
-    quiz: { imported: "missing", attempts: 0, questions: 0, problem: null },
+    quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, problem: null },
     submissions,
     problem: null,
     ...fields,
@@ -47,10 +47,10 @@ const notReady = { reasons: [{ text: "sub-001 [STUDENT_A]: not reviewed yet", ar
 const ready = { reasons: [], current: false };
 
 test("the steps are in working order, the rubric before the submissions, with related steps grouped", () => {
-  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "quiz", "originals", "marking", "anonymisation", "reading", "review", "export"]);
+  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "quiz", "quizchecks", "originals", "marking", "anonymisation", "reading", "review", "export"]);
   const groups = MODERATION_STEPS.flatMap((e) => ("group" in e ? [[e.group, e.steps.map((s) => s.label)]] : []));
   expect(groups).toEqual([
-    ["Assessment", ["Rubric", "Brief", "Quiz"]],
+    ["Assessment", ["Rubric", "Brief", "Quiz", "Quiz checks"]],
     ["Submissions", ["Original files", "Original marking"]],
   ]);
 });
@@ -231,4 +231,15 @@ test("on Export, what to do now follows how many are ready to approve and how ma
   expect(nextOf(rowsOf(3, (i) => (i === 0 ? { feedback: "done", approval: "done" } : { feedback: "done" })), "export")!.text).toBe("2 are ready to approve (1 approved so far). Read what each student will receive and approve it, or approve many at once.");
   expect(nextOf(rowsOf(1, { feedback: "done" }), "export")!.text).toBe("1 is ready to approve. Read what each student will receive and approve it, or approve many at once.");
   expect(nextOf(rowsOf(2, { feedback: "done", approval: "done" }), "export")!.text).toBe("All 2 are approved. Export them, and copy each student's marks and feedback to the marking platform.");
+});
+
+test("the quiz checks open once a quiz is imported, and are done when every finding is decided", () => {
+  const checks = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, problem: null, ...quiz } }), ready).get("quizchecks")!;
+  expect(moderationStates(overview([]), ready).get("quizchecks")).toMatchObject({ locked: [{ text: "Import the quiz", goTo: "quiz" }] });
+  expect(checks({})).toMatchObject({ status: "done", locked: null, reason: "the checks found nothing to look at" });
+  expect(checks({ findings: 3 })).toMatchObject({ status: "missing", reason: "0 of 3 findings decided" });
+  expect(checks({ findings: 3, decided: 2 })).toMatchObject({ status: "attention", reason: "2 of 3 findings decided" });
+  expect(checks({ findings: 3, decided: 3 })).toMatchObject({ status: "done" });
+  expect(checks({ findings: 1, decided: 0 }).reason).toBe("0 of 1 finding decided");
+  expect(checks({ imported: "attention", problem: "quiz.json is not a valid record" })).toMatchObject({ status: "attention", reason: "quiz.json is not a valid record", locked: null });
 });

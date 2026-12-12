@@ -11,6 +11,7 @@
   import ReviewView from "./ReviewView.svelte";
   import ExportView from "./ExportView.svelte";
   import BriefImport from "./BriefImport.svelte";
+  import QuizChecks from "./QuizChecks.svelte";
   import QuizImport from "./QuizImport.svelte";
   import OriginalsImport from "./OriginalsImport.svelte";
   import OverviewView from "./OverviewView.svelte";
@@ -181,6 +182,8 @@
   <BriefImport {workspace} step={states?.get("brief")} onChanged={changed} />
 {:else if section === "quiz"}
   <QuizImport {workspace} step={states?.get("quiz")} onChanged={changed} />
+{:else if section === "quizchecks"}
+  <QuizChecks {workspace} step={states?.get("quizchecks")} onChanged={changed} />
 {:else if section === "anonymisation"}
   <AnonymisationView {workspace} step={states?.get("anonymisation")} onChanged={changed} />
 {:else if section === "marking"}

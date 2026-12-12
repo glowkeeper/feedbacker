@@ -362,6 +362,7 @@ try {
     Rubric: "Source rubric",
     Brief: "Assessment brief",
     Quiz: "Online quiz",
+    "Quiz checks": "Checks on the quiz's marking",
     Anonymisation: "Anonymisation",
     "Original marking": "Original marking",
     "AI reading": "AI reading",
@@ -776,6 +777,32 @@ try {
     if (!(shown && warned && kept)) appNotes.push(`quiz parts: ${JSON.stringify({ shown, warned, kept })}`);
     await audit("Quiz");
     return shown && warned && kept;
+  });
+
+  // The checks on the quiz's marking: how marks fell, each finding decided from the keyboard, a mark recommended on an accepted one, comments, and the report.
+  await step("Quiz checks");
+  const quizChecksOk = await expectStep("quiz checks", async () => {
+    const variance = await page.getByRole("region", { name: "Marks on each question" }).innerText();
+    const tableShown = variance.includes("Name the pigment") && variance.includes("Partial marks");
+    const accept = page.getByRole("button", { name: /^Accept this finding, on Q2: / }).first();
+    await accept.focus();
+    await page.keyboard.press("Enter");
+    const accepted = await shown(page.getByText(/Accepted the finding on Q2/).first());
+    const pressed = (await accept.getAttribute("aria-pressed")) === "true";
+    // The submissions are named as the import numbered them: the first box says which one the finding starts with.
+    const first = (await page.locator('main input[aria-label^="Proposed mark for "]').first().getAttribute("aria-label", { timeout: 5_000 }))!.replace("Proposed mark for ", "");
+    await page.getByLabel(`Proposed mark for ${first}`).fill("5");
+    await page.getByLabel(`Reason for ${first}`).fill("The same answer as one that had full marks.");
+    await press(`Recommend this mark for ${first}`);
+    const recommended = await shown(page.getByText(new RegExp(`Recommended a mark of 5 for ${first} on Q2`)));
+    await page.getByLabel(/For example, how much it asks/).fill("Mostly recall.");
+    await press("Save my comments");
+    const commented = await shown(page.getByText("Saved your comments on the design of the quiz."));
+    await press("Export the report");
+    const exported = await shown(page.getByText(/Exported the report: .*quiz-report/));
+    if (!(tableShown && accepted && pressed && recommended && commented && exported)) appNotes.push(`quiz checks parts: ${JSON.stringify({ tableShown, accepted, pressed, recommended, commented, exported })}`);
+    await audit("Quiz checks");
+    return tableShown && accepted && pressed && recommended && commented && exported;
   });
 
   // Before anything is approved, a plan says there is nothing to read, with no estimate to confirm; closing it moves focus to the heading.
@@ -1477,7 +1504,7 @@ try {
     await page.locator(".export-list li").first().waitFor({ timeout: 15_000 });
     const listed = await page.locator(".export-list li").allInnerTexts();
     const exportsListed =
-      listed.length === 5 &&
+      listed.length === 7 && // the record and summary (3), the re-identified copy (2), and the quiz report (2)
       listed.every((l) => l.startsWith("/Users/moderator/Feedbacker/workspaces/app-check/exports/")) &&
       listed.filter((l) => l.endsWith("(a re-identified copy: it contains personal data)")).length === 2;
     await page.locator("#confirm-name").fill("app-chec");
@@ -1518,7 +1545,7 @@ try {
     await page.getByRole("heading", { name: "Marking overview" }).waitFor({ timeout: 15_000 });
     const typed = (await page.locator(".workspace-head").innerText()).startsWith("Marking workspace mark-check");
     const steps = await page.getByRole("navigation", { name: "Marking steps" }).getByRole("button").allInnerTexts();
-    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Quiz", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
+    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Quiz", "Quiz checks", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
     await audit("Marking overview");
     await press("Details");
     await page.getByRole("heading", { name: "The assessment" }).waitFor({ timeout: 15_000 });
@@ -2797,11 +2824,11 @@ try {
   console.log(`${pressBudgetOk ? "PASS" : "FAIL"} the fastest paths stay within their press budgets: a student marked, written up and approved in ${BUDGET.student.marking + BUDGET.student.feedback + BUDGET.student.approval} presses, and a cohort's marks taken, drafts recorded and feedback approved in ${BUDGET.cohort.take + BUDGET.cohort.record + BUDGET.cohort.approve}, whatever its size`);
 
   const focusOk = unfocused.length === 0;
-  const appOk = chooserFocused && emptyOk && documentOk && requestOk && originalsOk && rubricOk && briefOk && quizOk && anonymisedOk && nothingOk && reviewOk && markingOk && comparedOk && readingOk && lateRuleOk && batchOk && lockedOk && judgedOk && blindOk && overviewOk && exportOk && deleteOk && markingWorkspaceOk && moduleOk && identifiersOk && manyOk && narrowOk && setOk && feedbackSetOk && figuresOk && nextOk && wordsOk && takeOk && sharedGapOk && draftsOk && focusOk;
+  const appOk = chooserFocused && emptyOk && documentOk && requestOk && originalsOk && rubricOk && briefOk && quizOk && quizChecksOk && anonymisedOk && nothingOk && reviewOk && markingOk && comparedOk && readingOk && lateRuleOk && batchOk && lockedOk && judgedOk && blindOk && overviewOk && exportOk && deleteOk && markingWorkspaceOk && moduleOk && identifiersOk && manyOk && narrowOk && setOk && feedbackSetOk && figuresOk && nextOk && wordsOk && takeOk && sharedGapOk && draftsOk && focusOk;
   if (!appOk) failures++;
   console.log(`${appOk ? "PASS" : "FAIL"} the app sets up a moderation from the keyboard: request, originals, a previewed grid rubric, the brief, anonymisation with review (real values only on request) and approval, the original marking (import, check, confirm, enter by hand) and the AI reading (plan, confirm, send), refused for a text a later rule covers until it is anonymised and approved again, and read again as a batch (sent, left, checked and collected); then reviews one submission openly, records a judgement, adapts the AI draft into its comment, compares it and records a verdict, and another blind (hidden until every criterion is judged, then revealed and revised); the overview shows each step and the agreement across the sample; then the moderation is completed, approved and exported, with a re-identified copy on confirmation; and finally the workspace is deleted, only once its exports are listed and ticked as kept and its name is typed; a module is made, its assessments added, its request document read once and its brief held once, and its marks shown at three levels; focus moves to each step's heading`);
   if (!appOk) console.log(`    agreement: ${JSON.stringify(agreed)} ${JSON.stringify(byCriterion)}`);
-  if (!appOk) console.log(`    steps: ${JSON.stringify({ chooserFocused, emptyOk, documentOk, requestOk, originalsOk, rubricOk, briefOk, quizOk, anonymisedOk, nothingOk, reviewOk, markingOk, comparedOk, readingOk, lateRuleOk, batchOk, lockedOk, judgedOk, blindOk, overviewOk, exportOk, deleteOk, moduleOk, identifiersOk, manyOk, narrowOk, setOk, feedbackSetOk, figuresOk, nextOk, wordsOk, takeOk, sharedGapOk, draftsOk, unfocused })}\n    ${appNotes.join("\n    ")}\n    rows: ${JSON.stringify(rows)}`);
+  if (!appOk) console.log(`    steps: ${JSON.stringify({ chooserFocused, emptyOk, documentOk, requestOk, originalsOk, rubricOk, briefOk, quizOk, quizChecksOk, anonymisedOk, nothingOk, reviewOk, markingOk, comparedOk, readingOk, lateRuleOk, batchOk, lockedOk, judgedOk, blindOk, overviewOk, exportOk, deleteOk, moduleOk, identifiersOk, manyOk, narrowOk, setOk, feedbackSetOk, figuresOk, nextOk, wordsOk, takeOk, sharedGapOk, draftsOk, unfocused })}\n    ${appNotes.join("\n    ")}\n    rows: ${JSON.stringify(rows)}`);
 
   // If the proxy stops answering after a screen has rendered, focus moves to the error's heading.
   await page.goto(`http://127.0.0.1:${port}/app.html?health=fail`);
