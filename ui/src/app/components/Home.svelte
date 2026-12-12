@@ -439,7 +439,7 @@
   <details class="step-form">
     <summary>More options</summary>
     <form onsubmit={register}>
-      <h2>Register a workspace made by the command line</h2>
+      <h2>Register a workspace already on this computer</h2>
       <label for="register-path">Full path of the workspace folder</label>
       <input id="register-path" type="text" bind:value={registerPath} required autocomplete="off" spellcheck="false" />
       <button type="submit" aria-disabled={busy}>Register</button>

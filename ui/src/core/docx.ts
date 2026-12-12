@@ -1,6 +1,6 @@
 /**
  * Reading typed .docx files, following python-docx 1.2's rules so that
- * the text and blocks match the Python reference exactly:
+ * the text and blocks are the same as they always were:
  *
  * - The body's direct paragraphs and tables, in order. A paragraph's text is
  *   its runs and hyperlinks: `w:t` text, `w:tab`/`w:ptab` as a tab, `w:cr`
@@ -20,7 +20,7 @@
  * output would have to be parsed again and loses table structure.
  */
 
-import { pySplit, pyStrip } from "./pytext.ts";
+import { splitWords } from "./strings.ts";
 import { attr, childOf, childrenOf, descendants, elements, ownText, parseXml, type XmlElement } from "./xml.ts";
 import { bytesSource, listZip, readMember, type ZipEntry } from "./zip.ts";
 
@@ -192,7 +192,7 @@ export function headingLevel(styleName: string): number | null {
   const name = styleName.toLowerCase();
   if (name === "title") return 0;
   if (name.startsWith("heading")) {
-    const digits = pyStrip(name.slice("heading".length));
+    const digits = name.slice("heading".length).trim();
     return /^[0-9]+$/.test(digits) ? Number(digits) : 1;
   }
   return null;
@@ -295,7 +295,7 @@ async function figuresIn(pkg: DocxPackage, rels: Map<string, { type: string; tar
     for (const shape of elements(drawing).filter((x) => x.ns === WP && (x.local === "inline" || x.local === "anchor"))) {
       const extent = childOf(shape, WP, "extent");
       const size = (name: string) => Number(extent?.attrs.get(name) ?? 0) / EMU_PER_POINT || 0;
-      const alt = pySplit(childOf(shape, WP, "docPr")?.attrs.get("descr") ?? "").join(" ");
+      const alt = splitWords(childOf(shape, WP, "docPr")?.attrs.get("descr") ?? "").join(" ");
       for (const blip of descendants(shape, A, "blip")) {
         const path = rels.get(attr(blip, R, "embed") ?? "")?.target ?? null;
         out.push({ kind: "figure", text: "", level: null, figure: { path, contentType: path ? await pkg.contentType(path) : null, alt, widthPt: size("cx"), heightPt: size("cy"), bytes: path ? await pkg.bytes(path) : null } });
@@ -323,7 +323,7 @@ export async function readDocx(bytes: Uint8Array): Promise<DocxContent> {
       for (const [i, tr] of rows.entries()) {
         const cells: string[] = [];
         for (const raw of rowCellTexts(rows, i)) {
-          const text = pySplit(raw).join(" ");
+          const text = splitWords(raw).join(" ");
           if (!cells.length || cells.at(-1) !== text) cells.push(text); // merged cells repeat
         }
         blocks.push({ kind: "table_row", text: cells.join(" | "), level: null });
@@ -332,7 +332,7 @@ export async function readDocx(bytes: Uint8Array): Promise<DocxContent> {
     }
   }
   const images = countInlineShapes(body);
-  const headerFooterText = (await headerFooterParagraphs(parts)).some((p) => pyStrip(paragraphText(p)) !== "");
+  const headerFooterText = (await headerFooterParagraphs(parts)).some((p) => paragraphText(p).trim() !== "");
   return { blocks, tables, images, headerFooterText };
 }
 
@@ -340,7 +340,7 @@ export async function readDocx(bytes: Uint8Array): Promise<DocxContent> {
  * The body's tables (not nested ones), as python-docx's `Document.tables`.
  * Each gives its rows of cell texts when called, as
  * `[[c.text for c in row.cells] for row in table.rows]`, so a table is read
- * only when it is needed, as in Python.
+ * only when it is needed.
  */
 export async function readDocxTables(bytes: Uint8Array): Promise<(() => string[][])[]> {
   const { body } = await openParts(bytes);
@@ -411,13 +411,13 @@ export async function inspectDocxStructure(bytes: Uint8Array): Promise<DocxStruc
   }
   return {
     paragraphs: paragraphs.length,
-    words: paragraphs.reduce((n, p) => n + pySplit(paragraphText(p)).length, 0),
+    words: paragraphs.reduce((n, p) => n + splitWords(paragraphText(p)).length, 0),
     tables: childrenOf(body, W, "tbl").length,
     images: countInlineShapes(body),
     sections,
-    // Most common first, ties in first-seen order, as Python's Counter.most_common.
+    // Most common first, ties in first-seen order.
     styleKinds: [...buckets.entries()].sort((a, b) => b[1] - a[1]),
-    headerFooterParagraphs: (await headerFooterParagraphs(parts)).filter((p) => pyStrip(paragraphText(p)) !== "").length,
+    headerFooterParagraphs: (await headerFooterParagraphs(parts)).filter((p) => paragraphText(p).trim() !== "").length,
     metadataFilled: filled,
   };
 }

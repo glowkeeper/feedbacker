@@ -124,7 +124,7 @@ describe("command-line numbers are validated", () => {
 });
 
 describe("creating a workspace", () => {
-  test("writes the manifest the Python core requires", async () => {
+  test("writes the manifest the app requires", async () => {
     const { call } = makeProxy();
     const path = join(tempDir(), "moderation-2");
     const res = await call("/api/workspaces", { body: { action: "create", path, retention_days: 30, retention_source: "provider terms" } });

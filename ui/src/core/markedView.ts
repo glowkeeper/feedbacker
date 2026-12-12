@@ -1,7 +1,5 @@
 /**
- * Parse a marked "current view" PDF (e.g. Turnitin Feedback Studio): a port
- * of `core/src/feedbacker_core/marked_view.py`, moved in from the earlier
- * spike.
+ * Parse a marked "current view" PDF (e.g. Turnitin Feedback Studio).
  *
  * The layout was established by structure-only inspection of a real current
  * view (no content was read):
@@ -21,16 +19,14 @@
  * Parsing relies on those text cues and on relative colour, never on
  * absolute positions or theme colours. Anything that cannot be read is
  * reported as a warning, never guessed. pdf.js's operator list is read as
- * pdfminer and pdfplumber would read it (pdf/), and the patterns use
- * Python's `\d` and `\s` (pyre.ts), so both cores read the same things.
+ * pdfminer and pdfplumber would read it (pdf/).
  */
 
 import { ExtractionError, isImagePage } from "./extract.ts";
 import { PdfDocument } from "./pdf/pdfDocument.ts";
 import type { Char, PageContent } from "./pdf/page.ts";
 import { extractTextLines, extractWords, type Line } from "./pdf/text.ts";
-import { D, pyIgnoreCase, S } from "./pyre.ts";
-import { pyFloat, pyInt, pyRound, pyStrip } from "./pytext.ts";
+import { D, S, ignoreCase, parseInteger, parseNumber, roundTo } from "./strings.ts";
 
 export interface ParsedComment {
   number: number;
@@ -53,7 +49,7 @@ export interface ParsedCriterion {
   level_list: { label: string; points: number }[];
 }
 
-/** What a marked view says. Field names are the Python parser's. */
+/** What a marked view says. Field names are the parser's own. */
 export interface MarkedView {
   external_id: string | null;
   word_count: number | null;
@@ -72,7 +68,7 @@ export interface MarkedView {
 const NUMBER = `[${D}]+(?:\\.[${D}]+)?`;
 const SUBMISSION_ID = new RegExp(`^Submission ID:[${S}]*([^${S}]+)`, "u");
 const WORD_COUNT = new RegExp(`^Word count:[${S}]*([${D},]+)`, "u");
-const GENERAL_HEADER = new RegExp(pyIgnoreCase("GENERAL COMMENTS"), "u");
+const GENERAL_HEADER = new RegExp(ignoreCase("GENERAL COMMENTS"), "u");
 const PAGE_MARK = new RegExp(`^PAGE[${S}]+([${D}]+)$`, "u");
 const COMMENT = new RegExp(`^Comment[${S}]+([${D}]+)(?:[${S}]*\\|[${S}]*(.+?))?[${S}]*$`, "u");
 export const RUBRIC_TOTAL = new RegExp(`^RUBRIC:.*?(?<raw>(${NUMBER})[${S}]*\\/[${S}]*(${NUMBER}))[${S}]*$`, "u");
@@ -84,11 +80,11 @@ const MARKER_NUMBER = new RegExp(`^[${D}]+$`, "u");
 
 type PageLine = Line & { page_width: number };
 type Markers = Map<number, [number, number]>;
-/** How pages are read: replaceable in tests, as the Python tests replace `_read_pages`. */
+/** How pages are read: replaceable in tests, as tests replace it. */
 export type PageReader = (pdf: PdfDocument) => Promise<[number, Markers, PageLine[]]>;
 
-const float = (s: string) => pyFloat(s)!; // the patterns only match numbers
-const int = (s: string) => Number(pyInt(s)!);
+const float = (s: string) => parseNumber(s)!; // the patterns only match numbers
+const int = (s: string) => Number(parseInteger(s)!);
 
 /**
  * Lower luminance = darker, averaged over a line's visible characters. pdf.js
@@ -98,7 +94,7 @@ const int = (s: string) => Number(pyInt(s)!);
  * shading fill): such a line can't be measured, so no level is selected.
  */
 export function darkness(chars: Char[]): number | null {
-  const visible = chars.filter((c) => pyStrip(c.text));
+  const visible = chars.filter((c) => c.text.trim());
   if (visible.some((c) => !c.colour)) return null;
   const values = visible.map((c) => 0.2126 * c.colour![0] + 0.7152 * c.colour![1] + 0.0722 * c.colour![2]);
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
@@ -132,7 +128,7 @@ export const readPages: PageReader = async (pdf) => {
       for (const w of extractWords(page.chars)) {
         if (MARKER_NUMBER.test(w.text)) {
           const centre = (w.top + w.bottom) / 2 / page.height;
-          if (!markers.has(int(w.text))) markers.set(int(w.text), [reportPage, pyRound(centre, 3)]);
+          if (!markers.has(int(w.text))) markers.set(int(w.text), [reportPage, roundTo(centre, 3)]);
         }
       }
       continue;
@@ -176,7 +172,7 @@ export const showsMarkedViewCues = (view: MarkedView): boolean => view.external_
 // own prose that happens to say "general comments" has neither.
 const FEEDBACK_HEADER = new RegExp(`^(?:[A-Z]+[${S}]+){0,2}GRADE[${S}]+GENERAL COMMENTS$`, "u");
 const hasFeedbackSection = (lines: PageLine[]): boolean =>
-  lines.some((ln, i) => FEEDBACK_HEADER.test(pyStrip(ln.text)) && lines.slice(i + 1, i + 4).some((next) => GRADE_MAX.test(pyStrip(next.text))));
+  lines.some((ln, i) => FEEDBACK_HEADER.test(ln.text.trim()) && lines.slice(i + 1, i + 4).some((next) => GRADE_MAX.test(next.text.trim())));
 
 /**
  * Whether a pdf is positively a marked view: its header's Submission ID together
@@ -216,7 +212,7 @@ function interpret(view: MarkedView, reportPage: number, markers: Markers, lines
 
 function parseHeader(lines: PageLine[], view: MarkedView): void {
   for (const ln of lines.slice(0, 20)) {
-    const text = pyStrip(ln.text);
+    const text = ln.text.trim();
     let m: RegExpExecArray | null;
     if ((m = SUBMISSION_ID.exec(text)) && view.external_id === null) view.external_id = m[1];
     else if ((m = WORD_COUNT.exec(text)) && view.word_count === null) view.word_count = int(m[1].replaceAll(",", ""));
@@ -231,7 +227,7 @@ function parseFeedback(lines: PageLine[], view: MarkedView): void {
   let page: number | null = null;
   let inComments = false;
   for (const ln of lines) {
-    const text = pyStrip(ln.text);
+    const text = ln.text.trim();
     let m: RegExpExecArray | null;
     if ((m = PAGE_MARK.exec(text))) {
       inComments = true;
@@ -262,9 +258,9 @@ function parseFeedback(lines: PageLine[], view: MarkedView): void {
       if (rest) general.push(rest);
       continue;
     }
-    if (current && text && text !== "-") current.text = pyStrip(`${current.text} ${text}`);
+    if (current && text && text !== "-") current.text = (`${current.text} ${text}`).trim();
   }
-  view.general_comment = pyStrip(general.join(" ")) || null;
+  view.general_comment = general.join(" ").trim() || null;
   view.raw_grade = gradeWords.join(" ") || null;
   if (view.grade === null) view.warnings.push("no overall grade found");
   for (const c of view.comments) if (!c.text) view.warnings.push(`comment ${c.number} has no text`);
@@ -280,7 +276,7 @@ function gapWords(line: Line): { text: string; x0: number }[] {
   let current: { text: string; x0: number } | null = null;
   let previous: Char | null = null;
   for (const ch of line.chars) {
-    if (!pyStrip(ch.text)) {
+    if (!ch.text.trim()) {
       current = previous = null;
       continue;
     }
@@ -295,7 +291,7 @@ function gapWords(line: Line): { text: string; x0: number }[] {
 }
 
 function parseRubric(lines: PageLine[], view: MarkedView): void {
-  const total = RUBRIC_TOTAL.exec(pyStrip(lines[0].text));
+  const total = RUBRIC_TOTAL.exec(lines[0].text.trim());
   if (total) {
     view.rubric_total = float(total[2]);
     view.rubric_max = float(total[3]);
@@ -303,11 +299,11 @@ function parseRubric(lines: PageLine[], view: MarkedView): void {
   }
   const levelLines: [PageLine, RegExpExecArray][][] = [];
   for (const ln of lines.slice(1)) {
-    const text = pyStrip(ln.text);
+    const text = ln.text.trim();
     let m: RegExpExecArray | null;
     if ((m = CRITERION.exec(text))) {
       view.criteria.push({
-        name: pyStrip(m[1]),
+        name: m[1].trim(),
         weight: float(m[2]),
         score: float(m[4]),
         max_points: float(m[5]),
@@ -323,14 +319,14 @@ function parseRubric(lines: PageLine[], view: MarkedView): void {
   view.criteria.forEach((criterion, i) => {
     const levels = levelLines[i];
     criterion.levels = levels.length;
-    criterion.level_list = levels.map(([, m]) => ({ label: pyStrip(m.groups!.label), points: float(m.groups!.points) }));
+    criterion.level_list = levels.map(([, m]) => ({ label: (m.groups!.label).trim(), points: float(m.groups!.points) }));
     if (!levels.length) {
       view.warnings.push(`criterion '${criterion.name}': no levels found`);
       return;
     }
     const measured = levels.map(([ln]) => darkness(ln.chars));
     if (measured.some((d) => d === null)) {
-      // Python reads an unmeasurable line as darkness 0, the darkest; here it is never selected.
+      // A line that can't be measured is never selected.
       view.warnings.push(`criterion '${criterion.name}': the selected level could not be identified`);
       return;
     }
@@ -343,7 +339,7 @@ function parseRubric(lines: PageLine[], view: MarkedView): void {
       return;
     }
     const [, m] = levels[chosen[0]];
-    criterion.selected_label = pyStrip(m.groups!.label);
+    criterion.selected_label = (m.groups!.label).trim();
     criterion.selected_points = float(m.groups!.points);
   });
 }

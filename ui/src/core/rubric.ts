@@ -1,6 +1,5 @@
 /**
- * Import a rubric from CSV, JSON, or a grid in an xlsx sheet or docx table:
- * a port of `core/src/feedbacker_core/rubric_import.py`.
+ * Import a rubric from CSV, JSON, or a grid in an xlsx sheet or docx table.
  *
  * Points-based rubrics in the Turnitin/Canvas style are supported: many levels
  * per criterion, each with one points value and a label. Labels are kept
@@ -26,16 +25,15 @@
  * JSON: `{"title", "criteria": [{"title", "description", "weight",
  * "max_points", "levels": [{"label", "points", "descriptor"}]}]}`.
  *
- * Values are read as Python reads them (its csv module, `float()`, `str()`),
- * so both cores build the same rubric from the same file.
+ * Values are read as plain text and plain digits,
+ * so a file builds the same rubric as it always has.
  */
 
 import { CsvError, csvDictRows } from "./csv.ts";
 import { DocxError, readDocxTables } from "./docx.ts";
 import { sha256Bytes } from "./extract.ts";
 import { Criterion, Level, Rubric } from "./models.ts";
-import { parsePyJson, pyFloat, pyFormatG, PyJsonNumber, pyReprFloat, pySplit, pySplitlines, pyStr, pyStrip, pyTruthy, WS } from "./pytext.ts";
-import { DIGIT_CLASS } from "./ranges.ts";
+import { S, formatNumber, parseNumber, splitLines, splitWords } from "./strings.ts";
 import { ownerOf } from "./assessment.ts";
 import type { Actor } from "./models.ts";
 import { MODERATOR } from "./request.ts";
@@ -64,17 +62,20 @@ export class RubricError extends Error {
 }
 
 /**
- * Parsed but not yet validated: dictionaries as Python's parsers give them
- * (from JSON, a `Map` in written order; from CSV and grids, a plain object).
+ * Parsed but not yet validated: a dictionary, as parsed from JSON, CSV or a grid.
  */
-type Raw = Record<string, unknown> | Map<string, unknown>;
+type Raw = Record<string, unknown>;
 
 function get(object: Raw, key: string, fallback: unknown = null): unknown {
-  if (object instanceof Map) return object.has(key) ? object.get(key) : fallback;
   return Object.hasOwn(object, key) ? object[key] : fallback;
 }
-const isDict = (value: unknown): value is Raw =>
-  value instanceof Map || (typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof PyJsonNumber));
+const isDict = (value: unknown): value is Raw => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** A parsed value as text: nothing is empty, a number is as written in plain digits. */
+const text = (value: unknown): string => (value === null || value === undefined ? "" : typeof value === "object" ? JSON.stringify(value) : String(value));
+
+/** Whether a parsed value holds anything: not empty, zero, false or null. */
+const present = (value: unknown): boolean => (Array.isArray(value) ? value.length > 0 : isDict(value) ? Object.keys(value).length > 0 : Boolean(value));
 
 export function slug(text: string): string {
   const s = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -86,13 +87,13 @@ function clean(text: string, where: string, warnings: string[], keepEscapes = fa
     warnings.push(`${where}: literal '\\n' sequences converted to line breaks`);
     text = text.replaceAll("\\n", "\n");
   }
-  return pyStrip(text);
+  return text.trim();
 }
 
 function number(value: unknown, where: string, problems: string[]): number | null {
   if (value === null || value === "") return null;
-  const x = pyFloat(pyStrip(pyStr(value)).replace(/%+$/, ""));
-  if (x === null) problems.push(`${where}: '${pyStr(value)}' is not a number`);
+  const x = parseNumber(text(value).trim().replace(/%+$/, ""));
+  if (x === null) problems.push(`${where}: '${text(value)}' is not a number`);
   return x;
 }
 
@@ -106,19 +107,19 @@ export function parseCsv(text: string): Raw {
     if (err instanceof CsvError) throw new RubricError([`CSV could not be read: ${err.message}`]);
     throw err;
   }
-  const headers = new Set((parsed.fieldnames ?? []).map((h) => pyStrip(h).toLowerCase()));
+  const headers = new Set((parsed.fieldnames ?? []).map((h) => h.trim().toLowerCase()));
   const missing = REQUIRED_CSV.filter((h) => !headers.has(h)).sort();
   if (missing.length) throw new RubricError([`CSV is missing column(s): ${missing.join(", ")}`]);
   const criteria = new Map<string, Record<string, unknown>>();
   for (const dictRow of parsed.rows) {
     const row = new Map<string, string>();
-    for (const [k, v] of dictRow) if (k) row.set(pyStrip(k).toLowerCase(), typeof v === "string" ? v : "");
-    const name = pyStrip(row.get("criterion")!);
+    for (const [k, v] of dictRow) if (k) row.set(k.trim().toLowerCase(), typeof v === "string" ? v : "");
+    const name = (row.get("criterion")!).trim();
     if (!name) continue;
     if (!criteria.has(name)) criteria.set(name, { title: name, levels: [] });
     const c = criteria.get(name) as Record<string, unknown>;
     for (const [field, target] of [["criterion_description", "description"], ["weight", "weight"], ["max_points", "max_points"]]) {
-      if (pyStrip(row.get(field) ?? "")) c[target] = row.get(field);
+      if ((row.get(field) ?? "").trim()) c[target] = row.get(field);
     }
     (c.levels as Raw[]).push({ label: row.get("level_label"), points: row.get("points"), descriptor: row.get("descriptor") });
   }
@@ -127,12 +128,12 @@ export function parseCsv(text: string): Raw {
 
 // --- Grids ----------------------------------------------------------------------------
 
-const NUMBER = `[${DIGIT_CLASS}]+(?:\\.[${DIGIT_CLASS}]+)?`;
-const GRID_HEADER = new RegExp(`^[${WS}]*(.+?\\([${WS}]*(${NUMBER})[${WS}]*\\))[${WS}]*$`, "su");
-const MARKS_HEADER = new RegExp(`^[${WS}]*(${NUMBER}(?:[${WS}]*[,/;][${WS}]*${NUMBER})*)[${WS}]*(?:\\(.+\\))?[${WS}]*$`, "su");
+const NUMBER = `[0-9]+(?:\\.[0-9]+)?`;
+const GRID_HEADER = new RegExp(`^[${S}]*(.+?\\([${S}]*(${NUMBER})[${S}]*\\))[${S}]*$`, "su");
+const MARKS_HEADER = new RegExp(`^[${S}]*(${NUMBER}(?:[${S}]*[,/;][${S}]*${NUMBER})*)[${S}]*(?:\\(.+\\))?[${S}]*$`, "su");
 const MARK = new RegExp(NUMBER, "gu");
 /** A weight written at the end of a criterion's name, as a percentage: `Analysis (12.5%)`. */
-const WEIGHT_IN_NAME = new RegExp(`^(.*?)[${WS}]*\\([${WS}]*(${NUMBER})[${WS}]*%[${WS}]*\\)[${WS}]*$`, "su");
+const WEIGHT_IN_NAME = new RegExp(`^(.*?)[${S}]*\\([${S}]*(${NUMBER})[${S}]*%[${S}]*\\)[${S}]*$`, "su");
 
 /** What a level header says: the label it is kept under (as written), the points that stand for the level, and how, if it is more than the one number written. */
 interface LevelHeader {
@@ -144,7 +145,7 @@ interface LevelHeader {
 
 /**
  * A layout a grid's level headers can follow. A table is read when every header follows one layout, and says which; a header that follows none is not guessed at.
- * A new layout is a new entry here (and in the Python core), with its examples in the tests.
+ * A new layout is a new entry here with its examples in the tests.
  */
 interface GridLayout {
   name: string; // as the preview says it
@@ -161,7 +162,7 @@ const LAYOUTS: GridLayout[] = [
     example: "'Excellent (85)'",
     read(cell, text) {
       const m = GRID_HEADER.exec(text);
-      return m ? { label: pyStrip(cell), points: m[2], worth: pyFloat(m[2])!, marks: [m[2]] } : null; // validate a normalised copy, but keep the label exactly as written
+      return m ? { label: cell.trim(), points: m[2], worth: parseNumber(m[2])!, marks: [m[2]] } : null; // validate a normalised copy, but keep the label exactly as written
     },
   },
   {
@@ -172,10 +173,10 @@ const LAYOUTS: GridLayout[] = [
       const m = MARKS_HEADER.exec(text);
       if (!m) return null;
       const marks = m[1].match(MARK)!;
-      const sorted = marks.map((x) => pyFloat(x)!).sort((x, y) => x - y);
+      const sorted = marks.map((x) => parseNumber(x)!).sort((x, y) => x - y);
       const n = sorted.length;
       const worth = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2; // the middle one, or between the two middle ones
-      return { label: pyStrip(cell), points: pyReprFloat(worth), worth, marks };
+      return { label: cell.trim(), points: String(worth), worth, marks };
     },
   },
 ];
@@ -186,7 +187,7 @@ export function shapeOf(text: string): string {
   return shaped.filter((ch, i) => ch !== shaped[i - 1]).join("");
 }
 
-const cellText = (cell: string) => pySplit(cell).join(" ");
+const cellText = (cell: string) => splitWords(cell).join(" ");
 const layoutsSaid = () => `a table is read when every level header follows one layout: ${LAYOUTS.map((l) => `${l.reads}, for example ${l.example}`).join("; or ")}`;
 
 /** Every layout all the (non-empty) level headers of a table follow. */
@@ -222,8 +223,8 @@ function weightNotes(where: string, inNames: WeightInName[], rubric: Rubric): st
   return inNames.map((w) => {
     const effective = rubric.criteria[w.index].weight;
     return effective === w.weight
-      ? `${where}: row ${w.row} '${w.title}' is weighted ${pyFormatG(w.weight)}, read from '(${w.written}%)' in its name`
-      : `${where}: row ${w.row} '${w.title}' has a weight of ${pyFormatG(w.weight)} in its name, but the weight entered, ${pyFormatG(effective!)}, is used`;
+      ? `${where}: row ${w.row} '${w.title}' is weighted ${formatNumber(w.weight)}, read from '(${w.written}%)' in its name`
+      : `${where}: row ${w.row} '${w.title}' has a weight of ${formatNumber(w.weight)} in its name, but the weight entered, ${formatNumber(effective!)}, is used`;
   });
 }
 
@@ -234,7 +235,7 @@ function weightNotes(where: string, inNames: WeightInName[], rubric: Rubric): st
  * where each weight came from), so they can be reported together with the rubric's own problems.
  */
 export function parseGrid(grid: (string | null)[][], where: string): [Raw, string[], string[], WeightInName[]] {
-  const rows = grid.map((r) => r.map((c) => c ?? "")).filter((r) => r.some((c) => pyStrip(c)));
+  const rows = grid.map((r) => r.map((c) => c ?? "")).filter((r) => r.some((c) => c.trim()));
   if (rows.length < 2 || rows[0].length < 2) throw new RubricError([`${where}: expected a grid with criteria rows and level columns`]);
   const problems: string[] = [];
   const notes: string[] = [];
@@ -248,7 +249,7 @@ export function parseGrid(grid: (string | null)[][], where: string): [Raw, strin
     if (!text) return;
     const readings = candidates.map((l) => ({ l, header: l.read(cells[i], text) }));
     if (readings.length > 1 && readings.some((r) => r.header!.worth !== readings[0].header!.worth))
-      problems.push(`${where}: column ${i + 2} header (shape '${shapeOf(text)}') can be read two ways, ${readings.map((r) => `${r.l.reads} makes it worth ${pyFormatG(r.header!.worth)}`).join(", but ")}; change the header so that only one fits`);
+      problems.push(`${where}: column ${i + 2} header (shape '${shapeOf(text)}') can be read two ways, ${readings.map((r) => `${r.l.reads} makes it worth ${formatNumber(r.header!.worth)}`).join(", but ")}; change the header so that only one fits`);
   });
   const headers = cells.map((cell, i): LevelHeader | null => {
     const col = i + 2;
@@ -264,13 +265,13 @@ export function parseGrid(grid: (string | null)[][], where: string): [Raw, strin
   if (problems.length && !candidates.length) problems.push(`${where}: ${layoutsSaid()}. The level headers here, by shape: ${texts.filter(Boolean).map((t) => `'${shapeOf(t)}'`).join(", ")}`);
   else if (!problems.length && layout !== LAYOUTS[0]) {
     notes.push(`${where}: read with the layout '${layout.name}': a level with several marks is worth the middle one`);
-    headers.forEach((h, i) => h && notes.push(`${where}: column ${i + 2} '${texts[i]}' is worth ${pyFormatG(h.worth)}${h.marks.length > 1 ? `, the middle of its marks ${h.marks.join(", ")}` : ""}`));
+    headers.forEach((h, i) => h && notes.push(`${where}: column ${i + 2} '${texts[i]}' is worth ${formatNumber(h.worth)}${h.marks.length > 1 ? `, the middle of its marks ${h.marks.join(", ")}` : ""}`));
   }
   const criteria: Raw[] = [];
   const inNames: WeightInName[] = [];
   rows.slice(1).forEach((row, i) => {
     const r = i + 2;
-    const lines = pySplitlines(row[0]).map(pyStrip).filter(Boolean);
+    const lines = splitLines(row[0]).map((s) => s.trim()).filter(Boolean);
     if (!lines.length) {
       problems.push(`${where}: row ${r} has no criterion title`);
       return;
@@ -280,17 +281,17 @@ export function parseGrid(grid: (string | null)[][], where: string): [Raw, strin
       const col = j + 2;
       const descriptor = col - 1 < row.length ? row[col - 1] : "";
       if (header === null) {
-        if (pyStrip(descriptor)) problems.push(`${where}: row ${r} column ${col} has text under no valid header`);
+        if (descriptor.trim()) problems.push(`${where}: row ${r} column ${col} has text under no valid header`);
         return;
       }
       levels.push({ label: header.label, points: header.points, descriptor });
     });
     const criterion: Record<string, unknown> = { title: lines[0], description: lines.slice(1).join("\n"), levels };
     const named = WEIGHT_IN_NAME.exec(lines[0]);
-    if (named && pyStrip(named[1])) {
-      criterion.title = pyStrip(named[1]);
+    if (named && named[1].trim()) {
+      criterion.title = named[1].trim();
       criterion.weight = named[2];
-      inNames.push({ index: criteria.length, row: r, title: pyStrip(named[1]), weight: pyFloat(named[2])!, written: named[2] });
+      inNames.push({ index: criteria.length, row: r, title: named[1].trim(), weight: parseNumber(named[2])!, written: named[2] });
     }
     criteria.push(criterion);
   });
@@ -363,8 +364,7 @@ export interface BuildOptions {
 }
 
 /**
- * pydantic's messages for the number rules Python's models check. Python
- * accepts infinity here (and then writes it as null); this core refuses it.
+ * The messages for the number rules the models check. Infinity is refused.
  */
 function numberProblem(value: number | null, rule: "gt0" | "ge0"): string | null {
   if (value === null) return null;
@@ -381,9 +381,9 @@ export function buildRubric(raw: Raw, options: BuildOptions): [Rubric, string[]]
   const criteria: Criterion[] = [];
   const seenIds = new Set<string>();
   const rawCriteria = get(raw, "criteria");
-  (pyTruthy(rawCriteria) ? (rawCriteria as Raw[]) : []).forEach((c, index) => {
+  (present(rawCriteria) ? (rawCriteria as Raw[]) : []).forEach((c, index) => {
     const ci = index + 1;
-    const title = pyStrip(pyStr(get(c, "title", "")));
+    const title = (text(get(c, "title", ""))).trim();
     const where = `criterion ${ci} ('${title || "?"}')`;
     if (!title) {
       problems.push(`criterion ${ci}: title is empty`);
@@ -395,19 +395,18 @@ export function buildRubric(raw: Raw, options: BuildOptions): [Rubric, string[]]
     const levels: Level[] = [];
     const levelIds = new Set<string>();
     const rawLevels = get(c, "levels");
-    (pyTruthy(rawLevels) ? (rawLevels as Raw[]) : []).forEach((lv, li0) => {
+    (present(rawLevels) ? (rawLevels as Raw[]) : []).forEach((lv, li0) => {
       const li = li0 + 1;
       const lwhere = `${where} level ${li}`;
-      const label = pyStr(get(lv, "label", "")); // kept exactly as written
+      const label = text(get(lv, "label", "")); // kept exactly as written
       const points = number(get(lv, "points"), lwhere, problems);
-      const descriptor = clean(pyStr(get(lv, "descriptor", "")), lwhere, warnings, options.keepEscapes);
-      if (!pyStrip(label)) problems.push(`${lwhere}: label is empty`);
+      const descriptor = clean(text(get(lv, "descriptor", "")), lwhere, warnings, options.keepEscapes);
+      if (!label.trim()) problems.push(`${lwhere}: label is empty`);
       if (!descriptor) problems.push(`${lwhere}: descriptor is empty`);
-      let lid = points !== null ? `p${pyFormatG(points)}`.replaceAll(".", "-") : `l${li}`;
+      let lid = points !== null ? `p${formatNumber(points)}`.replaceAll(".", "-") : `l${li}`;
       for (let m = 2, base = lid; levelIds.has(lid); m++) lid = `${base}-${m}`;
       levelIds.add(lid);
-      if (pyStrip(label) && descriptor) {
-        // Python fails with an unhandled validation error here; this core lists the problem.
+      if (label.trim() && descriptor) {
         const pointsProblem = numberProblem(points, "ge0");
         const level = Level.safeParse({ id: lid, label, descriptor, points });
         if (pointsProblem) problems.push(`${lwhere}: ${pointsProblem}`);
@@ -419,8 +418,7 @@ export function buildRubric(raw: Raw, options: BuildOptions): [Rubric, string[]]
       problems.push(`${where}: no valid levels`);
       return;
     }
-    // In Python's keyword-argument order: description, weight, max_points.
-    const description = clean(pyStr(get(c, "description", "")), where, warnings, options.keepEscapes);
+    const description = clean(text(get(c, "description", "")), where, warnings, options.keepEscapes);
     let weight: number | null;
     if (weights.has(cid)) {
       weight = weights.get(cid)!; // an explicit override wins even when it is 0, so it is validated
@@ -457,7 +455,7 @@ export function buildRubric(raw: Raw, options: BuildOptions): [Rubric, string[]]
 
 // --- Importing ------------------------------------------------------------------------
 
-/** Python's `PurePath(name).suffix` and `.stem` (3.14: a trailing dot is a suffix; leading dots are not). */
+/** A file name's suffix and stem (a trailing dot is a suffix; leading dots are not). */
 export function suffixAndStem(fileName: string): [string, string] {
   const name = fileName.slice(fileName.lastIndexOf("/") + 1);
   const i = name.lastIndexOf(".");
@@ -511,7 +509,7 @@ export async function importRubric(ws: Workspace, source: ByteSource, options: I
   else if (suffix === ".json") {
     let parsed: unknown;
     try {
-      parsed = parsePyJson(decodeText(data, "JSON"));
+      parsed = JSON.parse(decodeText(data, "JSON"));
     } catch (err) {
       if (err instanceof SyntaxError) throw new RubricError([`JSON could not be parsed: ${err.message}`]);
       throw err;
@@ -526,7 +524,7 @@ export async function importRubric(ws: Workspace, source: ByteSource, options: I
   try {
     const rawTitle = get(raw, "title");
     built = buildRubric(raw, {
-      title: options.title || (pyTruthy(rawTitle) ? pyStr(rawTitle) : stem),
+      title: options.title || (present(rawTitle) ? text(rawTitle) : stem),
       version: options.version ?? "1",
       sourceHash: sha256Bytes(data),
       weights: options.weights,

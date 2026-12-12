@@ -1,6 +1,5 @@
 /**
- * Local, rules-based anonymisation behind a moderator approval gate: a port
- * of `core/src/feedbacker_core/anonymise.py`.
+ * Local, rules-based anonymisation behind a moderator approval gate.
  *
  * Redaction runs on the extracted text of each imported submission, and the
  * brief. It replaces:
@@ -19,18 +18,16 @@
  * identifiers, so the moderator reviews every submission and approves it
  * explicitly; only approved text may ever be sent to a model (boundary.ts).
  *
- * The patterns are Python's, with its Unicode `\w`, `\d` and `\s` and its
- * IGNORECASE rules (pyre.ts), so both cores redact the same spans with the
- * same tokens. Offsets in the records count code points, as in Python.
+ * The patterns use Unicode classes for words, digits and spaces, and match whatever the case
+ * (strings.ts). Offsets in the records count code points.
  */
 
 import * as z from "zod";
 import { BRIEF, BRIEF_ID, briefText, loadBrief, saveBrief } from "./brief.ts";
 import { AnonymisedText, Approval, Brief, includedFigures, type ReviewedSet, type Actor, type Redaction, Submission } from "./models.ts";
 import { loadSubmission, submissionPath } from "./originals.ts";
-import { pyCasefold, pyEscape, pyIgnoreCase, pyIsAlpha, pyIsUpper, S, W } from "./pyre.ts";
+import { S, W, escapeRegExp, fold, ignoreCase, isLetter, isLower, splitWords } from "./strings.ts";
 import { patternSpans } from "./redactionPatterns.ts";
-import { pyReprStr, pySplit, pyStrip } from "./pytext.ts";
 import { ownerOf } from "./assessment.ts";
 import { ignoredCovers, valuesToRedact, type IdentifierMatch } from "./identifiers.ts";
 import { figureProblems } from "./figures.ts";
@@ -40,9 +37,7 @@ import { matchId, type PseudonymKey, tokenFor, type Workspace, WorkspaceError } 
 
 export const RULES = "anonymisation/rules.json";
 export const ANONYMISER: Actor = { kind: "system", label: "feedbacker anonymise" };
-// Python's `re.match(r"^[A-Z]{2,12}$")` also accepts a final newline (its `$`
-// matches before one), and then fails when the token "[AB\n_1]" is used.
-// Here the kind is refused when the rule is added, or when the rules are read.
+// A kind is two to twelve capital letters, and is refused when the rule is added, or when the rules are read.
 const KIND = /^[A-Z]{2,12}$/;
 
 /** The moderator's additions and exceptions. Contains real values: private. */
@@ -54,7 +49,7 @@ export const AnonymisationRules = z.strictObject({
 });
 export type AnonymisationRules = z.output<typeof AnonymisationRules>;
 
-/** A candidate redaction. Offsets count code points, as in Python and the records. */
+/** A candidate redaction. Offsets count code points, as in the records. */
 export interface Span {
   start: number;
   end: number;
@@ -73,7 +68,7 @@ export function namesFromFileName(fileName: string, externalId: string): string[
   const prefix = `${externalId} - `;
   if (!fileName.startsWith(prefix)) return [];
   const segment = fileName.slice(prefix.length).split(" - ")[0];
-  const words = pySplit(segment).filter((w) => [...w].some((ch) => pyIsAlpha(ch.codePointAt(0)!)));
+  const words = splitWords(segment).filter((w) => [...w].some((ch) => isLetter(ch.codePointAt(0)!)));
   return words.length ? [words.join(" ")] : [];
 }
 
@@ -83,17 +78,17 @@ export function namesFromFileName(fileName: string, externalId: string): string[
 function namePatterns(name: string): [RegExp[], RegExp[]] {
   // Initials (one letter) are not matched alone; every longer part is,
   // including short names such as "Jo" or "Li".
-  const parts = pyStrip(name)
+  const parts = name.trim()
     .split(new RegExp(`[${S}]+`, "u"))
     .filter((p) => [...p].length >= 2);
   if (!parts.length) return [[], []];
   const orders = [parts, [...parts].reverse()].filter((o, i, all) => i === 0 || o.join("\0") !== all[0].join("\0"));
   const whole = orders
     .filter((o) => o.length > 1)
-    .map((o) => new RegExp(`(?<![${W}])${o.map(pyIgnoreCase).join(`[${S},]+`)}(?![${W}])`, "gu"));
+    .map((o) => new RegExp(`(?<![${W}])${o.map(ignoreCase).join(`[${S},]+`)}(?![${W}])`, "gu"));
   // Single parts are matched case-insensitively; detect() keeps only matches
-  // that start with a capital, so ordinary words matching a surname survive.
-  const single = parts.map((p) => new RegExp(`(?<![${W}])${pyIgnoreCase(p)}(?![${W}])`, "gu"));
+  // that do not start with a lowercase letter, so ordinary words matching a surname survive.
+  const single = parts.map((p) => new RegExp(`(?<![${W}])${ignoreCase(p)}(?![${W}])`, "gu"));
   return [whole, single];
 }
 
@@ -133,28 +128,28 @@ export function detect(text: string, key: PseudonymKey, rules: AnonymisationRule
   const names = (name: string, kind: string, token: string | null) => {
     const [whole, single] = namePatterns(name);
     for (const pattern of whole) all(pattern, kind, token);
-    for (const pattern of single) all(pattern, kind, token, (m) => pyIsUpper(m.codePointAt(0)!));
+    for (const pattern of single) all(pattern, kind, token, (m) => !isLower(m.codePointAt(0)!));
   };
 
   for (const entry of key.entries) {
     for (const name of entry.names) names(name, "STUDENT", entry.pseudonym);
     for (const id of [entry.external_id, entry.platform_id]) {
-      if (id) all(new RegExp(`(?<![${W}-])${pyEscape(id)}(?![${W}-])`, "gu"), "ID");
+      if (id) all(new RegExp(`(?<![${W}-])${escapeRegExp(id)}(?![${W}-])`, "gu"), "ID");
     }
   }
   for (const name of rules.names) names(name, "PERSON", null);
-  for (const org of rules.organisations) all(new RegExp(`(?<![${W}])${pyIgnoreCase(org)}(?![${W}])`, "gu"), "ORG");
-  for (const [value, kind] of Object.entries(rules.redact)) all(new RegExp(pyIgnoreCase(value), "gu"), kind);
+  for (const org of rules.organisations) all(new RegExp(`(?<![${W}])${ignoreCase(org)}(?![${W}])`, "gu"), "ORG");
+  for (const [value, kind] of Object.entries(rules.redact)) all(new RegExp(ignoreCase(value), "gu"), kind);
   for (const span of patternSpans(text)) spans.push({ ...span, token: null });
   for (const detector of extra) {
     for (const s of detector(text)) spans.push({ ...s, start: at.unit(s.start), end: at.unit(s.end) });
   }
 
-  const ignored = new Set(rules.ignore.map(pyCasefold));
+  const ignored = new Set(rules.ignore.map(fold));
   // A figure's placeholder marks where the figure was: it is never redacted, or redacted into.
   const placeholders = [...text.matchAll(FIGURE_PLACEHOLDERS)].map((m) => [m.index, m.index + m[0].length]);
   const inPlaceholder = (s: Span) => placeholders.some(([start, end]) => s.start < end && s.end > start);
-  return resolve(spans.filter((s) => !ignored.has(pyCasefold(s.value)) && !inPlaceholder(s))).map((s) => ({ ...s, start: at.point(s.start), end: at.point(s.end) }));
+  return resolve(spans.filter((s) => !ignored.has(fold(s.value)) && !inPlaceholder(s))).map((s) => ({ ...s, start: at.point(s.start), end: at.point(s.end) }));
 }
 
 /** Keep non-overlapping spans, preferring earlier then longer ones. */
@@ -187,7 +182,7 @@ export function apply(text: string, spans: Span[], key: PseudonymKey): [string, 
 }
 
 // Emails and IDs are case-insensitive identities; keep the value as written otherwise.
-const canonical = (span: Span) => pySplit(span.value).join(" ");
+const canonical = (span: Span) => splitWords(span.value).join(" ");
 
 // --- Workspace operations -----------------------------------------------------------------
 
@@ -195,7 +190,7 @@ export async function loadRules(ws: Workspace): Promise<AnonymisationRules> {
   if (!(await ws.exists(RULES))) return AnonymisationRules.parse({});
   const parsed = AnonymisationRules.safeParse(await ws.readJson(RULES));
   if (!parsed.success) throw new WorkspaceError(`${RULES} is not valid`);
-  // An empty value would match everywhere; Python then fails with a validation error.
+  // An empty value would match everywhere.
   if (Object.hasOwn(parsed.data.redact, "")) throw new WorkspaceError(`${RULES}: a value to redact is empty; remove it`);
   for (const kind of Object.values(parsed.data.redact)) {
     if (!KIND.test(kind)) throw new WorkspaceError(`${RULES}: redaction kind '${kind}' must be 2–12 capital letters`);
@@ -219,15 +214,15 @@ export async function updateRules(ws: Workspace, additions: RuleAdditions = {}):
     if (!KIND.test(kind)) throw new WorkspaceError(`redaction kind '${kind}' must be 2–12 capital letters`);
   }
   const merged = (existing: string[], added: string[] = []) => {
-    const seen = new Set(existing.map(pyCasefold));
-    return [...existing, ...added.map(pyStrip).filter((v) => v && !seen.has(pyCasefold(v)))];
+    const seen = new Set(existing.map(fold));
+    return [...existing, ...added.map((s) => s.trim()).filter((v) => v && !seen.has(fold(v)))];
   };
   const unignored = (existing: string[], removed: string[] = []) => {
-    const drop = new Set(removed.map((v) => pyCasefold(pyStrip(v))));
-    return existing.filter((v) => !drop.has(pyCasefold(v)));
+    const drop = new Set(removed.map((v) => fold(v.trim())));
+    return existing.filter((v) => !drop.has(fold(v)));
   };
   const redact = { ...rules.redact };
-  for (const [k, v] of Object.entries(additions.redact ?? {})) if (pyStrip(k)) redact[pyStrip(k)] = v;
+  for (const [k, v] of Object.entries(additions.redact ?? {})) if (k.trim()) redact[k.trim()] = v;
   const updated = AnonymisationRules.parse({
     names: merged(rules.names, additions.names),
     organisations: merged(rules.organisations, additions.organisations),
@@ -314,8 +309,8 @@ export async function anonymiseWorkspace(ws: Workspace, options: { extra?: Detec
   // Derive students' names from their original file names (append-only).
   key.entries = key.entries.map((entry) => {
     const derived = namesFromFileName(entry.source_files.original ?? "", matchId(entry));
-    const known = new Set(entry.names.map(pyCasefold));
-    const added = derived.filter((n) => !known.has(pyCasefold(n)));
+    const known = new Set(entry.names.map(fold));
+    const added = derived.filter((n) => !known.has(fold(n)));
     return added.length ? { ...entry, names: [...entry.names, ...added] } : entry;
   });
   const rules = await loadRules(ws);
@@ -477,7 +472,7 @@ export async function reviewLines(ws: Workspace, recordId: string, withValues: b
     for (const r of record.anonymised.redactions) {
       const original = points.slice(r.start, r.end).join("");
       const padded = r.replacement + " ".repeat(Math.max(0, 14 - [...r.replacement].length));
-      lines.push(`  ${padded} <- ${pyReprStr(original)} (${r.reason})`);
+      lines.push(`  ${padded} <- ${JSON.stringify(original)} (${r.reason})`);
     }
   }
   lines.push("", record.anonymised.text);

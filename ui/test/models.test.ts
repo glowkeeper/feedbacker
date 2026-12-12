@@ -164,7 +164,7 @@ describe("pipeline integrity", () => {
 
   test("a level's mark range must be ordered", () => {
     rejects(Level, { id: "x", label: "X", descriptor: "d", min_mark: 70, max_mark: 40 }, "exceeds max_mark");
-    rejects(Level, { id: "x", label: "X", descriptor: "d", min_mark: 70, max_mark: 40 }, "min_mark 70.0 exceeds max_mark 40.0");
+    rejects(Level, { id: "x", label: "X", descriptor: "d", min_mark: 70, max_mark: 40 }, "min_mark 70 exceeds max_mark 40");
   });
 
   test("duplicate criteria are rejected", () => {

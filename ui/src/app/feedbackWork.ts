@@ -27,7 +27,7 @@ import {
   type Workspace,
 } from "../core/index.ts";
 import { draftsToRecord, type HeldPiece } from "../core/draftSet.ts";
-import { pyFormatG } from "../core/pytext.ts";
+import { formatNumber } from "../core/strings.ts";
 import { sha256Text } from "../core/text.ts";
 import { reviewChoices } from "./review.ts";
 
@@ -145,9 +145,9 @@ export async function loadFeedbackWork(ws: Workspace, submissionId: string): Pro
   const rows = m.rubric.criteria.map((c) => {
     const e = m.entries.get(c.id);
     const mark = e ? entryMark(c, e) : null;
-    return row(c.id, c.title, e ? `Your mark: ${mark === null ? (c.levels.find((l) => l.id === e.level_id)?.label ?? e.level_id) : pyFormatG(mark)}${comment(e.comment)}` : null);
+    return row(c.id, c.title, e ? `Your mark: ${mark === null ? (c.levels.find((l) => l.id === e.level_id)?.label ?? e.level_id) : formatNumber(mark)}${comment(e.comment)}` : null);
   });
-  rows.push(row(OVERALL, "Overall", m.overall ? `Your overall mark: ${pyFormatG(m.overall.mark)}${outOfOf(m.overall) === 100 ? "" : ` out of ${pyFormatG(outOfOf(m.overall))}`}${comment(m.overall.comment)}` : null));
+  rows.push(row(OVERALL, "Overall", m.overall ? `Your overall mark: ${formatNumber(m.overall.mark)}${outOfOf(m.overall) === 100 ? "" : ` out of ${formatNumber(outOfOf(m.overall))}`}${comment(m.overall.comment)}` : null));
   const choices = await reviewChoices(ws);
   return { id: submissionId, pseudonym: m.pseudonym, text: (await approvedText(ws, submissionId))[0], rows, next: choices[choices.findIndex((c) => c.id === submissionId) + 1] ?? null };
 }

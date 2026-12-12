@@ -5,7 +5,7 @@
  */
 
 import type { Criterion } from "../core/index.ts";
-import { pyFormatG } from "../core/pytext.ts";
+import { formatNumber } from "../core/strings.ts";
 
 /** "9 levels, from FAIL (20) to 1ST (85)": lowest to highest by points when every level has points, else as listed (highest first). */
 export function levelsText(c: Criterion): string {
@@ -35,5 +35,5 @@ export function weightNote(nameWeight: number | undefined, entered: string): str
   if (nameWeight === undefined) return null;
   const value = Number(entered.trim());
   if (entered.trim() === "" || !Number.isFinite(value) || Math.abs(value - nameWeight) < 1e-9) return null;
-  return `Its name ends in ${pyFormatG(nameWeight)}, which may be its weight: check it.`;
+  return `Its name ends in ${formatNumber(nameWeight)}, which may be its weight: check it.`;
 }

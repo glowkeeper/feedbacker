@@ -22,7 +22,7 @@ import { loadJudgements } from "./judgement.ts";
 import { outOfOf } from "./gradeScale.ts";
 import { entryMark, criterionMax, provisionalMark } from "./marks.ts";
 import { type ApprovedFeedbackSet, MarkingRecord, SubmissionApproval, type AISuggestion } from "./models.ts";
-import { pyFormatG } from "./pytext.ts";
+import { formatNumber } from "./strings.ts";
 import { loadReadings, readingPath } from "./reading.ts";
 import { slug } from "./rubric.ts";
 import { loadSubmissionMark } from "./submissionMark.ts";
@@ -43,12 +43,12 @@ export interface StudentFeedback {
 }
 
 /** The overall mark as the student reads it: just the mark for a percentage, and "7 out of 10" for another scale. */
-const overallText = (f: StudentFeedback) => `${pyFormatG(f.mark)}${(f.overallOutOf ?? 100) === 100 ? "" : ` out of ${pyFormatG(f.overallOutOf!)}`}`;
+const overallText = (f: StudentFeedback) => `${formatNumber(f.mark)}${(f.overallOutOf ?? 100) === 100 ? "" : ` out of ${formatNumber(f.overallOutOf!)}`}`;
 
 /** As plain text, to paste into Turnitin's or Canvas's comment box: headings on their own lines, a blank line between parts. */
 export function feedbackText(f: StudentFeedback): string {
   const parts = [`Overall mark: ${overallText(f)}`];
-  for (const c of f.criteria) parts.push(`${c.title}${c.mark !== null ? `: ${pyFormatG(c.mark)}${c.outOf !== null ? ` out of ${pyFormatG(c.outOf)}` : ""}` : ""}\n${c.feedback}`);
+  for (const c of f.criteria) parts.push(`${c.title}${c.mark !== null ? `: ${formatNumber(c.mark)}${c.outOf !== null ? ` out of ${formatNumber(c.outOf)}` : ""}` : ""}\n${c.feedback}`);
   parts.push(`Overall\n${f.overall}`);
   return parts.join("\n\n") + "\n";
 }
@@ -163,7 +163,7 @@ async function recordId(ws: Workspace): Promise<string> {
 const markdownOf = (f: StudentFeedback, who: string, level = 1) => {
   const h = "#".repeat(level);
   const lines = [`${h} Feedback for ${who}`, "", `Overall mark: ${overallText(f)}`];
-  for (const c of f.criteria) lines.push("", `${h}# ${c.title}${c.mark !== null ? `: ${pyFormatG(c.mark)}${c.outOf !== null ? ` out of ${pyFormatG(c.outOf)}` : ""}` : ""}`, "", c.feedback);
+  for (const c of f.criteria) lines.push("", `${h}# ${c.title}${c.mark !== null ? `: ${formatNumber(c.mark)}${c.outOf !== null ? ` out of ${formatNumber(c.outOf)}` : ""}` : ""}`, "", c.feedback);
   lines.push("", `${h}# Overall`, "", f.overall);
   return lines.join("\n");
 };
@@ -174,7 +174,7 @@ const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` 
 function marksCsv(rows: StudentFeedback[], who: (f: StudentFeedback) => string): string {
   const scaled = rows.some((f) => (f.overallOutOf ?? 100) !== 100); // a column for what the overall is out of, only when some are not a percentage
   const head = ["Submission", "Student", ...rows[0].criteria.map((c) => c.title), "Overall mark", ...(scaled ? ["Overall mark out of"] : [])];
-  const body = rows.map((f) => [f.submissionId, who(f), ...f.criteria.map((c) => (c.mark === null ? "" : pyFormatG(c.mark))), pyFormatG(f.mark), ...(scaled ? [pyFormatG(f.overallOutOf ?? 100)] : [])]);
+  const body = rows.map((f) => [f.submissionId, who(f), ...f.criteria.map((c) => (c.mark === null ? "" : formatNumber(c.mark))), formatNumber(f.mark), ...(scaled ? [formatNumber(f.overallOutOf ?? 100)] : [])]);
   return [head, ...body].map((r) => r.map(csvCell).join(",")).join("\n") + "\n";
 }
 

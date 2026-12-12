@@ -28,7 +28,6 @@ In scope: everything in this repository.
 
 - **The app** (`ui/`), which runs in the educator's browser.
 - **The Feedbacker proxy** (`proxy/`), which holds the API key and is the only route out to the AI.
-- **The Python core** (`core/`), the reference implementation and command line.
 
 Especially:
 

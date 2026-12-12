@@ -47,7 +47,7 @@ import {
   type RunResult,
   stampOf,
 } from "./reading.ts";
-import { pyFormatG, pyRound } from "./pytext.ts";
+import { formatNumber, roundTo } from "./strings.ts";
 import { ProviderError, ProxyRefusal, type Workspace, WorkspaceError } from "./workspace.ts";
 
 export const BATCHES = `${READINGS}/batches`;
@@ -166,7 +166,7 @@ export async function sendBatch(ws: Workspace, plan: Plan, options: { proxy: Rea
     if (planned.reuse && (await reuseReading(ws, planned, plan, result, log, now))) continue;
     if (committed + planned.cost > plan.capUsd) {
       for (const later of plan.readings.slice(i)) {
-        if (!result.read.has(later.submissionId)) result.notRun.set(later.submissionId, `the $${pyFormatG(plan.capUsd)} spend limit would be exceeded`);
+        if (!result.read.has(later.submissionId)) result.notRun.set(later.submissionId, `the $${formatNumber(plan.capUsd)} spend limit would be exceeded`);
       }
       break;
     }
@@ -226,7 +226,7 @@ export async function sendBatch(ws: Workspace, plan: Plan, options: { proxy: Rea
     with_brief: plan.withBrief,
     with_figures: plan.withFigures,
     cap_usd: plan.capUsd,
-    estimated_usd: pyRound(estimatedCost(plan), 6),
+    estimated_usd: roundTo(estimatedCost(plan), 6),
     items: toSend.map((s, i) => ({
       custom_id: sent.items[i].custom_id,
       submission_id: s.id,
@@ -330,7 +330,7 @@ export async function collectBatch(ws: Workspace, proxy: ReadingProxy, id: strin
     result.spentUsd += response.cost_usd;
     const call = callRecord(response, sentInputs, batch.model, null, now(), "batch");
     await recordCall(ws, sid, call, response, now());
-    log.push({ submission_id: sid, model: batch.model, outcome: response.outcome, batch_id: id, request_id: response.request_id, usage: call.usage, cost_usd: pyRound(response.cost_usd, 6) });
+    log.push({ submission_id: sid, model: batch.model, outcome: response.outcome, batch_id: id, request_id: response.request_id, usage: call.usage, cost_usd: roundTo(response.cost_usd, 6) });
 
     let current: Current | null = null;
     try {
@@ -373,8 +373,8 @@ async function writeBatchLog(ws: Workspace, started: Date, plan: Plan | null, ba
       with_brief: plan?.withBrief ?? batch?.with_brief ?? null,
       batch: batch ? { id: batch.id, action: plan ? "sent" : "collected" } : null,
       cap_usd: plan?.capUsd ?? batch?.cap_usd ?? null,
-      estimated_usd: plan ? pyRound(estimatedCost(plan), 6) : null,
-      spent_usd: pyRound(result.spentUsd, 6),
+      estimated_usd: plan ? roundTo(estimatedCost(plan), 6) : null,
+      spent_usd: roundTo(result.spentUsd, 6),
       calls: log,
       read: [...result.read.keys()].sort(),
       failed: Object.fromEntries(result.failed),

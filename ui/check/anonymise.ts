@@ -1,43 +1,10 @@
 /**
  * The anonymisation scenario for the browser check, shared by the page
- * (run in Chrome) and the runner (run in Node). Case mappings come partly
- * from the JavaScript engine's Unicode data, so Chrome must agree with Node,
- * which `npm run parity:anonymise` checks against Python.
+ * (run in Chrome) and the runner (run in Node): both must redact these texts
+ * the same way.
  */
 
-import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex } from "@noble/hashes/utils.js";
 import { AnonymisationRules, apply, detect, PseudonymKey } from "../src/core/index.ts";
-import { D, pyCasefold, pyIsAlpha, pyIsCased, pyIsUpper, pyLower, W } from "../src/core/pyre.ts";
-
-const WORD = new RegExp(`^[${W}]$`, "u");
-const DIGIT = new RegExp(`^[${D}]$`, "u");
-
-/** One code point's lowercase, "is cased", casefold, and class membership, as text. */
-function caseLine(c: number): string {
-  const ch = String.fromCodePoint(c);
-  const classes = (WORD.test(ch) ? 1 : 0) + (DIGIT.test(ch) ? 2 : 0) + (pyIsUpper(c) ? 4 : 0) + (pyIsAlpha(c) ? 8 : 0);
-  return `${pyLower(c)},${pyIsCased(c) ? 1 : 0},${pyCasefold(ch)},${classes}`;
-}
-
-/** A digest per block of 4096 code points, so a difference can be found without sending every value. */
-export function caseDigests(): string[] {
-  const encoder = new TextEncoder();
-  const digests: string[] = [];
-  for (let block = 0; block < 0x110000; block += 0x1000) {
-    const lines: string[] = [];
-    for (let c = block; c < block + 0x1000; c++) if (c < 0xd800 || c > 0xdfff) lines.push(caseLine(c));
-    digests.push(bytesToHex(sha256(encoder.encode(lines.join(";")))));
-  }
-  return digests;
-}
-
-/** The values for one block, to show where Chrome and Node differ. */
-export function caseBlock(block: number): string[] {
-  const lines: string[] = [];
-  for (let c = block * 0x1000; c < (block + 1) * 0x1000; c++) if (c < 0xd800 || c > 0xdfff) lines.push(`U+${c.toString(16).toUpperCase()} ${caseLine(c)}`);
-  return lines;
-}
 
 const TEXTS = [
   "Avery Quill wrote this. Quill, Avery agreed. QUILL signed. A quill pen.",

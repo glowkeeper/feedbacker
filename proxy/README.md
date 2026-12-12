@@ -28,7 +28,7 @@ It prints an address such as `http://127.0.0.1:8765/#token=…`. Open that addre
 | `--max-run-usd <n>` | none | The highest spend limit any run may have. With none set, the limit chosen in the app (which starts at $5) is the only one. For an institution running the proxy for others, or anyone who wants a ceiling the app can't raise. Also read from `FEEDBACKER_MAX_RUN_USD`, in the environment or in the private env file. |
 | `--egress-retention-days <n>` | `90` | How long egress entries are kept. |
 
-**The API key** is read only from `ANTHROPIC_API_KEY`, or else from `~/Feedbacker/.env` (`FEEDBACKER_ENV` overrides the path), exactly as the Python command line reads it. The file must be readable only by you (`chmod 600`).
+**The API key** is read only from `ANTHROPIC_API_KEY`, or else from `~/Feedbacker/.env` (`FEEDBACKER_ENV` overrides the path). The file must be readable only by you (`chmod 600`).
 
 Without a key, the proxy still runs and still handles workspaces, but it refuses model requests.
 
@@ -79,7 +79,7 @@ All endpoints are under `/api`, same-origin, with the session token. Refusals co
 | Endpoint | Body | Result |
 | --- | --- | --- |
 | `GET /api/health` | | `{ ok, version, key_configured, provider, batch, models, prices }`: `version` is Feedbacker's version (the app warns if it differs from its own), `provider` is the provider's name (for call records), `batch` says whether it has a batch API, and prices are USD per million tokens (`input`, `output`, with the `cache_read`, `cache_write` and `batch` multipliers), so the app can show a worst-case estimate before anything is sent |
-| `POST /api/runs` | `{ limit_usd, estimate_usd, confirmed: true }` | A run: `{ id, limit_usd, estimate_usd, spent_usd, … }`. The estimate is a worst case and may be above the limit; the run then stops at the limit, as the Python reading does. |
+| `POST /api/runs` | `{ limit_usd, estimate_usd, confirmed: true }` | A run: `{ id, limit_usd, estimate_usd, spent_usd, … }`. The estimate is a worst case and may be above the limit; the run then stops at the limit. |
 | `GET /api/runs/:id` | | The run's limit and spend |
 | `POST /api/runs/:id/read` | A reading request (below) | The result, or a refusal |
 | `POST /api/runs/:id/batch` | `{ workspace, requests: [...] }`: the workspace's registration ID, and up to 200 reading requests, in 32 MB | `{ id, status, counts, created_at, expires_at, ended_at, requests, provider, items: [{ custom_id, request_sha256 }], run }`, or a refusal. `custom_id` is `r1`, `r2`, … in request order. A provider failure is HTTP 502 with `request_sha256s`. |
@@ -114,7 +114,7 @@ All endpoints are under `/api`, same-origin, with the session token. Refusals co
 - the approved brief, which is optional;
 - one approved submission.
 
-Unknown fields are refused. Each block is sent as `heading`, a blank line, then `text`, as the Python reading renders it.
+Unknown fields are refused. Each block is sent as `heading`, a blank line, then `text`.
 
 Before sending, the proxy checks:
 
@@ -125,7 +125,7 @@ Before sending, the proxy checks:
    - **What a phone number is.** A plus, or a zero that isn't the tail of a longer number, then 9 to 14 more digits in groups (so up to 15 digits with a leading zero, such as `0054 9 11 2345 6789`). Spaced: groups of 2 or more digits with single spaces, hyphens or brackets between them (`07700 900123`, `020-7946-0958`, `+44 (0)20 7946 0958`), and one lone digit allowed straight after the country code or leading zero (`+33 1 23 45 67 89`). Dotted: groups of 2 to 4 digits with dots between them as the only separator after the first group (`01.23.45.67.89`, `+44.20.7946.0958`). A number with a decimal point (`0.156`, `2.23`), or a run of single digits or short groups (`0 4 2 7 1 9 3 5 8`), is a score or a count and is not taken for a phone number, so a table of results isn't refused. The phone number must be the whole run of digits and separators, at both ends: it isn't after a word character, nor after a digit and a full stop or comma (a decimal point, a thousands separator) or spaces or brackets (the middle of a run), and nothing numeric follows it, including a decimal point and digits, so a fragment of a longer run of results is never taken, while a number after other punctuation (`Contact,01.23.45.67.89`, `tel:07700 900123`) is. The app's own copy of the check (`ui/src/core/identifiers.ts`) is the same, and both are held to one table of numbers (`proxy/test/phoneNumbers.ts`). A stricter definition can miss a phone number in an unusual layout (for example a long run of two-digit groups with a lone digit first), which is the trade for not refusing results; the educator's review of the text is the control, and the check is a backstop.
 5. **Price.** The model has a known price; otherwise its spend can't be bounded. Only the table's own entries count, so names such as `toString` are refused.
 6. **Spend.** The request's worst case must fit in what's left of the run's limit:
-   - input (the instructions, the blocks, and the output schema, which is billed as input too) is counted at 3 characters a token, and output at its maximum, as the Python reading estimates;
+   - input (the instructions, the blocks, and the output schema, which is billed as input too) is counted at 3 characters a token, and output at its maximum;
    - the worst case is reserved, so concurrent requests can't overrun the limit together;
    - once the call returns, the reservation is replaced by the actual cost.
 
@@ -152,7 +152,7 @@ It is the rubric's image and nothing else: a reading, a marking proposal and a d
 - cache reads cost 0.1×, except Claude Opus 5.5 (0.05×) and Claude Fable 5.1 (0.025×);
 - a batched request costs 0.5× all of the above.
 
-The Python reference charges 0.1× for every model, which overestimates.
+Charging 0.1× for every model would overestimate.
 
 ## Egress log
 
@@ -172,12 +172,12 @@ Entries older than the retention period are removed at start-up and daily. The f
 
 A browser folder handle reveals neither the folder's path nor its parents, so the path-based safeguards live here:
 
-- **Create** makes a new workspace exactly as the Python core's `Workspace.create` does, so the command line can open it. It checks for git first, from the nearest folder that exists, then creates any missing parent folders:
+- **Create** makes a new workspace in the layout the app reads. It checks for git first, from the nearest folder that exists, then creates any missing parent folders:
   - the folder (700), with a `private/` folder (700);
   - a valid `workspace.json` manifest, with the name, the creation time and the retention settings (default 90 days).
 
   The path must not exist, and nothing above it may be a git working tree.
-- **Register** takes an existing Feedbacker workspace, identified by its `workspace.json`, such as one made by the command line. It applies the same git check, and tightens permissions: folders 700, files in `private/` 600.
+- **Register** takes an existing Feedbacker workspace, identified by its `workspace.json`. It applies the same git check, and tightens permissions: folders 700, files in `private/` 600.
 - Both write a random ID into `registration.json` (600) and record the path in `<data>/registry.json` (600).
 - **Register** checks everything before changing anything, so a refused folder is left as it was:
   - the path must not itself be a symbolic link;

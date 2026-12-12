@@ -12,7 +12,7 @@ import { ownerOf } from "./assessment.ts";
 import { type CriteriaMap, mapCriterion } from "./marking.ts";
 import type { MarkedView } from "./markedView.ts";
 import { EmbeddedRubric, type EmbeddedCriterion, type Rubric } from "./models.ts";
-import { pyCasefold } from "./pyre.ts";
+import { fold } from "./strings.ts";
 import type { Workspace } from "./workspace.ts";
 import { WorkspaceError } from "./workspace.ts";
 
@@ -70,7 +70,7 @@ const squash = (text: string) => text.split(/\s+/).filter(Boolean).join(" ");
  * A level's name without the points in brackets the platform prints after it (a number, or a range of them), compared without regard to
  * case. Any other bracketed text ("Pass (conditional)") is part of the name.
  */
-const nameOfLevel = (label: string) => pyCasefold(squash(label.replace(/\(\s*\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*\)\s*$/, "")));
+const nameOfLevel = (label: string) => fold(squash(label.replace(/\(\s*\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*\)\s*$/, "")));
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 const num = (n: number) => String(Math.round(n * 1000) / 1000);
 

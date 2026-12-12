@@ -5,12 +5,12 @@
  * an address followed by a bracket).
  */
 
-import { D, pyIgnoreCase, S, W } from "./pyre.ts";
+import { D, S, W, ignoreCase } from "./strings.ts";
 
 // An address ends in a top-level domain of letters, so technical notation such as mAP@0.5 or AP@50 is not one, and the
 // domain ends there: not x@y.co9 or x@y.co.5, of which only a part would otherwise be taken (a full stop that ends a sentence is not part of it).
 export const EMAIL = new RegExp(`[${W}.+-]+@[${W}-]+(?:\\.[${W}-]+)*\\.(?:(?![${D}_])[${W}]){2,}(?![${W}-])(?!\\.[${W}-])`, "gu");
-export const URL = new RegExp(`(?:${pyIgnoreCase("http")}${pyIgnoreCase("s")}?://|${pyIgnoreCase("www")}\\.)[^${S}<>()"']+`, "gu");
+export const URL = new RegExp(`(?:${ignoreCase("http")}${ignoreCase("s")}?://|${ignoreCase("www")}\\.)[^${S}<>()"']+`, "gu");
 export const PHONE = new RegExp(`(?<![${W}+])(?:\\+44[${S}]?\\(?0?\\)?|0)[${D}](?:[${S}-]?[${D}]){8,9}(?![${W}])`, "gu");
 export const STUDENT_NUMBER = new RegExp(`(?<![${W}-])[A-Za-z]{0,2}[${D}]{7,}(?![${W}-])`, "gu");
 

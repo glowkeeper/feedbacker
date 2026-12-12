@@ -3,7 +3,7 @@
   import TableRegion from "./TableRegion.svelte";
   import { chooseReviewMode, IdentifiersFound, matchesOn, type RedactionMatch, type IdentifierMatch, criterionMax, describeBetween, entryMark, markerSlug, quickMarks, takesMark, type Level, planVerdictSuggestion, recordJudgement, recordVerdict, reveal, runVerdictSuggestion, type Criterion, type OriginalAssessment, type ReviewMode, type Verdict, type VerdictPlan, type VerdictSuggestion, type Workspace } from "../../core/index.ts";
   import { compare, compareOverall, yourImpliedMark } from "../comparison.ts";
-  import { pyFormatG } from "../../core/pytext.ts";
+  import { formatNumber } from "../../core/strings.ts";
   import { inApp, parseMark, problemsOf } from "../forms.ts";
   import { criterionStatus, loadReview, passageAt, passageOf, reviewChoices, whereOnPage, type Passage, type Review } from "../review.ts";
   import Problems from "./Problems.svelte";
@@ -166,7 +166,7 @@
   function markText(c: Criterion, entry: { level_id: string; mark: number | null } | null): string {
     if (!entry) return "";
     const mark = entryMark(c, entry);
-    return mark === null ? "" : pyFormatG(mark);
+    return mark === null ? "" : formatNumber(mark);
   }
   /** The suggested mark to start from: the overall the moderator's marks imply, rounded; empty while it can't be worked out. */
   const prefill = (r: Review) => {
@@ -658,7 +658,7 @@
                           <span class="hint" id={`mark-hint-${c.id}`}>{markRule(c, chosen, picks)}</span>
                           <div class="actions">
                             {#each picks as m (m)}
-                              <button type="button" aria-label={`${pyFormatG(m)} for ${c.title}`} aria-pressed={drafts[c.id].mark.trim() === pyFormatG(m)} onclick={() => (drafts[c.id].mark = pyFormatG(m))}>{pyFormatG(m)}</button>
+                              <button type="button" aria-label={`${formatNumber(m)} for ${c.title}`} aria-pressed={drafts[c.id].mark.trim() === formatNumber(m)} onclick={() => (drafts[c.id].mark = formatNumber(m))}>{formatNumber(m)}</button>
                             {/each}
                             <input id={`mark-${c.id}`} class="mark" type="text" inputmode="decimal" bind:value={drafts[c.id].mark} aria-describedby={`mark-hint-${c.id}`} />
                           </div>
@@ -777,7 +777,7 @@
                 <label for="verdict-mark">Suggested mark (optional)</label>
                 <p class="hint" id="verdict-mark-hint">
                   {#if yourImpliedMark(r) !== null}
-                    Your criterion marks imply {pyFormatG(yourImpliedMark(r)!)}{r.verdict ? "" : ", so it starts from that, rounded"}; change it if you need to. Both are recorded.
+                    Your criterion marks imply {formatNumber(yourImpliedMark(r)!)}{r.verdict ? "" : ", so it starts from that, rounded"}; change it if you need to. Both are recorded.
                   {:else}
                     Once every criterion is judged (and the rubric has weights), it starts from the overall your criterion marks imply.
                   {/if}

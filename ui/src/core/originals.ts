@@ -1,6 +1,5 @@
 /**
- * Import sampled original files from bulk downloads and extract their text: a
- * port of `core/src/feedbacker_core/originals.py`.
+ * Import sampled original files from bulk downloads and extract their text.
  *
  * A sample may be spread across several sources (a main zip, a zip from a
  * late-submission point, single files). Only the sampled submissions are
@@ -10,10 +9,8 @@
  * Real file names go only into the pseudonym key. Each submission is imported
  * completely or not at all, and failures are listed.
  *
- * Python stages each file in a `.staging` folder so that nothing existing is
- * touched until a submission has succeeded; here the staged bytes are held
- * in memory and written only after every submission has been processed,
- * which gives the same guarantee without a staging folder in the workspace.
+ * Staged bytes are held in memory and written only after every submission
+ * has been processed, so a failure touches nothing that exists.
  */
 
 import { ArchiveError, selectMembers } from "./archive.ts";

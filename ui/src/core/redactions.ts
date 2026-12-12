@@ -9,8 +9,7 @@
 
 import { AnonymisationRules as Rules, detect, loadRules, updateRules, type AnonymisationRules } from "./anonymise.ts";
 import { IDENTIFIER_PATTERNS, type IdentifierMatch } from "./identifiers.ts";
-import { pyCasefold } from "./pyre.ts";
-import { pyStrip } from "./pytext.ts";
+import { fold } from "./strings.ts";
 import type { PseudonymKey, Workspace } from "./workspace.ts";
 
 /** What kind of text it is in, which says how it is put right: a submission's text is anonymised again (and approved again); a comment is anonymised again; an AI reading is a record of what the AI said and can't be changed; feedback is recorded again. */
@@ -44,7 +43,7 @@ const CONTEXT = 40;
 /** Where each text is, and what kind of text it is, for `redactionsIn`. */
 export type RedactionSource = [where: string, field: RedactionField, text: string | null | undefined];
 
-const casefolded = (values: (string | null | undefined)[]) => new Set(values.filter((v): v is string => Boolean(v)).map((v) => pyCasefold(pyStrip(v))));
+const casefolded = (values: (string | null | undefined)[]) => new Set(values.filter((v): v is string => Boolean(v)).map((v) => fold(v.trim())));
 
 /** Whether the identifier check that guards what is sent would refuse this value. */
 const refusedWhenSent = (value: string) => IDENTIFIER_PATTERNS.some(([, pattern]) => new RegExp(pattern.source, pattern.flags).test(value));
@@ -62,7 +61,7 @@ export function redactionsFound(sources: RedactionSource[], key: PseudonymKey, r
     const byPattern = new Set(detect(text, patternsOnly.key, patternsOnly.rules).map((s) => `${s.start}:${s.end}`));
     for (const s of detect(text, key, rules)) {
       const value = points.slice(s.start, s.end).join("");
-      const folded = pyCasefold(pyStrip(value));
+      const folded = fold(value.trim());
       found.push({
         kind: explicit.has(folded) ? "a value you asked to redact" : (KIND_LABEL[s.kind] ?? "a value you asked to redact"),
         value,
@@ -91,8 +90,8 @@ export async function keepValues(ws: Workspace, matches: RedactionMatch[]): Prom
   const seen = new Set<string>();
   const values = matches
     .filter((m) => m.keepable)
-    .map((m) => pyStrip(m.value))
-    .filter((v) => v && !seen.has(pyCasefold(v)) && seen.add(pyCasefold(v)));
+    .map((m) => m.value.trim())
+    .filter((v) => v && !seen.has(fold(v)) && seen.add(fold(v)));
   if (!values.length) return 0;
   await updateRules(ws, { ignore: values });
   return values.length;

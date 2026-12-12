@@ -35,21 +35,20 @@ An issue is ready to work on once the maintainer has agreed it, and moved it to 
 
 ## Setting up
 
-You need [uv](https://docs.astral.sh/uv/) and Node.js 24, and Chrome or Chromium for the browser check (set `CHROME_PATH` if it isn't found). The [README's development section](README.md#development) lists every check, and how to run it. You don't need an Anthropic API key: no check contacts the AI.
+You need Node.js 24, and Chrome or Chromium for the browser check (set `CHROME_PATH` if it isn't found). The [README's development section](README.md#development) lists every check, and how to run it. You don't need an Anthropic API key: no check contacts the AI.
 
-The repository has three parts, each with its own checks:
+The repository has two parts, each with its own checks:
 
-- `core/`: the Python core, the reference implementation;
 - `ui/`: the app, in TypeScript and Svelte, with the browser core in `ui/src/core/`;
 - `proxy/`: the small local program that holds the API key, and is the only route out to the AI.
 
-The data contract, shared by both cores, is owned by the TypeScript models in `ui/src/core/models.ts`. If you change them, regenerate the contract as the README describes, and commit what changes.
+The data contract is owned by the TypeScript models in `ui/src/core/models.ts`. If you change them, regenerate the contract and its expected outputs as the README describes, and commit what changes.
 
 ## Making the change
 
 - Work on a branch named for the issue: `fix/<issue>-<short-description>`, or `feature/`, `docs/` or `chore/`.
 - Make the smallest change that solves the problem.
-- Add or update tests for the behaviour you change. Where the Python core and the TypeScript core share behaviour, they must still agree: the parity and contract checks compare them.
+- Add or update tests for the behaviour you change.
 - A change to what is shown on screen must pass the accessibility audit in `npm run check:browser`.
 - Update the documents a change affects. They use plain British English, and say "the AI".
 
@@ -62,11 +61,11 @@ Fill in the [pull request template](.github/pull_request_template.md):
 - the sensitive data and provenance checklist;
 - the issue: "Closes #123" if it fully delivers it, otherwise "Refs #123".
 
-Every pull request runs the checks automatically, on Linux (`.github/workflows/checks.yml`): the Python core, the proxy, and the app, with its contract and parity with the Python core. They must pass before a change is merged. The browser check and the accessibility audits run in Chrome on your computer: for a change to the app or the website, run them before opening the pull request (normally, slowed and with a wide font, as the README describes), and say in the pull request that they pass. The maintainer reviews each pull request, and may ask for changes.
+Every pull request runs the checks automatically, on Linux (`.github/workflows/checks.yml`): the proxy, and the app, with its contract. They must pass before a change is merged. The browser check and the accessibility audits run in Chrome on your computer: for a change to the app or the website, run them before opening the pull request (normally, slowed and with a wide font, as the README describes), and say in the pull request that they pass. The maintainer reviews each pull request, and may ask for changes.
 
 ## Versions and releases
 
-Feedbacker uses [semantic versioning](https://semver.org/), with one version for the app, the proxy and the Python core. Each change that people using Feedbacker would notice goes in [the changelog](CHANGELOG.md), under "Unreleased", which becomes the next version's entry when it is released; a test checks that the changelog's latest released entry, and every package and lock file, agree on the version. The maintainer decides when to make a release.
+Feedbacker uses [semantic versioning](https://semver.org/), with one version for the app and the proxy. Each change that people using Feedbacker would notice goes in [the changelog](CHANGELOG.md), under "Unreleased", which becomes the next version's entry when it is released; a test checks that the changelog's latest released entry, and every package and lock file, agree on the version. The maintainer decides when to make a release.
 
 ## Licence
 

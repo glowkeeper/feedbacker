@@ -1,15 +1,8 @@
 /**
  * The AI reading, end to end: the core plans and sends through the real proxy
  * (in-process), whose real Anthropic adapter and SDK talk to a scripted fake
- * API. No test contacts the API or spends money. A port of
- * `core/tests/test_reading.py`, including the gate tests carried over from
- * anonymisation.
- *
- * Two Python tests stay with other code: reading the API key is the proxy's
- * job, and `proxy/test/key.test.ts` tests it (the environment, the private
- * .env file, its permissions, and that the key never appears in errors); and
- * the command line's output formatting stays in Python (the behaviour behind
- * it, estimating without sending and then running, is tested here).
+ * API. No test contacts the API or spends money. Reading the API key is the proxy's
+ * job, and `proxy/test/key.test.ts` tests it.
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -97,7 +90,6 @@ const message = (text: string, stop_reason = "end_turn", model = "claude-sonnet-
 function goodReading(criteria: string[], options: { level?: string; model?: string; usage?: ReturnType<typeof usage> } = {}) {
   return (body: any): Reply => {
     const text: string = body.messages[0].content[2].text;
-    // As Python's text.split("\n\n", 2)[-1][:40].
     const parts = text.split("\n\n");
     const real = [...(parts.length > 2 ? parts.slice(2).join("\n\n") : parts.at(-1)!)].slice(0, 40).join("");
     const reading = {
@@ -292,7 +284,7 @@ test("a server error fails one submission only", async () => {
   expect(result.read.has("sub-002")).toBe(true);
 });
 
-// --- As the command line does ---------------------------------------------------------------------
+// --- Estimating, then running ---------------------------------------------------------------------
 
 test("an estimate sends nothing; running reads; a second plan skips what was read", async () => {
   const criteria = await criteriaOf(ws);
@@ -306,7 +298,7 @@ test("an estimate sends nothing; running reads; a second plan skips what was rea
   expect((await planReadings(ws, proxy)).skipped.get("sub-001")).toContain("already read");
 });
 
-// --- Review fixes (Python) ---------------------------------------------------------------------------
+// --- Review fixes ---------------------------------------------------------------------------
 
 test("a brief changed after confirming is not sent", async () => {
   const plan = await planReadings(ws, proxy, ["sub-001"]);
@@ -368,7 +360,7 @@ test("the reading knows no provider SDK", () => {
   expect(source).not.toMatch(/@anthropic-ai|from ["']anthropic|new Anthropic/);
 });
 
-// --- Through the proxy (beyond the Python tests) ---------------------------------------------
+// --- Through the proxy  ---------------------------------------------
 
 test("if approved text still looks identifying, it is left out of the plan with what was found, and nothing is sent (the proxy's own refusal is tested with its boundary)", async () => {
   // The moderator told anonymisation to ignore an email, then approved the text anyway.
@@ -396,12 +388,14 @@ test("a reply that isn't the reading's shape is unparsed, never trusted", async 
   expect(result.failed.get("sub-001")).toContain("the reading was incomplete (unparsed");
 });
 
-test("every prompt is Python's, verbatim, and every Python prompt is here", async () => {
+test("the prompts file is generated from the prompts folder, and holds every version in it", async () => {
   const { PROMPTS } = await import("../src/core/prompts.ts");
-  const dir = new URL("../../core/src/feedbacker_core/prompts/", import.meta.url);
+  const { render } = await import("../scripts/generate-prompts.ts");
+  const dir = new URL("../prompts/", import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort();
   expect(Object.keys(PROMPTS).sort()).toEqual(files);
   for (const version of files) expect(PROMPTS[version]).toBe(readFileSync(new URL(`${version}.md`, dir), "utf8"));
+  expect(render(), "run `npm run prompts`").toBe(readFileSync(new URL("../src/core/prompts.ts", import.meta.url), "utf8"));
 });
 
 // --- From code review --------------------------------------------------------------------------------

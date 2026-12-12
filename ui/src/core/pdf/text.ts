@@ -1,11 +1,10 @@
 /**
  * Words and text lines from positioned characters (from the earlier spike), following pdfplumber's
  * defaults (`extract_words` and `extract_text_lines` with x and y tolerances
- * of 3 and no layout), so that the parser sees the same lines as the Python
- * implementation.
+ * of 3 and no layout), so that the parser sees the lines pdfplumber would.
  */
 
-import { isPySpace } from "../pytext.ts";
+import { isSpace } from "../strings.ts";
 import type { Char } from "./page.ts";
 
 const TOLERANCE = 3;
@@ -83,8 +82,8 @@ export function extractWords(chars: Char[]): Word[] {
       line.sort((a, b) => a.x0 - b.x0);
       let current: Char[] = [];
       for (const c of line) {
-        if (isPySpace(c.text)) {
-          // pdfplumber breaks words on characters whose text is whitespace (Python's isspace)
+        if (isSpace(c.text)) {
+          // pdfplumber breaks words on characters whose text is whitespace
           if (current.length) words.push(toWord(current));
           current = [];
         } else if (current.length && beginsNewWord(current[current.length - 1], c)) {

@@ -33,8 +33,8 @@ export class Runs {
       throw new Refusal("run", `the spend limit is above this proxy's maximum of $${this.maxLimitUsd} a run (see --max-run-usd, or FEEDBACKER_MAX_RUN_USD)`);
     }
     // The estimate is a worst case (every call at its maximum output, with a
-    // fallback), so it may be above the limit: the run then stops at the limit,
-    // as the Python reading does (decided 2026-09-27). It must be a real amount.
+    // fallback), so it may be above the limit: the run then stops at the limit
+    // (decided 2026-09-27). It must be a real amount.
     if (!(estimateUsd >= 0) || !Number.isFinite(estimateUsd)) {
       throw new Refusal("run", `the confirmed estimate must be a non-negative amount (got ${estimateUsd})`);
     }

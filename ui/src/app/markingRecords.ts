@@ -6,7 +6,6 @@
  */
 
 import { criterionOf, describeBetween, loadMarking, loadRequest, loadRubric, MARKING, markingWithheld, markingPath, OriginalAssessment, REQUEST, RUBRIC, unmappedCriteria, type ImportRoute, type Workspace } from "../core/index.ts";
-import { pyReprFloat } from "../core/pytext.ts";
 import { inApp } from "./forms.ts";
 
 export interface MarkingRecord {
@@ -120,7 +119,7 @@ export async function markingCheck(ws: Workspace, submissionId: string, marker: 
   const a = await loadMarking(ws, submissionId, marker);
   // The rubric is needed to describe criterion marks by title; a record with none (an overall mark only) can be checked without it.
   const rubric = a.criterion_marks.length || (await ws.exists(RUBRIC)) ? await loadRubric(ws) : null;
-  const number = (x: number | null) => (x === null ? "not recorded" : pyReprFloat(x));
+  const number = (x: number | null) => (x === null ? "not recorded" : String(x));
   return {
     id: submissionId,
     marker: a.marker_label,

@@ -1,11 +1,5 @@
 /**
  * Rubric import from CSV, JSON and grids, keeping labels exactly as written.
- * A port of `core/tests/test_rubric_import.py`.
- *
- * Its command-line tests check the Python command line's output and exit
- * codes. The behaviour behind them (the replace guard, previewing a grid
- * with weights before confirming, a corrupt file failing cleanly) is tested
- * here; parsing `--weight name=value` stays with the Python command line.
  */
 
 import { strToU8 } from "fflate";
@@ -97,7 +91,7 @@ test("missing columns and unsupported types", async () => {
 
 test("reimporting requires replace", async () => {
   const { rubric } = await importRubric(ws, pack("rubric.csv"));
-  expect(rubric.criteria).toHaveLength(4); // what the command line reports as "4 criteria"
+  expect(rubric.criteria).toHaveLength(4); 
   await expect(importRubric(ws, pack("rubric.csv"))).rejects.toThrow("already imported");
   await importRubric(ws, pack("rubric.csv"), { replace: true });
 });
@@ -143,7 +137,7 @@ test("a docx without a grid table explains itself", async () => {
   await expect(importFile("t.docx", docxWithTable())).rejects.toThrow("no rubric grid table found");
 });
 
-test("a grid with weights is previewed, then written when confirmed (as the command line does)", async () => {
+test("a grid with weights is previewed, then written when confirmed ", async () => {
   const preview = await importRubric(ws, pack("rubric-grid.xlsx"), { weights: { implementation: 25 } });
   expect(preview.written).toBe(false);
   expect(preview.rubric.criteria.find((c) => c.id === "implementation")!.weight).toBe(25);
@@ -177,7 +171,7 @@ test.each([
   await expect(importFile("r.json", payload)).rejects.toThrow(message);
 });
 
-// --- Beyond the Python tests ------------------------------------------------------------
+// --- More cases ------------------------------------------------------------
 
 const grid = (rows: XlsxCell[][], options?: Parameters<typeof xlsx>[1]) => importFile("g.xlsx", xlsx(rows, options));
 
@@ -189,13 +183,13 @@ test("a date in a grid is refused, not written out as a date", async () => {
   expect(await problemsOf(importFile("g.xlsx", style1))).toContain("cell B2 holds a date or time");
 });
 
-test("a date outside the sheet's recorded size is never read, as in openpyxl", async () => {
+test("a date outside the sheet's recorded size is never read", async () => {
   const rows: XlsxCell[][] = [["", "Good (60)"], ["Analysis", "Clear.", { xml: '<c r="{ref}" t="d"><v>2026-01-02</v></c>' }]];
   const { rubric } = await grid(rows, { dimension: "A1:B2" });
   expect(rubric.criteria[0].levels.map((l) => l.descriptor)).toEqual(["Clear."]);
 });
 
-test("numbers and booleans in a grid read as Python writes them", async () => {
+test("numbers and booleans in a grid read as plain text", async () => {
   const { rubric } = await grid([["", "Good (60)", "Fair (40)", "Weak (20)"], ["Analysis", 7, 7.5, true]]);
   expect(rubric.criteria[0].levels.map((l) => l.descriptor)).toEqual(["7", "7.5", "True"]);
 });
@@ -204,13 +198,13 @@ test("a named sheet is read, and a missing one is named", async () => {
   const book = xlsx({ Notes: [["nothing here"]], Rubric: [["", "Good (60)"], ["Analysis", "Clear."]] });
   expect((await importFile("g.xlsx", book, { sheet: "Rubric" })).rubric.criteria).toHaveLength(1);
   await expect(importFile("g.xlsx", book, { sheet: "Other" })).rejects.toThrow("xlsx has no sheet 'Other'");
-  await expect(importFile("g.xlsx", book)).rejects.toThrow("expected a grid"); // the first sheet, as in Python
+  await expect(importFile("g.xlsx", book)).rejects.toThrow("expected a grid"); // the first sheet
 });
 
 test("text that isn't UTF-8, and a malformed CSV, fail with a clear problem", async () => {
   await expect(importFile("r.csv", new Uint8Array([0x63, 0xff, 0x0a]))).rejects.toThrow("CSV could not be read: it is not UTF-8 text");
-  await expect(importFile("r.csv", "criterion,level_label,points,descriptor\nA,B (1),1,x\ry\n")).rejects.toThrow(
-    "CSV could not be read: new-line character seen in unquoted field",
+  await expect(importFile("r.csv", 'criterion,level_label,points,descriptor\nA,"B (1),1,x\n')).rejects.toThrow(
+    "CSV could not be read: unexpected end of data",
   );
 });
 
@@ -219,14 +213,14 @@ test("negative points are listed as a problem", async () => {
   expect(await problemsOf(importFile("r.csv", csv))).toContain("level 1: Input should be greater than or equal to 0");
 });
 
-test("JSON numbers read as Python's json module reads them", async () => {
+test("JSON numbers are read as plain numbers", async () => {
   const json = '{"criteria": [{"title": 1.0, "levels": [{"label": 85.0, "points": "85%", "descriptor": 12345678901234567890}]}]}';
   const { rubric } = await importFile("n.json", json);
-  expect(rubric.criteria[0].title).toBe("1.0");
-  expect(rubric.criteria[0].levels[0]).toMatchObject({ label: "85.0", points: 85, descriptor: "12345678901234567890" });
+  expect(rubric.criteria[0].title).toBe("1");
+  expect(rubric.criteria[0].levels[0]).toMatchObject({ label: "85", points: 85, descriptor: "12345678901234567000" });
 });
 
-test("file names split into stem and suffix as Python 3.14 splits them", () => {
+test("file names split into stem and suffix (a trailing dot is a suffix; leading dots are not)", () => {
   expect(suffixAndStem("r.csv")).toEqual([".csv", "r"]);
   expect(suffixAndStem("r.")).toEqual([".", "r"]);
   expect(suffixAndStem(".csv")).toEqual(["", ".csv"]);
@@ -234,16 +228,16 @@ test("file names split into stem and suffix as Python 3.14 splits them", () => {
   expect(suffixAndStem("..csv")).toEqual(["", "..csv"]);
 });
 
-test("JSON objects keep their written order, as Python's json module keeps it", async () => {
+test("a JSON object as a descriptor is kept as JSON", async () => {
   const json = '{"criteria": [{"title": "A", "levels": [{"label": "L", "points": 1, "descriptor": {"2": "b", "1": "a", "2": "c"}}]}]}';
   const { rubric } = await importFile("o.json", json);
-  expect(rubric.criteria[0].levels[0].descriptor).toBe("{'2': 'c', '1': 'a'}"); // the last "2" wins, in the first one's place
+  expect(rubric.criteria[0].levels[0].descriptor).toBe('{"1":"a","2":"c"}');
 });
 
 test("NaN weights and maximums are listed as problems", async () => {
   const csv = "criterion,level_label,points,descriptor,weight,max_points\nA,L,1,D,nan,nan\n";
   const problems = await problemsOf(importFile("n.csv", csv));
-  expect(problems).toBe("criterion 1 ('A'): Input should be greater than 0\ncriterion 1 ('A'): Input should be greater than 0");
+  expect(problems).toBe("criterion 1 ('A') weight: 'nan' is not a number\ncriterion 1 ('A') max_points: 'nan' is not a number");
 });
 
 /** Make writing one workspace file fail, as a full disk or a revoked permission would. */

@@ -3,10 +3,9 @@
  *
  * These zod schemas are the single source of truth for Feedbacker's data
  * contract (ADR 0004). `contract/feedbacker.schema.json` is generated from
- * them, and `contract/conformance.json` keeps the Python reference models
- * compatible until they are retired. This is a port of
- * `core/src/feedbacker_core/models.py`; field names, defaults, rules and
- * error messages match it.
+ * them, and `contract/conformance.json` holds the cases the models are checked
+ * against (`npm run conformance`). Field names, defaults, rules and error messages are as
+ * they have always been.
  *
  * Three kinds of judgement are kept deliberately separate and cannot be
  * confused:
@@ -21,7 +20,6 @@
 
 import * as z from "zod";
 import { entryMarkProblem } from "./marks.ts";
-import { pyReprFloat } from "./pytext.ts";
 import { codePointLength, instant, isWellFormed, normaliseTimestamp, sha256Text } from "./text.ts";
 
 export const SCHEMA_VERSION = "0.1.0";
@@ -33,7 +31,7 @@ const NonEmptyText = z.string().min(1);
 const NonNegativeInt = z.int().min(0);
 /**
  * A timezone-aware ISO 8601 timestamp; naive timestamps are rejected. It is
- * normalised to the form the Python reference writes, so both write the same.
+ * normalised to one form, so every record writes timestamps the same way.
  */
 export const Timestamp = z.iso.datetime({ offset: true }).overwrite(normaliseTimestamp);
 
@@ -87,7 +85,7 @@ function collectUnique(values: string[], what: string, errors: string[]): void {
   }
 }
 
-/** Report a rule failure on the record as a whole, as a Python model validator does. */
+/** Report a rule failure on the record as a whole. */
 function fail(ctx: z.core.$RefinementCtx, message: string): void {
   ctx.addIssue({ code: "custom", message });
 }
@@ -109,7 +107,7 @@ export const Level = z
   })
   .superRefine((level, ctx) => {
     if (level.min_mark !== null && level.max_mark !== null && level.min_mark > level.max_mark) {
-      fail(ctx, `level '${level.id}': min_mark ${pyNumber(level.min_mark)} exceeds max_mark ${pyNumber(level.max_mark)}`);
+      fail(ctx, `level '${level.id}': min_mark ${shown(level.min_mark)} exceeds max_mark ${shown(level.max_mark)}`);
     }
   });
 export type Level = z.output<typeof Level>;
@@ -186,8 +184,7 @@ export const FIGURE_PLACEHOLDER = /^\[FIGURE_[1-9][0-9]*\]$/;
 
 /**
  * A figure (an embedded image) of a source file, marked in the extracted text by its placeholder, a block of its own.
- * Its bytes are kept in the workspace's private area. The Python reference doesn't extract a PDF's image bytes: its
- * PDF figures have no media type, hash or size.
+ * Its bytes are kept in the workspace's private area; a figure whose bytes weren't extracted has no media type, hash or size.
  */
 export const Figure = z
   .strictObject({
@@ -252,7 +249,7 @@ export const AnonymisedText = z
     provenance: Provenance,
   })
   .superRefine((anonymised, ctx) => {
-    // Text that can't be encoded as UTF-8 can't be hashed; Python rejects it too.
+    // Text that can't be encoded as UTF-8 can't be hashed.
     if (!isWellFormed(anonymised.text)) return fail(ctx, "anonymised text contains a lone surrogate and cannot be encoded as UTF-8");
     // The approval gate relies on this hash, so it must describe the text.
     if (sha256Text(anonymised.text) !== anonymised.text_sha256) {
@@ -1438,5 +1435,5 @@ export const CONTRACT_TYPES = {
 } as const;
 export type ContractTypeName = keyof typeof CONTRACT_TYPES;
 
-/** Python's `str(float)`, for messages that quote numbers (e.g. "70.0"). */
-const pyNumber = pyReprFloat;
+/** A number as a message quotes it. */
+const shown = String;

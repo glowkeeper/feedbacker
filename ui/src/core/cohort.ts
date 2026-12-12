@@ -88,7 +88,6 @@ export async function loadCohort(ws: Workspace): Promise<Cohort> {
   return parsed.data;
 }
 
-// The same patterns as the Python core's, with nothing that differs between the two languages' regular expressions.
 const TURNITIN = /^([0-9]{4,}) - [^ ].* - ./; // "<ID> - <NAME> - <file>"
 const CANVAS = /^[A-Za-z][A-Za-z-]*_(?:late_)?([0-9]{3,})_[0-9]{3,}_./; // "<name>_[late_]<user ID>_<attachment ID>_<file>"
 

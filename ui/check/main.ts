@@ -11,7 +11,7 @@
 import "../src/platform/pdfWorker.ts";
 import { loadReadings, planReadings, runReadings, type ReadingProxy, anonymiseWorkspace, confirmMarking, importMarking, loadMarking, parseMarkedView, approve, approvedBriefText, approvedText, importBrief, requireApprovedBrief, importOriginals, importRubric, loadSubmission, openWorkspace, PseudonymKey, recordRequest, requireApproved, Rubric, RUBRIC, UnapprovedText, type ProxyClient } from "../src/core/index.ts";
 import { runRubricImports } from "./rubric.ts";
-import { caseBlock, caseDigests, runRedactions } from "./anonymise.ts";
+import { runRedactions } from "./anonymise.ts";
 import { fileSource } from "../src/platform/fileSource.ts";
 import { runExtraction } from "./extraction.ts";
 import { BrowserFileSystem } from "../src/platform/browserFileSystem.ts";
@@ -66,7 +66,7 @@ async function step1() {
   check("opens a confirmed workspace and shows its registered path", ws.registration.path.endsWith("/mod-1"));
   await ws.writeJson("marking/sub-001--marker.json", { kind: "original_assessment", note: "Zoë 🙂" });
   check("writes a record into a new subfolder and reads it back", JSON.stringify(await ws.readJson("marking/sub-001--marker.json")) === '{"kind":"original_assessment","note":"Zoë 🙂"}');
-  check("writes exactly the Python core's JSON format", (await fs.readText("marking/sub-001--marker.json")) === '{\n  "kind": "original_assessment",\n  "note": "Zoë 🙂"\n}\n');
+  check("writes the workspace's JSON format", (await fs.readText("marking/sub-001--marker.json")) === '{\n  "kind": "original_assessment",\n  "note": "Zoë 🙂"\n}\n');
   check("sees files and folders", (await fs.exists("marking")) && (await fs.exists("marking/sub-001--marker.json")) && !(await fs.exists("nothing")));
   check("reads a missing file as absent", (await fs.readText("private/none.json")) === null);
   const listing = (await fs.list("")).map((e) => `${e.name}:${e.kind}`).join(",");
@@ -230,7 +230,7 @@ async function step3() {
   });
   const rubrics = await runRubricImports(async (name) => fileSource(new File([await (await fetch(`/pack/${name}`)).blob()], name)));
   const replica = new Uint8Array(await (await (await fetch("/pack/marked-view-replica.pdf")).blob()).arrayBuffer());
-  Object.assign(window, { __markedView: await parseMarkedView(replica), __extraction: results, __rubrics: rubrics, __cases: caseDigests(), __caseBlock: caseBlock, __redactions: runRedactions(), __extractionMs: performance.now() - started });
+  Object.assign(window, { __markedView: await parseMarkedView(replica), __extraction: results, __rubrics: rubrics, __redactions: runRedactions(), __extractionMs: performance.now() - started });
 }
 
 const step = new URLSearchParams(location.search).get("step");

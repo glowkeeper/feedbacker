@@ -1,23 +1,19 @@
 /**
- * Read a worksheet's cell values from an .xlsx file, as the Python reference
- * reads them with openpyxl 3.1 (`load_workbook(read_only=True,
- * data_only=True)`, then `iter_rows(values_only=True)`). Each value is given
- * as Python's `str()` of openpyxl's value, or null for an empty cell.
+ * Read a worksheet's cell values from an .xlsx file, in the way openpyxl 3.1
+ * reads them in read-only, data-only mode. Each value is given as text, or null
+ * for an empty cell.
  *
  * The zip and XML are read directly, with fflate and saxes (see the README
  * for why no xlsx library is used). Only what a rubric grid needs is read:
  * the workbook's sheet list, shared strings, number formats (to recognise
  * dates) and the cells. Formulas give their cached values.
  *
- * One deliberate difference: openpyxl turns a date-formatted number into a
- * date, and Python then writes it as text such as "2026-01-02 00:00:00".
- * Here a date or time cell is an error, because a rubric grid never needs one
+ * A date or time cell is an error, because a rubric grid never needs one
  * and Excel turns text such as "1/2" into a date unasked.
  */
 
 import { DocxPackage } from "./docx.ts";
-import { pyFloat, pyInt, pyReprFloat } from "./pytext.ts";
-import { DIGIT_CLASS } from "./ranges.ts";
+import { parseInteger, parseNumber } from "./strings.ts";
 import { attr, childOf, childrenOf, descendants, elements, ownText, type XmlElement } from "./xml.ts";
 
 export class XlsxError extends Error {}
@@ -65,7 +61,7 @@ function columnIndex(letters: string): number | null {
   return n;
 }
 
-const DIMENSION = new RegExp(`^\\$?([A-Za-z]{1,3})?\\$?([${DIGIT_CLASS}]+)?(:\\$?([A-Za-z]{1,3})?\\$?([${DIGIT_CLASS}]+)?)?$`, "u");
+const DIMENSION = new RegExp(`^\\$?([A-Za-z]{1,3})?\\$?([0-9]+)?(:\\$?([A-Za-z]{1,3})?\\$?([0-9]+)?)?$`, "u");
 
 /** openpyxl's `range_boundaries` for a `<dimension ref>`: [maxColumn, maxRow], either possibly null. */
 function dimensionBounds(ref: string): [number | null, number | null] {
@@ -81,7 +77,7 @@ function dimensionBounds(ref: string): [number | null, number | null] {
     if (!(all([...cols, ...rows]) || (all(cols) && !any(rows)) || (all(rows) && !any(cols)))) throw bad();
   }
   const col = (s: string | undefined) => (s === undefined ? null : columnIndex(s));
-  const row = (s: string | undefined) => (s === undefined ? null : Number(pyInt(s)));
+  const row = (s: string | undefined) => (s === undefined ? null : Number(parseInteger(s)));
   return [maxCol !== undefined ? col(maxCol) : col(minCol), maxRow !== undefined ? row(maxRow) : row(minRow)];
 }
 
@@ -99,9 +95,9 @@ function textContent(e: XmlElement): string {
   return plain + runs.join("");
 }
 
-/** Where Python's `int()` fails on a value openpyxl reads, it raises; so does this. */
+/** A whole number, or an error saying what it was meant to be. */
 function mustInt(text: string, what: string): bigint {
-  const n = pyInt(text);
+  const n = parseInteger(text);
   if (n === null) throw new XlsxError(`${what} '${text}' is not a whole number`);
   return n;
 }
@@ -169,12 +165,12 @@ export async function xlsxSheetNames(bytes: Uint8Array): Promise<string[]> {
  * The rows of a sheet (the first worksheet if `sheet` is null), as
  * `iter_rows(values_only=True)` gives them, with each value as `str()`.
  * Throws XlsxError where openpyxl fails to load the file, and also where
- * reading it would crash in Python or give a date.
+ * reading it would give a date or fail.
  */
 export async function readXlsxRows(bytes: Uint8Array, sheet: string | null = null): Promise<(string | null)[][]> {
   const book = await openWorkbook(bytes);
   if (sheet !== null && !book.sheets.some((s) => s.name === sheet)) throw new XlsxNoSheet(`no sheet '${sheet}'`);
-  // As Python's `wb[sheet] if sheet else wb.worksheets[0]`.
+  // The named sheet, or the first.
   const chosen = sheet ? book.sheets.find((s) => s.name === sheet) : book.sheets.find((s) => !s.chart);
   if (!chosen) throw new XlsxError("the workbook has no worksheet");
   if (chosen.chart) throw new XlsxError(`sheet '${chosen.name}' is a chart, not a worksheet`);
@@ -191,8 +187,8 @@ export async function readXlsxRows(bytes: Uint8Array, sheet: string | null = nul
   for (const row of descendants(root, MAIN, "row")) {
     const r = row.attrs.get("r");
     if (r !== undefined) {
-      const whole = pyInt(r);
-      const real = whole === null ? pyFloat(r) : null;
+      const whole = parseInteger(r);
+      const real = whole === null ? parseNumber(r) : null;
       if (whole === null && (real === null || !Number.isInteger(real))) throw new XlsxError(`${r} is not a valid row number`);
       rowCounter = whole === null ? real! : Number(whole);
     } else rowCounter++;
@@ -236,7 +232,7 @@ export async function readXlsxRows(bytes: Uint8Array, sheet: string | null = nul
   return out;
 }
 
-/** One cell's value as openpyxl reads it (data only), as Python's `str()`. */
+/** One cell's value as openpyxl reads it (data only). */
 function cellValue(c: XmlElement, book: Workbook): string | null | typeof DATE {
   const type = c.attrs.get("t") ?? "n";
   const s = c.attrs.get("s");
@@ -252,16 +248,16 @@ function cellValue(c: XmlElement, book: Workbook): string | null | typeof DATE {
     case "n": {
       if (book.dateStyles.has(style)) return DATE;
       if (/[.eE]/.test(value)) {
-        const x = pyFloat(value);
+        const x = parseNumber(value);
         if (x === null) throw new XlsxError(`could not convert string to float: '${value}'`);
-        return pyReprFloat(x);
+        return String(x);
       }
       return mustInt(value, "number").toString();
     }
     case "s": {
       const strings = book.sharedStrings;
       let index = Number(mustInt(value, "shared string index"));
-      if (index < 0) index += strings.length; // Python indexing
+      if (index < 0) index += strings.length; // a negative index counts from the end
       if (index < 0 || index >= strings.length) throw new XlsxError("list index out of range");
       return strings[index];
     }

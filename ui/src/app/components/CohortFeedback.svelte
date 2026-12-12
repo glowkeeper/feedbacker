@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Workspace } from "../../core/index.ts";
-  import { pyFormatG } from "../../core/pytext.ts";
+  import { formatNumber } from "../../core/strings.ts";
   import { loadCohortFeedback, type CriterionView } from "../../core/cohortFeedback.ts";
   import { problemsOf } from "../forms.ts";
   import Problems from "./Problems.svelte";
@@ -47,7 +47,7 @@
                   <tr>
                     <td>{g.label}</td>
                     <th scope="row">{e.label}</th>
-                    <td>{e.mark === null ? "—" : pyFormatG(e.mark)}</td>
+                    <td>{e.mark === null ? "—" : formatNumber(e.mark)}</td>
                     <td class={e.text ? "" : "missing"}>{e.text ?? "No feedback recorded yet"}</td>
                     <td><button type="button" onclick={() => onEdit(e.submissionId)}>Edit<span class="visually-hidden"> {e.label}'s feedback</span></button></td>
                   </tr>

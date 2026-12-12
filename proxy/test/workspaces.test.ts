@@ -19,7 +19,7 @@ function setup() {
 
 const VALID_MANIFEST = { layout_version: 1, name: "ws", created_at: "2026-01-15T09:00:00.123456Z", retention_days: 90, retention_source: "default" };
 
-/** A workspace as the Python command line leaves it, before any tightening. */
+/** A workspace as it is first made, before any tightening. */
 function commandLineWorkspace(root: string) {
   mkdirSync(join(root, PRIVATE), { recursive: true });
   writeFileSync(join(root, MANIFEST), JSON.stringify(VALID_MANIFEST));
@@ -56,7 +56,7 @@ describe("creating a workspace", () => {
     expect((await res.json()).error.message).toContain(message);
   });
 
-  test("creates missing parent folders, as the Python core does", async () => {
+  test("creates missing parent folders", async () => {
     const { create, confirm } = setup();
     const path = join(tempDir(), "Feedbacker", "workspaces", "mod-1");
     const { registration_id } = await (await create(path)).json();
@@ -361,7 +361,7 @@ describe("the workspaces folder (ADR 0008)", () => {
     expect(mode(folder)).toBe(0o700);
   });
 
-  test("made by the command line with ordinary permissions, it is made readable only by its owner", () => {
+  test("made with ordinary permissions, it is made readable only by its owner", () => {
     const folder = join(tempDir(), "workspaces");
     mkdirSync(folder, { mode: 0o755 });
     chmodSync(folder, 0o755);
@@ -532,7 +532,7 @@ describe("listing the workspaces", () => {
     expect(body.workspaces[1]).toMatchObject({ name: "first", workspace_type: "marking", retention_days: 90 });
   });
 
-  test("reads an older manifest as the command line does: a moderation, kept for 90 days", async () => {
+  test("reads an older manifest as a moderation, kept for 90 days", async () => {
     const { call, workspaces } = setupWith();
     const old = join(tempDir(), "old");
     mkdirSync(join(old, PRIVATE), { recursive: true });
@@ -698,7 +698,7 @@ describe("modules (ADR 0010)", () => {
 });
 
 describe("moving a workspace kept elsewhere into the workspaces folder (ADR 0013)", () => {
-  /** A workspace made by the command line elsewhere, and registered, as `register` does. */
+  /** A workspace made elsewhere, and registered, as `register` does. */
   async function keptElsewhere(name = "datavis") {
     const s = setupWith();
     const old = commandLineWorkspace(join(tempDir(), name));

@@ -30,7 +30,7 @@ import { criterionMax, entryMark } from "./marks.ts";
 import { outOfOf } from "./gradeScale.ts";
 import { Feedback, FeedbackDraft, ModelCall, TokenUsage, type Approval, type JudgementEntry, type Rubric, type SubmissionMark, type TakenInSet } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { pyFormatG, pyRound } from "./pytext.ts";
+import { formatNumber, roundTo } from "./strings.ts";
 import {
   callRecord,
   type CallInputs,
@@ -198,13 +198,13 @@ export function renderMarking(m: EducatorMarking, targets: string[], avoid: Avoi
       "",
       `Criterion id: ${c.id}`,
       `Level: ${level?.label ?? e.level_id} (level id ${e.level_id})`,
-      `Mark: ${mark === null ? "none" : pyFormatG(mark)}${max !== null ? ` out of ${pyFormatG(max)}` : ""}`,
+      `Mark: ${mark === null ? "none" : formatNumber(mark)}${max !== null ? ` out of ${formatNumber(max)}` : ""}`,
       `The educator's comment: ${e.comment?.trim() ? e.comment.trim() : "(none)"}`,
       ...(targets.includes(c.id) ? avoidLine(avoid[c.id]) : []),
     );
   }
   if (m.overall) {
-    lines.push("", `Overall mark: ${pyFormatG(m.overall.mark)}${outOfOf(m.overall) === 100 ? "" : ` out of ${pyFormatG(outOfOf(m.overall))}`}`, `The educator's overall comment: ${m.overall.comment?.trim() ? m.overall.comment.trim() : "(none)"}`, ...(targets.includes(OVERALL) ? avoidLine(avoid[OVERALL]) : []));
+    lines.push("", `Overall mark: ${formatNumber(m.overall.mark)}${outOfOf(m.overall) === 100 ? "" : ` out of ${formatNumber(outOfOf(m.overall))}`}`, `The educator's overall comment: ${m.overall.comment?.trim() ? m.overall.comment.trim() : "(none)"}`, ...(targets.includes(OVERALL) ? avoidLine(avoid[OVERALL]) : []));
   }
   return lines.join("\n");
 }
@@ -682,7 +682,7 @@ export async function runDrafts(ws: Workspace, plan: DraftPlan, options: { proxy
     }
     for (const [i, planned] of plan.drafts.entries()) {
       if (planned.cost > plan.capUsd - result.spentUsd) {
-        for (const later of plan.drafts.slice(i)) result.notRun.set(later.submissionId, `the $${pyFormatG(plan.capUsd)} spend limit would be exceeded ($${result.spentUsd.toFixed(2)} spent)`);
+        for (const later of plan.drafts.slice(i)) result.notRun.set(later.submissionId, `the $${formatNumber(plan.capUsd)} spend limit would be exceeded ($${result.spentUsd.toFixed(2)} spent)`);
         break;
       }
       options.onProgress?.({ submissionId: planned.submissionId, index: i, total: plan.drafts.length });
@@ -732,7 +732,7 @@ async function draftOne(ws: Workspace, planned: PlannedDraft, plan: DraftPlan, p
     result.spentUsd += response.cost_usd;
     const call = callRecord(response, inputsOf(current), model, fallbackFrom, now());
     await recordDraftCall(ws, id, call, response, response.outcome, now());
-    log.push({ submission_id: id, targets: planned.targets, model, outcome: response.outcome, request_id: response.request_id, usage: call.usage, cost_usd: pyRound(response.cost_usd, 6) });
+    log.push({ submission_id: id, targets: planned.targets, model, outcome: response.outcome, request_id: response.request_id, usage: call.usage, cost_usd: roundTo(response.cost_usd, 6) });
     if (response.outcome === "refused" && plan.fallbackModel && fallbackFrom === null) {
       if (planned.fallbackCost > plan.capUsd - result.spentUsd) {
         result.failed.set(id, `${model} declined, and the fallback would exceed the spend limit`);
@@ -829,7 +829,7 @@ export async function sendDraftBatch(ws: Workspace, plan: DraftPlan, options: { 
   let committed = 0;
   for (const [i, planned] of plan.drafts.entries()) {
     if (committed + planned.cost > plan.capUsd) {
-      for (const later of plan.drafts.slice(i)) result.notRun.set(later.submissionId, `the $${pyFormatG(plan.capUsd)} spend limit would be exceeded`);
+      for (const later of plan.drafts.slice(i)) result.notRun.set(later.submissionId, `the $${formatNumber(plan.capUsd)} spend limit would be exceeded`);
       break;
     }
     try {
@@ -881,7 +881,7 @@ export async function sendDraftBatch(ws: Workspace, plan: DraftPlan, options: { 
     with_guide: plan.withGuide,
     guide_version: plan.guideVersion,
     cap_usd: plan.capUsd,
-    estimated_usd: pyRound(draftsCost(plan), 6),
+    estimated_usd: roundTo(draftsCost(plan), 6),
     items: toSend.map(({ planned, current }, i) => ({
       custom_id: sent.items[i].custom_id,
       submission_id: planned.submissionId,
@@ -939,7 +939,7 @@ export async function collectDraftBatch(ws: Workspace, proxy: ReadingProxy, id: 
     result.spentUsd += response.cost_usd;
     const call = callRecord(response, inputs, batch.model, null, now(), "batch");
     await recordDraftCall(ws, sid, call, response, response.outcome, now());
-    log.push({ submission_id: sid, targets: item.targets, model: batch.model, outcome: response.outcome, batch_id: id, request_id: response.request_id, usage: call.usage, cost_usd: pyRound(response.cost_usd, 6) });
+    log.push({ submission_id: sid, targets: item.targets, model: batch.model, outcome: response.outcome, batch_id: id, request_id: response.request_id, usage: call.usage, cost_usd: roundTo(response.cost_usd, 6) });
     let current: Current | null = null;
     try {
       // Rebuilt with the batch's own instructions, so a batch sent before they changed can still be collected.
@@ -971,8 +971,8 @@ async function writeDraftLog(ws: Workspace, started: Date, plan: DraftPlan | nul
       guide_version: plan ? plan.guideVersion : (batch?.guide_version ?? null),
       batch: batch ? { id: batch.id, action: plan ? "sent" : "collected" } : null,
       cap_usd: plan?.capUsd ?? batch?.cap_usd ?? null,
-      estimated_usd: plan ? pyRound(draftsCost(plan), 6) : null,
-      spent_usd: pyRound(result.spentUsd, 6),
+      estimated_usd: plan ? roundTo(draftsCost(plan), 6) : null,
+      spent_usd: roundTo(result.spentUsd, 6),
       calls: log,
       drafted: [...result.drafted.keys()].sort(),
       failed: Object.fromEntries(result.failed),

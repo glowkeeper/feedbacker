@@ -8,7 +8,7 @@ import { getDocument } from "#pdfjs";
 import { expect, test } from "vitest";
 import { readPage, type Char } from "../src/core/pdf/page.ts";
 import { extractTextLines, extractWords } from "../src/core/pdf/text.ts";
-import { isPySpace, pySplit, pyStrip } from "../src/core/pytext.ts";
+import { isSpace, splitWords } from "../src/core/strings.ts";
 import { textPdf } from "./builders.ts";
 
 /** One page whose content stream is `content` (raw operators). */
@@ -59,24 +59,16 @@ const char = (text: string, x0: number): Char => ({
 });
 const row = (texts: string[]) => texts.map((t, i) => char(t, 10 + i * 5));
 
-test("words break on Python's whitespace, not JavaScript's", () => {
-  // U+FEFF is whitespace to JavaScript's \s but not to Python's isspace(): no break.
-  expect(extractWords(row(["a", "﻿", "b"])).map((w) => w.text)).toEqual(["a﻿b"]);
-  // U+001C is whitespace to Python but not to JavaScript's \s: a break.
-  expect(extractWords(row(["a", "\x1c", "b"])).map((w) => w.text)).toEqual(["a", "b"]);
+test("words break at whitespace", () => {
   expect(extractWords(row(["a", " ", "b"])).map((w) => w.text)).toEqual(["a", "b"]);
+  expect(extractWords(row(["a", "\u3000", "b"])).map((w) => w.text)).toEqual(["a", "b"]);
 });
 
-test("a line keeps characters Python doesn't strip, such as U+FEFF", () => {
-  expect(extractTextLines(row(["﻿", "x"])).map((l) => l.text)).toEqual(["﻿x"]);
-});
-
-test("the Python whitespace helpers match Python", () => {
-  expect(isPySpace(" \t\x1c\x85　")).toBe(true);
-  expect(isPySpace("﻿")).toBe(false);
-  expect(isPySpace("")).toBe(false);
-  expect(pyStrip("\x1c a ﻿")).toBe("a ﻿");
-  expect(pySplit("a\x85b﻿c  d")).toEqual(["a", "b﻿c", "d"]);
+test("the whitespace helpers", () => {
+  expect(isSpace(" \t\u00a0\u3000")).toBe(true);
+  expect(isSpace("")).toBe(false);
+  expect(isSpace("a")).toBe(false);
+  expect(splitWords("a b\u00a0c  d")).toEqual(["a", "b", "c", "d"]);
 });
 
 // --- Operator-level checks, moved in from the earlier spike -----------------------------------

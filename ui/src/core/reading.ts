@@ -1,6 +1,5 @@
 /**
- * The AI reading: an evidence-cited second reading per criterion. A port of
- * `core/src/feedbacker_core/reading.py` (ADR 0003) to the browser core,
+ * The AI reading: an evidence-cited second reading per criterion (ADR 0003),
  * reaching the AI only through the local proxy (ADR 0004).
  *
  * Maintainer decisions (2026-09-25):
@@ -34,7 +33,7 @@ import { BRIEF } from "./brief.ts";
 import { loadRubric } from "./marking.ts";
 import { AISuggestion, type Approval, EvidenceQuote, ModelCall, type Rubric, TokenUsage } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { pyFormatG, pyRound, pyStrip } from "./pytext.ts";
+import { formatNumber, roundTo } from "./strings.ts";
 import { listSubmissions, submissionsName } from "./cohort.ts";
 import { sha256Text } from "./text.ts";
 import { type ProxyHealth, ProviderError, ProxyRefusal, type Workspace, WorkspaceError } from "./workspace.ts";
@@ -133,11 +132,11 @@ export interface ReadingProxy {
 export function renderRubric(rubric: Rubric): string {
   const lines = [`Rubric: ${rubric.title} (version ${rubric.version})`];
   for (const c of rubric.criteria) {
-    const weight = c.weight ? `, weight ${pyFormatG(c.weight)}%` : "";
+    const weight = c.weight ? `, weight ${formatNumber(c.weight)}%` : "";
     lines.push(`\nCriterion id: ${c.id}\nTitle: ${c.title}${weight}`);
     if (c.description) lines.push(`Description: ${c.description}`);
     for (const lv of c.levels) {
-      const points = lv.points !== null ? `, ${pyFormatG(lv.points)} points` : "";
+      const points = lv.points !== null ? `, ${formatNumber(lv.points)} points` : "";
       lines.push(`- Level id: ${lv.id} | ${lv.label}${points}: ${lv.descriptor}`);
     }
   }
@@ -676,10 +675,10 @@ export async function currentRequest(
   return { provider: provider ?? "unknown", request, text, approval, briefApproval, rubric, figures: figures?.sent ?? [] };
 }
 
-/** Python's strftime("%Y%m%dT%H%M%S%f") in UTC (a Date has milliseconds, so the last three digits are 0). */
+/** A compact UTC stamp (%Y%m%dT%H%M%S%f) (a Date has milliseconds, so the last three digits are 0). */
 export const stampOf = (when: Date) => when.toISOString().replace(/[-:]/g, "").replace(/\.(\d{3})Z$/, "$1000");
 
-/** Python's datetime.isoformat() of a UTC time: microseconds only when not zero, and "+00:00". */
+/** The ISO form of a UTC time: microseconds only when not zero, and "+00:00". */
 export function isoformat(when: Date): string {
   const [base, ms] = when.toISOString().replace("Z", "").split(".");
   return `${base}${ms === "000" ? "" : `.${ms}000`}+00:00`;
@@ -715,7 +714,7 @@ export async function runReadings(ws: Workspace, plan: Plan, options: { proxy: R
     for (const [i, planned] of plan.readings.entries()) {
       if (planned.cost > plan.capUsd - result.spentUsd) {
         for (const later of plan.readings.slice(i)) {
-          result.notRun.set(later.submissionId, `the $${pyFormatG(plan.capUsd)} spend limit would be exceeded ($${result.spentUsd.toFixed(2)} spent)`);
+          result.notRun.set(later.submissionId, `the $${formatNumber(plan.capUsd)} spend limit would be exceeded ($${result.spentUsd.toFixed(2)} spent)`);
         }
         break;
       }
@@ -826,7 +825,7 @@ async function readOne(ws: Workspace, planned: PlannedReading, plan: Plan, proxy
       outcome: response.outcome,
       request_id: response.request_id,
       usage: call.usage,
-      cost_usd: pyRound(response.cost_usd, 6),
+      cost_usd: roundTo(response.cost_usd, 6),
     });
     if (response.outcome === "refused" && plan.fallbackModel && fallbackFrom === null) {
       if (planned.fallbackCost > plan.capUsd - result.spentUsd) {
@@ -977,7 +976,7 @@ function toSuggestions(out: ReadingOut, current: Current, call: ModelCall, submi
     }
     const evidence: EvidenceQuote[] = [];
     for (const quote of r.evidence) {
-      if (!pyStrip(quote)) continue;
+      if (!quote.trim()) continue;
       // Offsets count code points, as everywhere in the records.
       const at = current.text.indexOf(quote);
       const start = at >= 0 ? codePoints(current.text.slice(0, at)) : null;
@@ -1027,8 +1026,8 @@ export async function writeLog(ws: Workspace, started: Date, plan: Plan, result:
       fallback_model: plan.fallbackModel,
       with_brief: plan.withBrief,
       cap_usd: plan.capUsd,
-      estimated_usd: pyRound(estimatedCost(plan), 6),
-      spent_usd: pyRound(result.spentUsd, 6),
+      estimated_usd: roundTo(estimatedCost(plan), 6),
+      spent_usd: roundTo(result.spentUsd, 6),
       calls: log,
       read: [...result.read.keys()].sort(),
       failed: Object.fromEntries(result.failed),

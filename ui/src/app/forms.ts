@@ -3,12 +3,12 @@
  * criterion in a box each, never as KEY=VALUE text: the sample as a band
  * (optional) and its submission IDs, the band distribution as a band and a
  * number of students, rubric weights and marks as a number per criterion.
- * Numbers are read with Python's float(), as the command line reads them.
+ * Numbers are plain digits.
  * Every problem is reported together, naming what it is about.
  */
 
 import type { BandCount, RequestOptions, SampleEntry } from "../core/index.ts";
-import { pyFloat } from "../core/pytext.ts";
+import { parseNumber } from "../core/strings.ts";
 
 export class FormProblem extends Error {
   readonly problems: string[];
@@ -68,8 +68,8 @@ function perCriterion(values: Record<string, string>, titles: Map<string, string
   for (const [id, raw] of Object.entries(values)) {
     const value = raw.trim();
     if (!value) continue;
-    // Python's float(): not "0x10" or "0b10", which JavaScript's Number accepts; and finite, since JSON can't store inf or nan.
-    const n = pyFloat(strip(value));
+    // Plain digits: not "0x10" or "0b10", which JavaScript's Number accepts; and finite, since JSON can't store inf or nan.
+    const n = parseNumber(strip(value));
     if (n === null || !Number.isFinite(n)) problems.push(`${what} for ${titles.get(id) ?? id} must be a number, not '${value}'`);
     else out.set(id, n);
   }
@@ -85,17 +85,17 @@ export function totalWeight(values: Record<string, string>): number | null {
   const numbers = Object.values(values)
     .map((v) => v.trim().replace(/\s*%+$/, ""))
     .filter(Boolean)
-    .map(pyFloat);
+    .map(parseNumber);
   return numbers.some((n) => n === null || !Number.isFinite(n)) ? null : (numbers as number[]).reduce((a, b) => a + b, 0);
 }
 
 /** Marks entered by hand, one per criterion; an empty box is no mark. */
 export const pointsFrom = (values: Record<string, string>, titles: Map<string, string>) => perCriterion(values, titles, "the mark");
 
-/** A mark (Python's float(), but finite, so it can be stored), or null when left empty. */
+/** A mark (plain digits, and finite so it can be stored), or null when left empty. */
 export function parseMark(text: string, what: string): number | null {
   if (!text.trim()) return null;
-  const n = pyFloat(text);
+  const n = parseNumber(text);
   if (n === null || !Number.isFinite(n)) throw new FormProblem([`${what} must be a number, not '${text.trim()}'`]);
   return n;
 }
@@ -181,9 +181,8 @@ export function problemsOf(err: unknown): string[] {
 }
 
 /**
- * A core message in the app's terms. The core's messages match the Python
- * command line's, and some name its commands and options; the app names its
- * own screens instead.
+ * A core message in the app's terms. Some of the core's messages name commands and
+ * options; the app names its own screens instead.
  */
 export function inApp(message: string): string {
   return message

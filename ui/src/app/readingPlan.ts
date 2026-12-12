@@ -1,6 +1,6 @@
 /**
  * The AI reading step in the app: what stops a plan, said in the app's terms
- * rather than the command line's (the core's messages name its commands).
+ * (the core's messages may name options the app doesn't have).
  */
 
 import { approvedBriefText, BRIEF, requireComplete, UnapprovedText, type BatchProgress, type Workspace } from "../core/index.ts";

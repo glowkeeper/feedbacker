@@ -1,6 +1,5 @@
 /**
- * The approval gate everything sent to the AI must pass (ADR 0003): a port of
- * `core/src/feedbacker_core/boundary.py`.
+ * The approval gate everything sent to the AI must pass (ADR 0003).
  *
  * Nothing may be sent to a model provider unless it is exactly the anonymised
  * text the moderator approved. `approvedText` is the only way the reading

@@ -1,9 +1,9 @@
-/** Offsets, hashes and timestamps must mean the same as in the Python reference. */
+/** Offsets, hashes and timestamps mean the same wherever they are written. */
 
 import { expect, test } from "vitest";
 import { codePointLength, instant, isWellFormed, normaliseTimestamp, sha256Text } from "../src/core/index.ts";
 
-test("sha256Text hashes UTF-8, as Python's sha256_text does", () => {
+test("sha256Text hashes UTF-8", () => {
   expect(sha256Text("")).toBe("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
   // hashlib.sha256("[STUDENT_A] wrote 🙂 this.".encode()).hexdigest()
   expect(sha256Text("[STUDENT_A] wrote 🙂 this.")).toBe(
@@ -11,18 +11,18 @@ test("sha256Text hashes UTF-8, as Python's sha256_text does", () => {
   );
 });
 
-test("a lone surrogate can't be hashed, as in Python, rather than being replaced silently", () => {
+test("a lone surrogate can't be hashed, rather than being replaced silently", () => {
   expect(isWellFormed("pair 🙂 ok")).toBe(true);
   expect(isWellFormed("bad \uD800 text")).toBe(false);
   expect(isWellFormed("bad \uDC00 text")).toBe(false);
   expect(() => sha256Text("bad \uD800 text")).toThrow("lone surrogate");
 });
 
-test("lengths count code points, as Python's len() does", () => {
+test("lengths count code points", () => {
   const text = "Zoë wrote 🙂 this.";
   expect(codePointLength(text)).toBe(17);
   expect(text.length).toBe(18); // UTF-16 units: why the core must not use .length for offsets
-  expect(codePointLength("a\uD800b")).toBe(3); // a lone surrogate counts once, as in Python
+  expect(codePointLength("a\uD800b")).toBe(3); // a lone surrogate counts once
 });
 
 test("instants are exact to the microsecond at any date", () => {
@@ -45,6 +45,6 @@ test.each([
   ["2026-01-15T09:10:00-00:00", "2026-01-15T09:10:00Z"],
   ["2026-01-15T10:10:00+01:00", "2026-01-15T10:10:00+01:00"],
   ["2026-01-15T09:10:00.5+05:30", "2026-01-15T09:10:00.500000+05:30"],
-])("timestamp %s is written as Python writes it", (input, output) => {
+])("timestamp %s is written in one form", (input, output) => {
   expect(normaliseTimestamp(input)).toBe(output);
 });

@@ -160,7 +160,7 @@ test("real values are shown against the text that was redacted: the chosen part,
   await setBriefSelection(ws, [await rangeOf("Element 2")]); // a later part: its offsets differ from the whole text's
   await anonymiseWorkspace(ws);
   const lines = await reviewLines(ws, "brief", true);
-  expect(lines.filter((l) => l.includes("<-")).map((l) => l.trim().replace(/\s+/g, " "))).toEqual(["[PERSON_1] <- 'Quill Avery' (person)"]);
+  expect(lines.filter((l) => l.includes("<-")).map((l) => l.trim().replace(/\s+/g, " "))).toEqual(['[PERSON_1] <- "Quill Avery" (person)']);
   const review = await reviewOf(ws, "brief", true);
   expect(review.replacements.map((r) => r.original)).toEqual(["Quill Avery"]);
 });

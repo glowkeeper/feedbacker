@@ -19,7 +19,7 @@
  */
 
 import type { AISuggestion, Criterion, JudgementEntry, Level } from "./models.ts";
-import { pyFormatG } from "./pytext.ts";
+import { formatNumber } from "./strings.ts";
 
 const levelOf = (c: Criterion, id: string | null) => (id === null ? null : (c.levels.find((l) => l.id === id) ?? null));
 
@@ -51,10 +51,10 @@ export function quickMarks(c: Criterion, level: Level): number[] {
 export function markProblem(c: Criterion, level: Level, mark: number): string | null {
   if (!Number.isFinite(mark) || mark < 0) return `a mark must be a number of at least 0, not ${mark}`;
   const max = criterionMax(c);
-  if (max !== null && mark > max) return `${c.title} is marked out of ${pyFormatG(max)}, so ${pyFormatG(mark)} is too high`;
+  if (max !== null && mark > max) return `${c.title} is marked out of ${formatNumber(max)}, so ${formatNumber(mark)} is too high`;
   if (level.min_mark !== null || level.max_mark !== null) {
     const [lo, hi] = [level.min_mark ?? -Infinity, level.max_mark ?? Infinity];
-    if (mark < lo || mark > hi) return `a mark of ${pyFormatG(mark)} is outside ${level.label}'s range (${level.min_mark ?? "any"} to ${level.max_mark ?? "any"})`;
+    if (mark < lo || mark > hi) return `a mark of ${formatNumber(mark)} is outside ${level.label}'s range (${level.min_mark ?? "any"} to ${level.max_mark ?? "any"})`;
     return null;
   }
   if (level.points === null) return `${level.label} has no points, so it can't take a mark`;
@@ -62,7 +62,7 @@ export function markProblem(c: Criterion, level: Level, mark: number): string | 
   const nearer = c.levels.filter((l) => l.id !== level.id && l.points !== null && Math.abs(mark - l.points) < own);
   if (nearer.length) {
     const closest = nearer.sort((a, b) => Math.abs(mark - a.points!) - Math.abs(mark - b.points!))[0];
-    return `a mark of ${pyFormatG(mark)} is nearer ${closest.label} than ${level.label}; choose that level, or a mark nearer ${level.label}`;
+    return `a mark of ${formatNumber(mark)} is nearer ${closest.label} than ${level.label}; choose that level, or a mark nearer ${level.label}`;
   }
   return null;
 }

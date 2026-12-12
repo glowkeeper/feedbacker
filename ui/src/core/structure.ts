@@ -1,18 +1,17 @@
 /**
- * Structure-only inspection of documents and archives: a port of
- * `core/src/feedbacker_core/structure.py`.
+ * Structure-only inspection of documents and archives.
  *
  * Reports counts and layout facts so unfamiliar formats can be understood
  * without exposing content. It never outputs document text, metadata values,
  * annotation or comment contents, or real file names: archive entry names are
  * shown only as shapes, with letters replaced by 'a' and digits by '9'. The
- * lines are formatted exactly as the Python command line prints them.
+ * lines are formatted as they always have been.
  */
 
 import { inspectDocxStructure } from "./docx.ts";
 import { PdfDocument } from "./pdf/pdfDocument.ts";
 import { extractTextLines, extractWords } from "./pdf/text.ts";
-import { pyStrip, WS } from "./pytext.ts";
+import { S } from "./strings.ts";
 import { bytesSource, listZip } from "./zip.ts";
 
 export class InspectionError extends Error {
@@ -23,8 +22,7 @@ export class InspectionError extends Error {
 }
 
 const COMMENT_HEADING = /^Comment \d+\b/;
-// Python's re gives \s its own whitespace set, so use that rather than JavaScript's.
-const BAND_LABEL = new RegExp(`\\b(1ST|2:1|2:2|3RD|FAIL)[${WS}]*\\(\\d{1,3}\\)`, "g");
+const BAND_LABEL = new RegExp(`\\b(1ST|2:1|2:2|3RD|FAIL)[${S}]*\\(\\d{1,3}\\)`, "g");
 const SAFE_PUNCTUATION = new Set(" ._-()[]+,&'");
 
 function shapeChar(ch: string): string {
@@ -51,17 +49,17 @@ export function nameShape(name: string): string {
   return suffix ? `${shaped}.${suffix.toLowerCase()}` : shaped;
 }
 
-// --- Python-style formatting, so the lines read as the command line's ---------------
+// --- Formatting the lines of a report ----------------------------------------------
 
-function pyStr(s: string): string {
+function quoted(s: string): string {
   const quote = s.includes("'") && !s.includes('"') ? '"' : "'";
   const escaped = s.replace(/\\/g, "\\\\").replace(quote === "'" ? /'/g : /"/g, `\\${quote}`);
   return `${quote}${escaped}${quote}`;
 }
-const pyList = (items: string[]) => `[${items.map(pyStr).join(", ")}]`;
-const pyDict = (entries: [string, number][]) => `{${entries.map(([k, v]) => `${pyStr(k)}: ${v}`).join(", ")}}`;
+const list = (items: string[]) => `[${items.map(quoted).join(", ")}]`;
+const dict = (entries: [string, number][]) => `{${entries.map(([k, v]) => `${quoted(k)}: ${v}`).join(", ")}}`;
 
-/** Python's Counter: most common first, ties in first-seen order. */
+/** Counts, most common first, ties in first-seen order. */
 function counter(values: string[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
@@ -91,23 +89,23 @@ export async function inspectFile(fileName: string, bytes: Uint8Array): Promise<
 export async function inspectPdf(bytes: Uint8Array): Promise<string[]> {
   const pdf = await PdfDocument.open(bytes);
   try {
-    const out = [`type: pdf, pages: ${pdf.pageCount}`, `metadata keys present: ${pyList(await pdf.metadataKeys())}`];
+    const out = [`type: pdf, pages: ${pdf.pageCount}`, `metadata keys present: ${list(await pdf.metadataKeys())}`];
     for (let i = 1; i <= pdf.pageCount; i++) {
       const page = await pdf.page(i);
       const area = page.width * page.height || 1;
       const coverage = Math.max(0, ...page.images.map((im) => ((im.x1 - im.x0) * (im.bottom - im.top)) / area));
       const words = extractWords(page.chars);
-      const lines = extractTextLines(page.chars).map((l) => l.text).filter((t) => pyStrip(t));
+      const lines = extractTextLines(page.chars).map((l) => l.text).filter((t) => t.trim());
       const fonts = mostCommon(counter(page.chars.map((c) => c.font.split("+").at(-1)!)), 4);
       const annotations = counter(await pdf.annotationTypes(i));
       out.push(
         `p${i}: chars=${page.chars.length} words=${words.length} ` +
           `digit-words=${words.filter((w) => /^\p{Nd}+$/u.test(w.text)).length} lines=${lines.length} ` +
           `images=${page.images.length} largest-image=${(coverage * 100).toFixed(0)}% rects=${page.rects} ` +
-          `annotations=${pyDict(annotations)} ` +
+          `annotations=${dict(annotations)} ` +
           `comment-headings=${lines.filter((l) => COMMENT_HEADING.test(l)).length} ` +
           `band-labels=${lines.reduce((n, l) => n + [...l.matchAll(BAND_LABEL)].length, 0)} ` +
-          `fonts=${pyDict(fonts)}`,
+          `fonts=${dict(fonts)}`,
       );
     }
     return out;
@@ -121,9 +119,9 @@ export async function inspectDocx(bytes: Uint8Array): Promise<string[]> {
   return [
     "type: docx",
     `paragraphs: ${s.paragraphs}, words: ${s.words}, tables: ${s.tables}, images: ${s.images}, sections: ${s.sections}`,
-    `paragraph style kinds: ${pyDict(s.styleKinds)}`,
+    `paragraph style kinds: ${dict(s.styleKinds)}`,
     `non-empty header/footer paragraphs: ${s.headerFooterParagraphs}`,
-    `metadata fields filled: ${pyList(s.metadataFilled)}`,
+    `metadata fields filled: ${list(s.metadataFilled)}`,
   ];
 }
 
@@ -141,7 +139,7 @@ export async function inspectZip(fileName: string, bytes: Uint8Array): Promise<s
   const inFolders = members.some((m) => m.name.replace(/\/+$/, "").includes("/"));
   return [
     `type: zip, files: ${members.length}, in subfolders: ${inFolders ? "True" : "False"}`,
-    `file types: ${pyDict(kinds)}`,
+    `file types: ${dict(kinds)}`,
     "file name shapes (letters -> a/A, digits -> 9):",
     ...mostCommon(shapes, 10).map(([shape, count]) => `  ${count} x ${shape}`),
   ];

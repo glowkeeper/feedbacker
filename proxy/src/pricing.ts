@@ -42,7 +42,7 @@ export function cost(model: string, usage: Usage, batch = false): number {
 }
 
 /**
- * Deliberately high: input at 3 characters a token (as the Python reading
+ * Deliberately high: input at 3 characters a token (as the reading
  * estimates), all of it as if written to the cache (1.25x, the dearest way an
  * input token is billed), and output at its maximum. The spend limit relies on
  * this never being exceeded.

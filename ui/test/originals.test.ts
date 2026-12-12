@@ -1,8 +1,5 @@
 /**
- * Importing sampled originals from bulk downloads. A port of
- * `core/tests/test_originals.py`. Its command-line test checks the Python
- * command line's summary line; the counts behind it (imported, not opened)
- * are checked here instead.
+ * Importing sampled originals from bulk downloads.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -164,7 +161,7 @@ test("reimporting requires replace", async () => {
   expect((await importOriginals(ws, bulkZip(), { replace: true })).imported).toHaveLength(2);
 });
 
-test("the result counts what was imported and what was never opened (as the command line reports)", async () => {
+test("the result counts what was imported and what was never opened", async () => {
   const result = await importOriginals(ws, bulkZip());
   expect([result.imported.length, result.ignoredCount]).toEqual([2, 1]);
   JSON.parse(readFileSync(join(path, "submissions", "sub-002.json"), "utf8"));
@@ -209,7 +206,7 @@ test("loading detects a mismatched source", async () => {
   await expect(loadSubmission(ws, "sub-001")).rejects.toThrow("does not match the record");
 });
 
-// --- Beyond the Python tests ------------------------------------------------------
+// --- More cases ------------------------------------------------------
 
 /** Make writing one submission's record fail, as a full disk or a revoked permission would. */
 function failRecordWrite(id: string) {

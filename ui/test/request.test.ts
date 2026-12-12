@@ -1,9 +1,6 @@
 /**
  * Recording the moderation request keeps external IDs out of every record but
- * the key. A port of `core/tests/test_request.py`. Its four command-line tests
- * check argument parsing (`--sample 60-69:...`, `--band LABEL=COUNT`) and
- * output of the Python command line, which the app replaces with its own
- * interface; the behaviour beneath them is tested here.
+ * the key.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -212,7 +209,7 @@ test("programme, module and roles are recorded", async () => {
   });
 });
 
-test("a band label may contain a colon (as the command line allows)", async () => {
+test("a band label may contain a colon ", async () => {
   const { ws } = await newWorkspace();
   await recordRequest(ws, [{ external_id: "100200301", band: "2:1" }]);
   expect((await loadRequest(ws)).sample[0].listed_band).toBe("2:1");

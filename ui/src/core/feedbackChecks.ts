@@ -24,7 +24,7 @@
 import * as z from "zod";
 import { criterionMax } from "./marks.ts";
 import type { AcceptedFlag, Criterion, Feedback } from "./models.ts";
-import { pyFormatG } from "./pytext.ts";
+import { formatNumber } from "./strings.ts";
 import { type Workspace, WorkspaceError } from "./workspace.ts";
 
 export const BANDS = ["first", "upper_second", "lower_second", "third", "fail"] as const;
@@ -269,7 +269,7 @@ export function checkFeedback(text: string, mark: number | null, max: number | n
         // In a criterion's feedback a bare percentage with decimals (such as 83.33%, a share of the student's own results) or far from the mark is almost always a figure about the work ("30% of the sources"), not a mark.
         if (kind === "percent" && levels.bareTolerance !== undefined && percent !== null && (!Number.isInteger(Number(m[1])) || Math.abs(Number(m[1]) - percent) > levels.bareTolerance)) continue;
         named.add(m[0]);
-        flags.push({ check: "other_mark", detail: m[0].trim(), message: `It names "${m[0].trim()}", but the mark awarded is ${pyFormatG(mark)}` });
+        flags.push({ check: "other_mark", detail: m[0].trim(), message: `It names "${m[0].trim()}", but the mark awarded is ${formatNumber(mark)}` });
       }
     }
   }

@@ -1,9 +1,9 @@
 /**
- * Text and time helpers shared by the contract, matching the Python reference.
+ * Text and time helpers shared by the contract, kept in one form.
  *
  * Offsets into extracted and anonymised text count Unicode code points, as
- * Python's `len()` and string indices do, not JavaScript's UTF-16 units, so
- * that records written by either implementation mean the same thing.
+ * code points, not JavaScript's UTF-16 units, so
+ * that a record means the same wherever it is read.
  */
 
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -18,7 +18,7 @@ export function isWellFormed(text: string): boolean {
 
 /**
  * SHA-256 of UTF-8 text, as used for approved-text hashes. Throws on a lone
- * surrogate, as Python's `str.encode("utf-8")` does, rather than silently
+ * surrogate, rather than silently
  * hashing a replacement character.
  */
 export function sha256Text(text: string): string {
@@ -26,7 +26,7 @@ export function sha256Text(text: string): string {
   return bytesToHex(sha256(new TextEncoder().encode(text)));
 }
 
-/** The length of `text` in Unicode code points (a lone surrogate counts as one, as in Python). */
+/** The length of `text` in Unicode code points (a lone surrogate counts as one). */
 export function codePointLength(text: string): number {
   let n = 0;
   for (const _ of text) n++;
@@ -36,9 +36,8 @@ export function codePointLength(text: string): number {
 const ISO = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})$/;
 
 /**
- * A timestamp written exactly as the Python reference writes it: seconds
- * always present, a fraction of exactly six digits (truncated, as Python
- * truncates) or none if it is zero, and `Z` for a zero offset. Anything that
+ * A timestamp written in one form: seconds
+ * always present, a fraction of exactly six digits (truncated) or none if it is zero, and `Z` for a zero offset. Anything that
  * is not a timestamp is returned unchanged for the format check to reject.
  */
 export function normaliseTimestamp(timestamp: string): string {

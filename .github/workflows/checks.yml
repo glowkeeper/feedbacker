@@ -19,25 +19,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  python:
-    name: Python core
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: core
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: core/uv.lock
-      - name: Tests
-        run: uv run pytest -q
-      - name: Lint and format
-        run: uv run ruff check . && uv run ruff format --check .
-      - name: Contract (the Python reference's outputs are current)
-        run: uv run python -m feedbacker_core.contract --check
-
   proxy:
     name: Proxy
     runs-on: ubuntu-latest
@@ -58,7 +39,7 @@ jobs:
         run: npm run typecheck
 
   app:
-    name: App, contract, interop and parity
+    name: App and contract
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -73,10 +54,6 @@ jobs:
             ui/package-lock.json
             ui/tools/svelte-check/package-lock.json
             proxy/package-lock.json
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: core/uv.lock
       - name: Install
         run: |
           npm ci
@@ -86,12 +63,5 @@ jobs:
         run: npm test
       - name: Types and Svelte components
         run: npm run typecheck && npm run check:svelte
-      - name: Contract (the schema is current, and agrees with the Python reference)
-        run: npm run contract:check
-      - name: Interop and parity with the Python core
-        run: |
-          npm run interop
-          npm run parity:extraction
-          npm run parity:rubric
-          npm run parity:anonymise
-          npm run parity:marking
+      - name: Contract (the schema, the conformance outputs and the prompts are current)
+        run: npm run contract:check && npm run conformance:check && npm run prompts:check

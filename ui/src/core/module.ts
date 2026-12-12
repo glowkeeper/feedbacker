@@ -16,7 +16,6 @@
  */
 
 import { Brief, ModuleContext, type CohortRef, type RequestCohort } from "./models.ts";
-import { pyStrip } from "./pytext.ts";
 import { briefSections, briefSource, importBrief, loadBrief } from "./brief.ts";
 import { MODERATOR } from "./request.ts";
 import { loadRequestCohort, recordRequestCohort } from "./requestCohort.ts";
@@ -27,7 +26,7 @@ import { type Workspace, WorkspaceError } from "./workspace.ts";
 
 export const MODULE_CONTEXT = "module-context.json";
 
-const blankToNull = (value: string | null | undefined) => (value ? pyStrip(value) || null : null);
+const blankToNull = (value: string | null | undefined) => (value ? value.trim() || null : null);
 
 function requireModule(ws: Workspace): void {
   if (ws.manifest.workspace_type !== "module") throw new WorkspaceError("this isn't a module");

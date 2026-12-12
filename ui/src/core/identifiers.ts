@@ -7,8 +7,7 @@
  * refusal. The moderator can then add what was found to the anonymisation rules, anonymise and approve again, and plan again.
  */
 
-import { pyCasefold } from "./pyre.ts";
-import { pyStrip } from "./pytext.ts";
+import { fold } from "./strings.ts";
 import { patternSpans } from "./redactionPatterns.ts";
 
 /**
@@ -142,8 +141,8 @@ export function describeIdentifiers(matches: IdentifierMatch[]): string {
  * redaction compares). That only stops it being redacted: the check before a request, and the proxy's, know nothing of the list and still refuse it.
  */
 export const leftAlone = (match: IdentifierMatch, ignore: string[]): boolean => {
-  const ignored = new Set(ignore.map(pyCasefold));
-  return match.covers.some((value) => ignored.has(pyCasefold(value)));
+  const ignored = new Set(ignore.map(fold));
+  return match.covers.some((value) => ignored.has(fold(value)));
 };
 
 /** The ignored values that leave these matches alone, as the ignore list holds them: to be taken off it when the matches are to be redacted. */
@@ -152,5 +151,5 @@ export const ignoredCovers = (matches: IdentifierMatch[]): string[] => [...new S
 /** The distinct texts that matched (ignoring case, as redaction does), for the anonymisation rules. */
 export const valuesToRedact = (matches: IdentifierMatch[]): string[] => {
   const seen = new Set<string>();
-  return matches.map((m) => pyStrip(m.value)).filter((v) => v && !seen.has(pyCasefold(v)) && seen.add(pyCasefold(v)));
+  return matches.map((m) => m.value.trim()).filter((v) => v && !seen.has(fold(v)) && seen.add(fold(v)));
 };

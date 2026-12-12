@@ -1,6 +1,5 @@
 /**
- * Select sampled submissions from bulk downloads without opening the rest: a
- * port of `core/src/feedbacker_core/archive.py`.
+ * Select sampled submissions from bulk downloads without opening the rest.
  *
  * A sample can be spread across several sources: a main bulk zip, a zip from a
  * second submission point, split zip parts, or single downloaded files. Each

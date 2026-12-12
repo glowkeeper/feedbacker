@@ -10,7 +10,7 @@
  */
 
 import { GradeScale, type SubmissionMark } from "./models.ts";
-import { pyFormatG } from "./pytext.ts";
+import { formatNumber } from "./strings.ts";
 import { type Workspace, WorkspaceError } from "./workspace.ts";
 
 export const GRADE_SCALE = "marks/grade-scale.json";
@@ -97,26 +97,26 @@ export function describeRounding(scale: GradeScale): string {
     case "none":
       return "not rounded";
     case "step":
-      return `rounded to the nearest ${pyFormatG(scale.step!)}`;
+      return `rounded to the nearest ${formatNumber(scale.step!)}`;
     case "pattern":
-      return scale.every === 10 ? `rounded to marks ending in ${listOf(scale.at)}` : `rounded to the marks ${listOf(scale.at)} in every ${pyFormatG(scale.every!)}`;
+      return scale.every === 10 ? `rounded to marks ending in ${listOf(scale.at)}` : `rounded to the marks ${listOf(scale.at)} in every ${formatNumber(scale.every!)}`;
     case "list":
       return `rounded to ${listOf(gradePoints(scale)!)}`;
   }
 }
 
 const listOf = (numbers: number[]) => {
-  const words = [...numbers].sort((a, b) => a - b).map((n) => pyFormatG(n));
+  const words = [...numbers].sort((a, b) => a - b).map((n) => formatNumber(n));
   return words.length > 1 ? `${words.slice(0, -1).join(", ")} or ${words.at(-1)}` : (words[0] ?? "");
 };
 
 /** What the overall mark is out of, in words: "a percentage" for 100, or "out of 10". */
-export const describeOutOf = (scale: GradeScale) => (scale.out_of === 100 ? "a percentage" : `out of ${pyFormatG(scale.out_of)}`);
+export const describeOutOf = (scale: GradeScale) => (scale.out_of === 100 ? "a percentage" : `out of ${formatNumber(scale.out_of)}`);
 
 /** The mark worked out and the mark proposed, as the educator is shown them: "66.3, rounded to 65", or just the mark when rounding made no difference. */
 export function describeProposal(p: ProposedOverall): string {
-  const mark = pyFormatG(p.mark);
-  return p.worked === p.mark ? mark : `${pyFormatG(p.worked)}, rounded to ${mark}`;
+  const mark = formatNumber(p.mark);
+  return p.worked === p.mark ? mark : `${formatNumber(p.worked)}, rounded to ${mark}`;
 }
 
 /** What an overall mark is out of: 100 unless it was given on another scale. */

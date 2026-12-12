@@ -27,7 +27,7 @@ import { auditScreen, spacingChecks } from "./a11y-audit.ts";
 import { chromePath } from "./chrome.ts";
 import { runExtraction, SAMPLED, ZIP } from "../check/extraction.ts";
 import { runRubricImports } from "../check/rubric.ts";
-import { caseBlock, caseDigests, runRedactions } from "../check/anonymise.ts";
+import { runRedactions } from "../check/anonymise.ts";
 import { bytesSource, parseMarkedView, VERSION } from "../src/core/index.ts";
 import { docx, makeZip, para, table, textPdf } from "../test/builders.ts";
 
@@ -294,7 +294,7 @@ try {
     }
   }
   // Extraction in Chrome (pdf.js in its worker, zips read through File slices),
-  // compared with the same scenario in Node, which matches the Python core.
+  // compared with the same scenario in Node.
   await page.goto(`http://127.0.0.1:${port}/?step=3`);
   await page.waitForFunction(() => (window as any).__extraction, null, { timeout: 60_000 });
   const inChrome = (await page.evaluate(() => (window as any).__extraction)) as Record<string, unknown>;
@@ -335,18 +335,7 @@ try {
   const viewSame = JSON.stringify(viewInChrome) === JSON.stringify(viewInNode) && viewInNode.warnings.length === 0;
   if (!viewSame) failures++;
   console.log(`${viewSame ? "PASS" : "FAIL"} the marked view parses in Chrome exactly as in Node`);
-  // Anonymisation: Chrome's Unicode data must give the same case rules and classes as Node's.
-  const chromeDigests = (await page.evaluate(() => (window as any).__cases)) as string[];
-  const nodeDigests = caseDigests();
-  const differing: string[] = [];
-  for (const [block, digest] of nodeDigests.entries()) {
-    if (digest === chromeDigests[block]) continue;
-    const inChrome = (await page.evaluate((b) => (window as any).__caseBlock(b), block)) as string[];
-    const inNode = caseBlock(block);
-    differing.push(...inNode.filter((line, i) => line !== inChrome[i]).map((line, i) => `node ${line} / chrome ${inChrome[inNode.indexOf(line)]}`).slice(0, 3));
-  }
-  if (differing.length) failures++;
-  console.log(`${differing.length ? "FAIL" : "PASS"} case rules and character classes in Chrome match Node for every code point${differing.length ? `\n    ${differing.slice(0, 8).join("\n    ")}` : ""}`);
+  // Anonymisation: Chrome and Node must redact the same texts the same way.
   const redactionsSame = JSON.stringify(await page.evaluate(() => (window as any).__redactions)) === JSON.stringify(runRedactions());
   if (!redactionsSame) failures++;
   console.log(`${redactionsSame ? "PASS" : "FAIL"} redaction in Chrome matches Node`);
@@ -775,7 +764,7 @@ try {
   // Before anything is approved, a plan says there is nothing to read, with no estimate to confirm; closing it moves focus to the heading.
   await step("AI reading");
   const nothingOk = await expectStep("nothing to read", async () => {
-    // The brief isn't approved yet: said in the app's terms, not the command line's.
+    // The brief isn't approved yet: said in the app's terms.
     await press("Plan the reading");
     await page.getByText('the brief has not been anonymised; review and approve it under Anonymisation, or untick "Include the approved brief" to read without it').waitFor({ timeout: 15_000 });
     await page.getByRole("checkbox", { name: "Include the approved brief (recommended)" }).uncheck();

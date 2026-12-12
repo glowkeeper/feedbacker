@@ -1,7 +1,5 @@
 /**
  * Inspection reports structure only: never text, metadata values, or names.
- * A port of `core/tests/test_structure.py`. The two command-line tests check
- * the same output through `inspectFile`, since the app has no command line.
  */
 
 import { expect, test } from "vitest";
@@ -56,7 +54,7 @@ test("inspecting a zip shows name shapes only", async () => {
   expect(lines.some((l) => l.includes("100200302"))).toBe(false);
 });
 
-test("inspecting a pdf (as the command line does)", async () => {
+test("inspecting a pdf", async () => {
   const lines = await inspectFile("sub-b.pdf", packFile("submissions/sub-b.pdf"));
   expect(lines[0]).toContain("type: pdf");
   assertNoContent(lines);

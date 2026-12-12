@@ -1,10 +1,9 @@
 /**
- * Remove an image's hidden metadata, keeping its pixels: a port of `core/src/feedbacker_core/image_metadata.py`.
+ * Remove an image's hidden metadata, keeping its pixels.
  *
  * A figure is reviewed by its picture, but its file may carry what the picture doesn't show: a photo's camera details,
  * date or location (EXIF), an author or software name (XMP, IPTC, text chunks), comments. This rewrites the file's
- * structure without decoding it, keeping only what draws the image, so the same bytes come out in the browser, in Node
- * and in Python. A file that can't be read is refused (null), never passed on as it is.
+ * structure without decoding it, keeping only what draws the image, so the same bytes come out in the browser and in Node. A file that can't be read is refused (null), never passed on as it is.
  */
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

@@ -1,6 +1,5 @@
 /**
  * Record a moderation request: module context and the sampled submissions.
- * A port of `core/src/feedbacker_core/request.py`.
  *
  * External identifiers (e.g. Turnitin submission IDs) are validated, assigned
  * pseudonymous submission IDs and pseudonyms, and stored only in the pseudonym
@@ -8,7 +7,6 @@
  */
 
 import { ModerationRequest, type Actor, type BandCount } from "./models.ts";
-import { pyStrip } from "./pytext.ts";
 import { byExternalId, byPseudonym, REQUEST, withEntries, type KeyEntry, type Workspace, WorkspaceError } from "./workspace.ts";
 
 const EXTERNAL_ID = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,62}[A-Za-z0-9])?$/;
@@ -60,8 +58,8 @@ export function checkSample(entries: SampleEntry[]): [SampleEntry[], string[]] {
   if (!entries.length) problems.push("the sample is empty");
   entries.forEach((entry, i) => {
     const position = i + 1;
-    const externalId = pyStrip(entry.external_id);
-    const band = entry.band ? pyStrip(entry.band) : null;
+    const externalId = entry.external_id.trim();
+    const band = entry.band ? entry.band.trim() : null;
     if (!externalId) {
       problems.push(`entry ${position}: identifier is empty`);
       return;
@@ -78,7 +76,7 @@ export function checkSample(entries: SampleEntry[]): [SampleEntry[], string[]] {
       return;
     }
     seen.set(externalId, position);
-    const names = (entry.names ?? []).map(pyStrip).filter(Boolean);
+    const names = (entry.names ?? []).map((s) => s.trim()).filter(Boolean);
     cleaned.push({
       external_id: externalId,
       band: band || null,
@@ -102,7 +100,7 @@ export function checkCounts(sampleSize: number, cohortSize: number | null, bands
   return problems;
 }
 
-const blankToNull = (value: string | null | undefined) => (value ? pyStrip(value) || null : null);
+const blankToNull = (value: string | null | undefined) => (value ? value.trim() || null : null);
 
 export interface RequestOptions {
   programme?: string | null;
@@ -135,7 +133,7 @@ export async function recordRequest(ws: Workspace, sample: SampleEntry[], option
   const cohortSize = options.cohort_size ?? null;
   const [entries, problems] = checkSample(sample);
   problems.push(...checkCounts(entries.length, cohortSize, bands));
-  const roles = (options.staff_roles ?? []).map(pyStrip);
+  const roles = (options.staff_roles ?? []).map((s) => s.trim());
   if (roles.some((r) => !r)) problems.push("staff roles must not be empty");
   if (problems.length) throw new RequestError(problems);
 

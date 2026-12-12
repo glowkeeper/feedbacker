@@ -22,7 +22,7 @@ import { loadRubric } from "./marking.ts";
 import { criterionMax, entryMark, impliedOverall } from "./marks.ts";
 import { Verdict, type AISuggestion, type ModelCall, type OriginalAssessment, type Rubric } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { pyFormatG, pyRound } from "./pytext.ts";
+import { formatNumber, roundTo } from "./strings.ts";
 import { callRecord, type CallInputs, DEFAULT_CAP_USD, DEFAULT_MODEL, estimate, freePath, loadReadings, priceOf, type ProxyResponse, ReadingError, type ReadingProxy, type ReadingRequest, renderRubric, stampOf } from "./reading.ts";
 import { loadRequest } from "./request.ts";
 import { markingWithheld } from "./reviewState.ts";
@@ -43,7 +43,7 @@ const VERDICT_SCHEMA = {
   additionalProperties: false,
 };
 
-const mark = (n: number | null, max: number | null) => (n === null ? "none" : `${pyFormatG(n)}${max !== null ? ` out of ${pyFormatG(max)}` : ""}`);
+const mark = (n: number | null, max: number | null) => (n === null ? "none" : `${formatNumber(n)}${max !== null ? ` out of ${formatNumber(max)}` : ""}`);
 
 interface Basis {
   rubric: Rubric;
@@ -67,9 +67,9 @@ export function renderModeration(options: {
   const lines: string[] = [];
   for (const m of markings) {
     const who = markings.length > 1 ? `The original marker (${m.marker_label})'s` : "The original marker's";
-    lines.push(`${who} overall mark: ${m.overall_mark === null ? "none given" : `${pyFormatG(m.overall_mark)} out of 100`}`);
+    lines.push(`${who} overall mark: ${m.overall_mark === null ? "none given" : `${formatNumber(m.overall_mark)} out of 100`}`);
   }
-  lines.push(`The moderator's overall mark, implied by their criterion marks: ${pyFormatG(implied)} out of 100`);
+  lines.push(`The moderator's overall mark, implied by their criterion marks: ${formatNumber(implied)} out of 100`);
   lines.push(`The verdict the moderator has chosen: ${verdict ?? "none yet"}`);
   // The AI reading may not have been sent every figure of the submission: said, so the suggestion doesn't rest on what it could not see.
   const unseen = [...new Set([...readings.values()].flatMap((r) => r.call.figures_not_sent))];
@@ -243,7 +243,7 @@ export async function runVerdictSuggestion(ws: Workspace, plan: VerdictPlan, opt
   const when = now();
   const call = callRecord(response, inputs, plan.model, null, when);
   await recordSuggestionCall(ws, id, call, response, response.outcome, when);
-  const spentUsd = pyRound(response.cost_usd, 6);
+  const spentUsd = roundTo(response.cost_usd, 6);
   const out = response.outcome === "complete" ? (response.parsed as VerdictOut) : null;
   const comment = out?.comment.trim() ?? "";
   if (!out || !comment) return null;

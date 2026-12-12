@@ -21,7 +21,7 @@ import { describeBetween } from "./marking.ts";
 import { currentApprovedRecord } from "./record.ts";
 import { entryMark } from "./marks.ts";
 import type { Criterion, JudgementEntry, ModerationRecord, ModeratorJudgement, OriginalCriterionMark, SubmissionVerdict, Verdict } from "./models.ts";
-import { pyFormatG } from "./pytext.ts";
+import { formatNumber } from "./strings.ts";
 import type { Workspace } from "./workspace.ts";
 
 /**
@@ -77,14 +77,14 @@ function markDirection(mark: OriginalCriterionMark | undefined, c: Criterion, en
 /** The mark within the level, when the moderator moved it from the level's points. */
 const movedMark = (c: Criterion, entry: JudgementEntry) => {
   const mark = entryMark(c, entry);
-  return mark !== null && mark !== levelOf(c, entry.level_id)?.points ? `, mark ${pyFormatG(mark)}` : "";
+  return mark !== null && mark !== levelOf(c, entry.level_id)?.points ? `, mark ${formatNumber(mark)}` : "";
 };
 
 /** A verdict's suggested mark, with the overall the moderator's criterion marks implied when it was recorded. */
 const suggestedMark = (v: SubmissionVerdict) => {
-  const implied = v.criteria_mark !== null ? `your criterion marks imply ${pyFormatG(v.criteria_mark)}` : "";
+  const implied = v.criteria_mark !== null ? `your criterion marks imply ${formatNumber(v.criteria_mark)}` : "";
   if (v.suggested_mark === null) return implied ? `; ${implied}` : "";
-  return `; suggested mark ${pyFormatG(v.suggested_mark)}${implied ? ` (${implied})` : ""}`;
+  return `; suggested mark ${formatNumber(v.suggested_mark)}${implied ? ` (${implied})` : ""}`;
 };
 
 /** The AI's suggested level against the moderator's. */
@@ -212,7 +212,7 @@ const markText = (m: OriginalCriterionMark | undefined, c: Criterion) => {
   if (!m || m.mark === null) return "No mark";
   // Where the score sits on the source rubric: its level, or between which levels (never rounded to one).
   const onRubric = m.level_id ? labelOf(c, m.level_id) : describeBetween(m.mark, c);
-  return `${m.raw_score || pyFormatG(m.mark)}${m.raw_label ? `; the marker's level: ${m.raw_label}` : ""}; on the source rubric: ${onRubric}`;
+  return `${m.raw_score || formatNumber(m.mark)}${m.raw_label ? `; the marker's level: ${m.raw_label}` : ""}; on the source rubric: ${onRubric}`;
 };
 
 /** Some text, or a code span (an identifier, e.g. the record's name). */
@@ -285,7 +285,7 @@ export function summaryBlocks(record: ModerationRecord, options: { reidentified?
         inWords(t.ai, "higher", "lower"),
         v ? VERDICT[v.verdict] : "None",
         // The mark suggested; else the overall the moderator's marks implied, labelled as such so it is never taken for one suggested.
-        v?.suggested_mark != null ? pyFormatG(v.suggested_mark) : v?.criteria_mark != null ? `${pyFormatG(v.criteria_mark)} (implied by your marks)` : "Not given",
+        v?.suggested_mark != null ? formatNumber(v.suggested_mark) : v?.criteria_mark != null ? `${formatNumber(v.criteria_mark)} (implied by your marks)` : "Not given",
       ];
     }),
   );
@@ -301,7 +301,7 @@ export function summaryBlocks(record: ModerationRecord, options: { reidentified?
     list([
       `Grade band: ${s.listed_band ?? "not listed"}`,
       `Review: ${blind ? `blind; ${shown} revealed on ${date(blind.revealed_at!)}, after a level was recorded for every criterion` : `open; ${shown} shown throughout`}`,
-      ...markings.map((m) => `The ${m.marker_label}'s overall mark: ${m.raw_overall || (m.overall_mark !== null ? pyFormatG(m.overall_mark) : "not recorded")}`),
+      ...markings.map((m) => `The ${m.marker_label}'s overall mark: ${m.raw_overall || (m.overall_mark !== null ? formatNumber(m.overall_mark) : "not recorded")}`),
       `Verdict on the marking: ${v ? `${VERDICT[v.verdict]}${suggestedMark(v)}` : "none"}`,
     ]);
     table(
