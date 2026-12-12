@@ -26,7 +26,7 @@ This is the browser core from [ADR 0004](../../../docs/decisions/0004-typescript
 
 - **`extract.ts`**: docx and PDF text, with heading, paragraph and table-row blocks, offsets in code points, and page numbers for PDFs. Document metadata is never read.
 - **`pdf/`** is the character and line layer: pdf.js's operator list, rebuilt as pdfminer and pdfplumber would read it. `pdfDocument.ts` opens files and gives metadata keys (never values) and annotation types.
-- **`docx.ts`** reads .docx following python-docx 1.2's rules: paragraph text from runs and hyperlinks, heading levels from style names, merged table cells, inline image counts, and headers and footers per section. The zip and XML are read directly, with **fflate** and **saxes**, rather than through a converter, which would lose table structure.
+- **`docx.ts`** reads .docx: paragraph text from runs and hyperlinks, heading levels from style names, merged table cells, inline image counts, and headers and footers per section. The zip and XML are read directly, with **fflate** and **saxes**, rather than through a converter, which would lose table structure.
 - **`zip.ts`** reads archives by byte range: listing reads only the end of the file; a member is inflated only when asked for and checked against its CRC-32; names decode as UTF-8 when flagged, otherwise code page 437; zip64 is supported; encrypted members are refused.
 - **`archive.ts`**: sampled identifiers matched as whole tokens across zips and single files. Problems are described by name shape only.
 - **`structure.ts`**: structure-only inspection, with letters replaced by `a` and digits by `9`.
@@ -43,7 +43,7 @@ This is the browser core from [ADR 0004](../../../docs/decisions/0004-typescript
 
 - **`rubric.ts`** imports CSV, JSON, and grids in an xlsx sheet or a docx table. Labels are kept exactly as written, every problem is reported together, and grids are previewed until the educator confirms them.
 - **Reading rules.** `csv.ts` reads CSV with `"` quoting and doubled quotes; numbers are plain digits (`parseNumber` in `strings.ts`); JSON is read as JSON.
-- **`xlsx.ts`** reads a worksheet's values as openpyxl 3.1 does in read-only, data-only mode. No xlsx library is used: SheetJS's npm package has unfixed advisories, ExcelJS is large, and a rubric grid needs under 300 lines. A date or time cell is a problem, not a value.
+- **`xlsx.ts`** reads a worksheet's values (never formulas: a formula gives its cached value). No xlsx library is used: SheetJS's npm package has unfixed advisories, ExcelJS is large, and a rubric grid needs under 300 lines. A date or time cell is a problem, not a value.
 
 ## Anonymisation and the approval gate
 

@@ -27,16 +27,36 @@ export const splitWords = (s: string): string[] => s.split(/\s+/u).filter((w) =>
 export const splitLines = (s: string): string[] => s.split(/\r\n|[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]/u);
 
 /** A string folded for comparing without regard to case. */
-export const fold = (s: string): string => s.toLowerCase().replaceAll("ß", "ss").replaceAll("i\u0307", "i").replaceAll("ı", "i");
+export const fold = (s: string): string => s.toLowerCase().replaceAll("ς", "σ").replaceAll("ß", "ss").replaceAll("i\u0307", "i").replaceAll("ı", "i");
 
 /** A string as a regular-expression source (for the `u` flag) that matches it exactly. */
 export const escapeRegExp = (s: string): string => s.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 
+/** Letters that match each other whatever their case, beyond what lowercase and uppercase give. */
+const SAME_LETTER = ["iIıİ", "sSſ", "kK\u212a", "σΣς"];
+
 /**
- * A regular-expression source (for the `u` flag) that matches the string whatever its case, inside a pattern whose other
- * parts keep their case. The Turkish dotted and dotless i match i and I, as names written in either form should.
+ * A regular-expression source (for the `u` flag) that matches the string whatever its case, inside a pattern whose
+ * other parts keep their case. Each letter becomes a class of its forms (the Turkish dotted and dotless i match i and I,
+ * Greek final sigma matches sigma), and ß and ss match each other, as names written in either form should. (Built from
+ * classes, not the `i` modifier, which some engines apply unreliably to alternatives.)
  */
-export const ignoreCase = (s: string): string => `(?i:${escapeRegExp(s).replace(/[iIıİ]/g, "[iIıİ]")})`;
+export function ignoreCase(s: string): string {
+  const chars = [...s];
+  let out = "";
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    if (/^[ßẞ]$/u.test(c) || (/^[sSſ]$/u.test(c) && /^[sSſ]$/u.test(chars[i + 1] ?? ""))) {
+      out += "(?:[sSſ][sSſ]|[ßẞ])";
+      if (!/^[ßẞ]$/u.test(c)) i++;
+      continue;
+    }
+    const forms = new Set([c, c.toLowerCase(), c.toUpperCase()].filter((f) => [...f].length === 1));
+    for (const family of SAME_LETTER) if ([...family].some((f) => forms.has(f))) for (const f of family) forms.add(f);
+    out += forms.size > 1 ? `[${[...forms].map(escapeRegExp).join("")}]` : escapeRegExp(c);
+  }
+  return out;
+}
 
 const NUMBER = /^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/;
 const INTEGER = /^[+-]?[0-9]+$/;

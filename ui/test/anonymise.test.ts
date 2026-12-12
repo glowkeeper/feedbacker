@@ -27,6 +27,7 @@ import {
   type Detector,
   type Workspace,
 } from "../src/core/index.ts";
+import { fold } from "../src/core/strings.ts";
 import { makeZip, PACK, packFile } from "./builders.ts";
 import { newWorkspace } from "./proxyHarness.ts";
 
@@ -276,6 +277,13 @@ test("offsets count code points, so text after emoji is redacted in the right pl
 test("tokens compare values folded for case (ß matches SS)", () => {
   const key = keyWith("Avery Quill");
   expect(run("Straße GmbH and STRASSE GMBH", key, { organisations: ["Straße GmbH", "STRASSE GMBH"] })).toBe("[ORG_1] and [ORG_1]");
+});
+
+test("ß and ss match each other, in any case, and Greek final sigma folds with sigma", () => {
+  expect(run("STRASSE GMBH and Straße GmbH", keyWith("Avery Quill"), { organisations: ["Straße GmbH"] })).toBe("[ORG_1] and [ORG_1]");
+  expect(run("STRASSE GMBH and Straße GmbH", keyWith("Avery Quill"), { organisations: ["STRASSE GMBH"] })).toBe("[ORG_1] and [ORG_1]");
+  expect(fold("ΟΣ")).toBe(fold("οσ"));
+  expect(fold("Όδυσσεύς")).toBe(fold("ΌΔΥΣΣΕΎΣ"));
 });
 
 test("an empty value to redact is refused clearly", async () => {

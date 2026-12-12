@@ -1,7 +1,7 @@
 /**
- * Read a worksheet's cell values from an .xlsx file, in the way openpyxl 3.1
- * reads them in read-only, data-only mode. Each value is given as text, or null
- * for an empty cell.
+ * Read a worksheet's cell values from an .xlsx file: values only, never formulas
+ * (a formula gives its cached value). Each value is given as text, or null for an
+ * empty cell.
  *
  * The zip and XML are read directly, with fflate and saxes (see the README
  * for why no xlsx library is used). Only what a rubric grid needs is read:

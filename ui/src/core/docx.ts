@@ -1,6 +1,5 @@
 /**
- * Reading typed .docx files, following python-docx 1.2's rules so that
- * the text and blocks are the same as they always were:
+ * Reading typed .docx files, giving the text and blocks of:
  *
  * - The body's direct paragraphs and tables, in order. A paragraph's text is
  *   its runs and hyperlinks: `w:t` text, `w:tab`/`w:ptab` as a tab, `w:cr`
@@ -8,11 +7,11 @@
  * - Heading levels come from style names ("Title" is 0, "Heading n" is n).
  * - A table row's cells repeat across horizontal spans, and a vertically
  *   merged cell takes the text of the cell above.
- * - Images are counted as python-docx counts inline shapes.
+ * - Images are counted as inline shapes (`wp:inline` drawings in a run).
  * - Figures: each DrawingML picture (`w:drawing`, inline or floating, its
  *   `a:blip`) in a body paragraph or table row, in document order, after the
  *   paragraph or row it is in, with its size on the page (`wp:extent`).
- * - Headers and footers are checked per section, as python-docx sees them.
+ * - Headers and footers are checked per section, each inheriting from the one before.
  *
  * Document properties (author and so on) are never read when extracting.
  * The library decision: the zip and XML are read directly with fflate

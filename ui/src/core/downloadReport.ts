@@ -14,13 +14,13 @@
  * be a student's text submission is never opened.
  */
 
-import { D, S, ignoreCase, parseInteger } from "./strings.ts";
+import { S, ignoreCase, parseInteger } from "./strings.ts";
 import { hasZipName } from "./archive.ts";
 import { listZip, readMember, type ByteSource } from "./zip.ts";
 
-const REPORT_FAILED = new RegExp(`${ignoreCase("failed file count")}[${S}]*:[${S}]*([${D}]+)`, "u");
+const REPORT_FAILED = new RegExp(`${ignoreCase("failed file count")}[${S}]*:[${S}]*([0-9]+)`, "u");
 const REPORT_MAX_BYTES = 16 * 1024;
-const IDENTIFIER_LIKE = new RegExp(`[${D}]{5,}`, "u");
+const IDENTIFIER_LIKE = new RegExp(`[0-9]{5,}`, "u");
 
 /** Whether a file of this name and size at the top of a download is its report. */
 export function isDownloadReportName(name: string, size: number): boolean {

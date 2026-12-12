@@ -26,7 +26,7 @@ import { ExtractionError, isImagePage } from "./extract.ts";
 import { PdfDocument } from "./pdf/pdfDocument.ts";
 import type { Char, PageContent } from "./pdf/page.ts";
 import { extractTextLines, extractWords, type Line } from "./pdf/text.ts";
-import { D, S, ignoreCase, parseInteger, parseNumber, roundTo } from "./strings.ts";
+import { S, ignoreCase, parseInteger, parseNumber, roundTo } from "./strings.ts";
 
 export interface ParsedComment {
   number: number;
@@ -65,18 +65,18 @@ export interface MarkedView {
   warnings: string[];
 }
 
-const NUMBER = `[${D}]+(?:\\.[${D}]+)?`;
+const NUMBER = `[0-9]+(?:\\.[0-9]+)?`;
 const SUBMISSION_ID = new RegExp(`^Submission ID:[${S}]*([^${S}]+)`, "u");
-const WORD_COUNT = new RegExp(`^Word count:[${S}]*([${D},]+)`, "u");
+const WORD_COUNT = new RegExp(`^Word count:[${S}]*([0-9,]+)`, "u");
 const GENERAL_HEADER = new RegExp(ignoreCase("GENERAL COMMENTS"), "u");
-const PAGE_MARK = new RegExp(`^PAGE[${S}]+([${D}]+)$`, "u");
-const COMMENT = new RegExp(`^Comment[${S}]+([${D}]+)(?:[${S}]*\\|[${S}]*(.+?))?[${S}]*$`, "u");
+const PAGE_MARK = new RegExp(`^PAGE[${S}]+([0-9]+)$`, "u");
+const COMMENT = new RegExp(`^Comment[${S}]+([0-9]+)(?:[${S}]*\\|[${S}]*(.+?))?[${S}]*$`, "u");
 export const RUBRIC_TOTAL = new RegExp(`^RUBRIC:.*?(?<raw>(${NUMBER})[${S}]*\\/[${S}]*(${NUMBER}))[${S}]*$`, "u");
 export const CRITERION = new RegExp(`^(.+?)[${S}]*\\((${NUMBER})%\\)[${S}]+(?<raw>(${NUMBER})[${S}]*\\/[${S}]*(${NUMBER}))[${S}]*$`, "u");
 const LEVEL = new RegExp(`^(?<label>[^()]{1,24}?[${S}]*\\((?<points>${NUMBER})\\))(?:[${S}]|$)`, "u");
 const GRADE = new RegExp(`^${NUMBER}$`, "u");
 const GRADE_MAX = new RegExp(`^\\/[${S}]*(${NUMBER})$`, "u");
-const MARKER_NUMBER = new RegExp(`^[${D}]+$`, "u");
+const MARKER_NUMBER = new RegExp(`^[0-9]+$`, "u");
 
 type PageLine = Line & { page_width: number };
 type Markers = Map<number, [number, number]>;
