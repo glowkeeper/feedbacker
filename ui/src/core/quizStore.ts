@@ -9,8 +9,8 @@ import { ownerOf } from "./assessment.ts";
 import { isExternalId, newKeyEntry } from "./request.ts";
 import { replaceRecords } from "./replaceRecords.ts";
 import { assembleQuiz, QuizImportError, readAttemptReview, type ParsedAttempt, type QuizImportWarning } from "./quizImport.ts";
-import { acceptedResponses, checkQuizMarking, type QuizMarkingChecks } from "./quizChecks.ts";
-import { AnswerEquivalence, FindingDecision, Quiz, QuizAttempt, QuizCorrection, QuizEquivalences, QuizFindingDecisions, QuizNoRubric, QuizRecommendations, QuizSchemes, type SuggestedScheme } from "./models.ts";
+import { acceptedResponses, checkQuizMarking, normalAnswer, type QuizMarkingChecks } from "./quizChecks.ts";
+import { AnswerEquivalence, EducatorMark, FindingDecision, Quiz, QuizAttempt, QuizCorrection, QuizEquivalences, QuizFeedback, QuizFeedbackItem, QuizFindingDecisions, QuizMarks, type MarkProposal, QuizNoRubric, QuizProposals, QuizRecommendations, QuizSchemes, type SuggestedScheme } from "./models.ts";
 import { RUBRIC } from "./rubric.ts";
 import { redactor } from "./anonymise.ts";
 import { withEntries, WorkspaceError, type KeyEntry, type Workspace } from "./workspace.ts";
@@ -23,6 +23,9 @@ export const QUIZ_RECOMMENDATIONS = "quiz-recommendations.json";
 export const QUIZ_EQUIVALENCES = "quiz-equivalences.json";
 export const QUIZ_NO_RUBRIC = "quiz-no-rubric.json";
 export const QUIZ_SCHEMES = "quiz-schemes.json";
+export const QUIZ_MARKS = "quiz-marks.json";
+export const QUIZ_PROPOSALS = "quiz-proposals.json";
+export const QUIZ_FEEDBACK = "quiz-feedback.json";
 /** The record of each call made about the quiz's answers, and what came back. */
 export const QUIZ_CALLS = "quiz-calls";
 export const quizAttemptPath = (submissionId: string) => `${QUIZ_ATTEMPTS}/${submissionId}.json`;
@@ -111,43 +114,18 @@ export async function loadQuizAttempts(ws: Workspace): Promise<QuizAttempt[]> {
 }
 
 /** The educator's decisions on the findings of the checks on the quiz's marking, or none while there are none. */
-export async function loadFindingDecisions(ws: Workspace): Promise<QuizFindingDecisions | null> {
-  if (!(await ws.exists(QUIZ_FINDINGS))) return null;
-  const parsed = QuizFindingDecisions.safeParse(await ws.readJson(QUIZ_FINDINGS));
-  if (!parsed.success) throw new WorkspaceError(`${QUIZ_FINDINGS} is not a valid record of decisions on the quiz's findings`);
-  return parsed.data;
-}
+export const loadFindingDecisions = (ws: Workspace): Promise<QuizFindingDecisions | null> => loadRecord(ws, QUIZ_FINDINGS, QuizFindingDecisions, "decisions on the quiz's findings");
 
-export async function loadRecommendations(ws: Workspace): Promise<QuizRecommendations | null> {
-  if (!(await ws.exists(QUIZ_RECOMMENDATIONS))) return null;
-  const parsed = QuizRecommendations.safeParse(await ws.readJson(QUIZ_RECOMMENDATIONS));
-  if (!parsed.success) throw new WorkspaceError(`${QUIZ_RECOMMENDATIONS} is not a valid record of recommendations`);
-  return parsed.data;
-}
+export const loadRecommendations = (ws: Workspace): Promise<QuizRecommendations | null> => loadRecord(ws, QUIZ_RECOMMENDATIONS, QuizRecommendations, "recommendations");
 
 /** The AI's suggestions of equal credit, or none while there are none. */
-export async function loadEquivalences(ws: Workspace): Promise<QuizEquivalences | null> {
-  if (!(await ws.exists(QUIZ_EQUIVALENCES))) return null;
-  const parsed = QuizEquivalences.safeParse(await ws.readJson(QUIZ_EQUIVALENCES));
-  if (!parsed.success) throw new WorkspaceError(`${QUIZ_EQUIVALENCES} is not a valid record of the AI's suggestions on the quiz's answers`);
-  return parsed.data;
-}
+export const loadEquivalences = (ws: Workspace): Promise<QuizEquivalences | null> => loadRecord(ws, QUIZ_EQUIVALENCES, QuizEquivalences, "the AI's suggestions on the quiz's answers");
 
 /** The educator's statement that no rubric was supplied, or none while there is none. */
-export async function loadNoRubric(ws: Workspace): Promise<QuizNoRubric | null> {
-  if (!(await ws.exists(QUIZ_NO_RUBRIC))) return null;
-  const parsed = QuizNoRubric.safeParse(await ws.readJson(QUIZ_NO_RUBRIC));
-  if (!parsed.success) throw new WorkspaceError(`${QUIZ_NO_RUBRIC} is not a valid record that no rubric was supplied`);
-  return parsed.data;
-}
+export const loadNoRubric = (ws: Workspace): Promise<QuizNoRubric | null> => loadRecord(ws, QUIZ_NO_RUBRIC, QuizNoRubric, "that no rubric was supplied");
 
 /** The schemes the AI suggested and the educator adopted, or none while there are none. */
-export async function loadSchemes(ws: Workspace): Promise<QuizSchemes | null> {
-  if (!(await ws.exists(QUIZ_SCHEMES))) return null;
-  const parsed = QuizSchemes.safeParse(await ws.readJson(QUIZ_SCHEMES));
-  if (!parsed.success) throw new WorkspaceError(`${QUIZ_SCHEMES} is not a valid record of the quiz's suggested schemes`);
-  return parsed.data;
-}
+export const loadSchemes = (ws: Workspace): Promise<QuizSchemes | null> => loadRecord(ws, QUIZ_SCHEMES, QuizSchemes, "the quiz's suggested schemes");
 
 const sameHashes = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((h, i) => h === [...b].sort()[i]);
 
@@ -366,3 +344,170 @@ export function dropScheme(ws: Workspace, questionId: string): Promise<void> {
     await writeSchemes(ws, quiz, { ...before, adopted: before.adopted.filter((a) => a.question_id !== questionId) });
   });
 }
+
+// --- Marking the quiz ---------------------------------------------------------------------------------------------
+
+/** Read a record of the quiz's, or none while there is none. */
+async function loadRecord<T>(ws: Workspace, path: string, schema: { safeParse(data: unknown): { success: true; data: T } | { success: false } }, what: string): Promise<T | null> {
+  if (!(await ws.exists(path))) return null;
+  const parsed = schema.safeParse(await ws.readJson(path));
+  if (!parsed.success) throw new WorkspaceError(`${path} is not a valid record of ${what}`);
+  return parsed.data;
+}
+
+/** The educator's own marks, or none while there are none. */
+export const loadMarks = (ws: Workspace) => loadRecord(ws, QUIZ_MARKS, QuizMarks, "the educator's marks on the quiz");
+/** The AI's proposed marks, or none while there are none. */
+export const loadProposals = (ws: Workspace) => loadRecord(ws, QUIZ_PROPOSALS, QuizProposals, "the AI's proposed marks on the quiz");
+/** The feedback drafted for the quiz's questions, or none while there is none. */
+export const loadQuizFeedback = (ws: Workspace) => loadRecord(ws, QUIZ_FEEDBACK, QuizFeedback, "the feedback drafted on the quiz");
+
+const manualProvenance = (ws: Workspace, quiz: Quiz, when: Date) => ({ source: "manual entry", transformation: "recorded" as const, actor: ownerOf(ws), timestamp: when.toISOString(), input_hashes: quiz.provenance.input_hashes });
+const modelProvenance = (ws: Workspace, quiz: Quiz, when: Date) => ({ source: "model calls", transformation: "generated" as const, actor: ownerOf(ws), timestamp: when.toISOString(), input_hashes: quiz.provenance.input_hashes });
+
+export async function educatorMarks(ws: Workspace, quiz: Quiz) {
+  return madeOn(await loadMarks(ws), quiz)?.marks ?? [];
+}
+
+/** The feedback drafted so far on this quiz. */
+export async function feedbackOf(ws: Workspace, quiz: Quiz) {
+  return madeOn(await loadQuizFeedback(ws), quiz)?.items ?? [];
+}
+
+
+
+
+async function writeMarks(ws: Workspace, quiz: Quiz, marks: QuizMarks["marks"], when: Date) {
+  const record = QuizMarks.parse({ quiz_id: quiz.id, marks, provenance: manualProvenance(ws, quiz, when) });
+  await ws.writeJson(QUIZ_MARKS, record, { private: true });
+  return record;
+}
+
+/** The mark a response can be given: a response that was made, to a question of the quiz, within what the question is worth. */
+async function checkedMark(ws: Workspace, quiz: Quiz, submissionId: string, questionId: string, mark: number) {
+  const question = quiz.questions.find((q) => q.id === questionId);
+  const attempt = (await ws.exists(quizAttemptPath(submissionId))) ? QuizAttempt.safeParse(await ws.readJson(quizAttemptPath(submissionId))) : null;
+  const response = attempt?.success ? attempt.data.responses.find((r) => r.question_id === questionId) : undefined;
+  if (!question || !response) throw new WorkspaceError(`there is no response by ${submissionId} to question '${questionId}'`);
+  if (!(mark >= 0)) throw new WorkspaceError("a mark can't be negative");
+  if (mark > question.max_mark) throw new WorkspaceError(`the mark is more than the question's ${question.max_mark}`);
+}
+
+/** Feedback is written for the mark that was given: when that mark changes or is taken back, the feedback on the response goes, drafted or approved, for it explains what no longer stands. */
+async function dropFeedbackOn(ws: Workspace, quiz: Quiz, responses: Set<string>) {
+  const record = madeOn(await loadQuizFeedback(ws), quiz);
+  if (!record?.items.some((i) => responses.has(`${i.submission_id}/${i.question_id}`))) return;
+  await ws.writeJson(QUIZ_FEEDBACK, QuizFeedback.parse({ ...record, items: record.items.filter((i) => !responses.has(`${i.submission_id}/${i.question_id}`)) }), { private: true });
+}
+
+/** Record the educator's mark on a response, replacing an earlier one. The mark imported with the attempt is not changed. */
+export function markResponse(ws: Workspace, input: { submission_id: string; question_id: string; mark: number; comment?: string | null; from_proposal?: string | null }, now: Date = new Date()): Promise<QuizMarks> {
+  return inTurn(ws, async () => {
+    const quiz = await loadQuiz(ws);
+    if (!quiz) throw new WorkspaceError("import the quiz before marking it");
+    await checkedMark(ws, quiz, input.submission_id, input.question_id, input.mark);
+    const redact = await redactor(ws);
+    const comment = input.comment?.trim() || null;
+    const mark = { submission_id: input.submission_id, question_id: input.question_id, mark: input.mark, comment: redact.text(comment), from_proposal: input.from_proposal ?? null, marked_at: now.toISOString() };
+    if (comment) await redact.keep();
+    const before = await educatorMarks(ws, quiz);
+    const others = before.filter((m) => m.submission_id !== mark.submission_id || m.question_id !== mark.question_id);
+    const changed = before.some((m) => m.submission_id === mark.submission_id && m.question_id === mark.question_id && m.mark !== mark.mark);
+    const record = await writeMarks(ws, quiz, [...others, EducatorMark.parse(mark)], now);
+    if (changed) await dropFeedbackOn(ws, quiz, new Set([`${mark.submission_id}/${mark.question_id}`]));
+    return record;
+  });
+}
+
+/** Take back the educator's mark on a response; nothing happens if there is none. */
+export function unmarkResponse(ws: Workspace, submissionId: string, questionId: string, now: Date = new Date()): Promise<void> {
+  return inTurn(ws, async () => {
+    const quiz = await loadQuiz(ws);
+    if (!quiz) return;
+    const marks = await educatorMarks(ws, quiz);
+    const kept = marks.filter((m) => m.submission_id !== submissionId || m.question_id !== questionId);
+    if (kept.length === marks.length) return;
+    await writeMarks(ws, quiz, kept, now);
+    await dropFeedbackOn(ws, quiz, new Set([`${submissionId}/${questionId}`]));
+  });
+}
+
+/** Keep the AI's proposed marks, each in place of an earlier one for the same answer. */
+export function keepProposals(ws: Workspace, quiz: Quiz, proposals: MarkProposal[], when: Date): Promise<void> {
+  return inTurn(ws, async () => {
+    const before = madeOn(await loadProposals(ws), quiz)?.proposals ?? [];
+    const replaced = new Set(proposals.map((p) => p.id));
+    const record = QuizProposals.parse({ quiz_id: quiz.id, proposals: [...before.filter((p) => !replaced.has(p.id)), ...proposals], provenance: modelProvenance(ws, quiz, when) });
+    await ws.writeJson(QUIZ_PROPOSALS, record, { private: true });
+  });
+}
+
+/**
+ * Accept the AI's proposed mark for an answer: it becomes the educator's mark on each response with that answer that
+ * they haven't marked, and each says which proposal it came from. A mark they have given is never replaced. Returns
+ * how many responses were marked.
+ */
+export function acceptProposal(ws: Workspace, proposalId: string, now: Date = new Date()): Promise<number> {
+  return inTurn(ws, async () => {
+    const quiz = await loadQuiz(ws);
+    if (!quiz) throw new WorkspaceError("import the quiz before accepting a proposed mark");
+    const proposal = madeOn(await loadProposals(ws), quiz)?.proposals.find((p) => p.id === proposalId);
+    const question = quiz.questions.find((q) => q.id === proposal?.question_id);
+    if (!proposal || !question) throw new WorkspaceError(`the AI has proposed no mark '${proposalId}'`);
+    if (proposal.proposed_mark > question.max_mark) throw new WorkspaceError(`the proposed mark is more than the question's ${question.max_mark}`);
+    const marked = await educatorMarks(ws, quiz);
+    const has = new Set(marked.map((m) => `${m.submission_id}/${m.question_id}`));
+    const added = (await loadQuizAttempts(ws)).flatMap((a) =>
+      a.responses
+        .filter((r) => r.question_id === proposal.question_id && r.response?.trim() && normalAnswer(question, r.response) === proposal.normal && !has.has(`${a.submission_id}/${r.question_id}`))
+        .map((r) => EducatorMark.parse({ submission_id: a.submission_id, question_id: r.question_id, mark: proposal.proposed_mark, comment: null, from_proposal: proposal.id, marked_at: now.toISOString() })),
+    );
+    if (added.length) await writeMarks(ws, quiz, [...marked, ...added], now);
+    return added.length;
+  });
+}
+
+/** The checks on how the quiz was marked, run over the educator's own marks and not the imported ones: a response they haven't marked has no mark. */
+export async function checkOwnMarking(ws: Workspace): Promise<QuizMarkingChecks> {
+  const quiz = await loadQuiz(ws);
+  if (!quiz) throw new WorkspaceError("import the quiz before checking how it was marked");
+  const own = new Map((await educatorMarks(ws, quiz)).map((m) => [`${m.submission_id}/${m.question_id}`, m.mark]));
+  const attempts = (await loadQuizAttempts(ws)).map((a) => ({ ...a, responses: a.responses.map((r) => ({ ...r, mark: own.get(`${a.submission_id}/${r.question_id}`) ?? null })) }));
+  return checkQuizMarking(quiz, attempts);
+}
+
+/** Keep the feedback drafted, each item in place of an earlier one on the same response. */
+export function keepQuizFeedback(ws: Workspace, quiz: Quiz, items: QuizFeedbackItem[], when: Date): Promise<void> {
+  return inTurn(ws, async () => {
+    const before = madeOn(await loadQuizFeedback(ws), quiz)?.items ?? [];
+    // A response the educator has edited or approved since the request was made keeps their words.
+    const theirs = new Set(before.filter((i) => i.edited || i.approved).map((i) => `${i.submission_id}/${i.question_id}`));
+    const fresh = items.filter((i) => !theirs.has(`${i.submission_id}/${i.question_id}`));
+    const replaced = new Set(fresh.map((i) => `${i.submission_id}/${i.question_id}`));
+    const record = QuizFeedback.parse({ quiz_id: quiz.id, items: [...before.filter((i) => !replaced.has(`${i.submission_id}/${i.question_id}`)), ...fresh], provenance: modelProvenance(ws, quiz, when) });
+    await ws.writeJson(QUIZ_FEEDBACK, record, { private: true });
+  });
+}
+
+/** Change the feedback on a response, in the educator's words (anonymised as a comment is), or approve it as it is. Editing takes back an approval. */
+function changeQuizFeedback(ws: Workspace, submissionId: string, questionId: string, change: (item: QuizFeedbackItem, redact: Awaited<ReturnType<typeof redactor>>) => QuizFeedbackItem, now: Date) {
+  return inTurn(ws, async () => {
+    const quiz = await loadQuiz(ws);
+    const record = quiz && madeOn(await loadQuizFeedback(ws), quiz);
+    const item = record?.items.find((i) => i.submission_id === submissionId && i.question_id === questionId);
+    if (!quiz || !record || !item) throw new WorkspaceError(`no feedback has been drafted for ${submissionId} on question '${questionId}'`);
+    const redact = await redactor(ws);
+    const changed = QuizFeedbackItem.parse(change(item, redact));
+    await redact.keep();
+    const next = QuizFeedback.parse({ ...record, items: record.items.map((i) => (i === item ? changed : i)), provenance: { ...record.provenance, timestamp: now.toISOString() } });
+    await ws.writeJson(QUIZ_FEEDBACK, next, { private: true });
+    return changed;
+  });
+}
+
+export const editQuizFeedback = (ws: Workspace, submissionId: string, questionId: string, words: string, now: Date = new Date()) =>
+  !words.trim()
+    ? Promise.reject(new WorkspaceError("the feedback can't be left empty"))
+    : changeQuizFeedback(ws, submissionId, questionId, (item, redact) => ({ ...item, text: redact.text(words.trim()) ?? item.text, edited: true, approved: false }), now);
+
+export const approveQuizFeedback = (ws: Workspace, submissionId: string, questionId: string, now: Date = new Date()) => changeQuizFeedback(ws, submissionId, questionId, (item) => ({ ...item, approved: true }), now);

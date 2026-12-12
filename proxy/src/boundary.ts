@@ -27,7 +27,7 @@ import * as z from "zod";
 // An overall-comment suggestion request (ADR 0011) is sent one block alone: how the sample was chosen and, for each sampled submission, the original marker's
 // overall mark and the moderator's own verdict, marks and comment, approved as sent: no rubric, submission, brief or AI reading.
 // A quiz request (ADR 0017: equal credit, or a suggested scheme) is sent one block alone: one question's wording, key, scheme and maximum mark, and its students' distinct answers (for a scheme, with the marks and comments the marker gave),
-// anonymised and approved as sent: no marks (except the marker's, in a scheme request), no student IDs, no rubric, submission or brief.
+// anonymised and approved as sent: no student IDs, no rubric, submission or brief. Marks appear only where the request needs them: the marker's in a scheme request, the educator's in a feedback request.
 export const BLOCK_KINDS = ["rubric", "brief", "guide", "submission", "marking", "feedback", "rubric_image", "quiz"] as const;
 
 /** The instructions a drafting request is sent with, and only a drafting request: "feedback-v1", "feedback-v2", … */
@@ -41,8 +41,8 @@ export const isVerdictPrompt = (version: string) => /^verdict-comment-v\d+$/.tes
 /** The instructions an overall-comment suggestion request is sent with, and only that request: "overall-comment-v1", … (ADR 0011). */
 export const isOverallPrompt = (version: string) => /^overall-comment-v\d+$/.test(version);
 
-/** The instructions a quiz request is sent with, and only a quiz request: "quiz-equal-credit-v1", "quiz-scheme-v1", … (ADR 0017). */
-export const isQuizPrompt = (version: string) => /^quiz-(?:equal-credit|scheme)-v\d+$/.test(version);
+/** The instructions a quiz request is sent with, and only a quiz request: "quiz-equal-credit-v1", "quiz-scheme-v1", "quiz-mark-v1", "quiz-feedback-v1", … (ADR 0017). */
+export const isQuizPrompt = (version: string) => /^quiz-(?:equal-credit|scheme|mark|feedback)-v\d+$/.test(version);
 
 /** The instructions a rubric transcription request is sent with, and only that request: "rubric-transcription-v1", … */
 export const isTranscriptionPrompt = (version: string) => /^rubric-transcription-v\d+$/.test(version);

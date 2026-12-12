@@ -265,7 +265,7 @@ leaves the machine**:
 - It forwards only requests that carry the fields those rules permit, and the
   educator's marks, comments and guide only in a drafting request, their
   feedback only in a suggestion request, and the moderator's judgements only in
-  a verdict or overall-comment suggestion request, and a quiz question's wording, key and anonymised answers only in a quiz request (equal credit, or a suggested scheme, which also carries the marker's marks and anonymised comments on those answers). It also runs leak checks for identifier patterns and refuses
+  a verdict or overall-comment suggestion request, and a quiz question's wording, key and anonymised answers only in a quiz request (equal credit; a suggested scheme, which also carries the marker's marks and anonymised comments on those answers; a proposed mark, which carries one answer and no mark; or feedback, which carries one student's answers with the marks and anonymised comments the educator gave them). It also runs leak checks for identifier patterns and refuses
   anything that fails them. These checks are a backstop; the app's approval
   gate is the control. The proxy says only the kind and the count, never the
   text, so that what it refuses can't be carried by its refusals or its logs.

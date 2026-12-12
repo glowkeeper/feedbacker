@@ -1,0 +1,24 @@
+{
+  "kind": "quiz_marks",
+  "quiz_id": "quiz",
+  "marks": [
+    {
+      "submission_id": "s1",
+      "question_id": "q01",
+      "mark": 2.5,
+      "comment": "A recognisable misspelling.",
+      "from_proposal": null,
+      "marked_at": "2026-01-03T09:00:00+00:00"
+    }
+  ],
+  "provenance": {
+    "source": "manual entry",
+    "transformation": "recorded",
+    "actor": {
+      "kind": "moderator",
+      "label": "moderator"
+    },
+    "timestamp": "2026-01-03T09:00:00+00:00",
+    "input_hashes": []
+  }
+}

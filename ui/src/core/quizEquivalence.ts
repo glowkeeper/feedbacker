@@ -20,9 +20,9 @@ import { identifierMatches } from "./identifiers.ts";
 import { AnswerEquivalence, EquivalenceEvidence, type ModelCall, type Quiz, type QuizAttempt, type QuizQuestion, type QuestionType } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
 import { normalAnswer } from "./quizChecks.ts";
-import { mostGiven, planAsks, questionLines, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
+import { type AskInput, modelCallProvenance, mostGiven, planAsks, questionLines, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
 import { keepSuggestions } from "./quizStore.ts";
-import { type ProxyResponse, type ReadingProxy, type ReadingRequest, requestKey } from "./reading.ts";
+import { type ProxyResponse, type ReadingProxy, type ReadingRequest } from "./reading.ts";
 import { sha256Text } from "./text.ts";
 import type { Workspace } from "./workspace.ts";
 
@@ -67,6 +67,8 @@ interface SentAnswer {
 
 /** One question's request, as it would be sent. */
 export interface EqualCreditAsk extends QuizAsk {
+  question_id: string;
+  question_number: number;
   answers: SentAnswer[];
   /** The question's own words, its key and how partial credit is given, as sent: the quiz's, so anonymising can't change them. */
   question_text: string;
@@ -117,7 +119,7 @@ function buildAsk(q: QuizQuestion, responses: string[], redact: (text: string) =
     blocks: [{ kind: "quiz", heading: `QUESTION ${q.number} AND THE ANSWERS TO IT`, text, approved_sha256: sha256Text(text) }],
     output_schema: OUTPUT_SCHEMA,
   };
-  return { question_id: q.id, question_number: q.number, answers, left_out, question_text, answers_text, text, request };
+  return { key: `equal-${q.id}`, label: `question ${q.number}`, question_id: q.id, question_number: q.number, answers, left_out, question_text, answers_text, text, request };
 }
 
 /** What looks like an identifier in a request: in the question's own words (which anonymising can't change), and in the answers (which it can). */
@@ -177,13 +179,7 @@ function suggestionsFrom(out: z.output<typeof EqualCreditOut>, ask: EqualCreditA
       reason: g.reason.trim(),
       evidence: [...new Set(g.evidence)],
       call,
-      provenance: {
-        source: `model call ${call.request_id || call.request_sha256.slice(0, 16)}`,
-        transformation: "generated",
-        actor: { kind: "model", label: call.model_reported || call.model_requested },
-        timestamp: when.toISOString(),
-        input_hashes: [requestKey(request)],
-      },
+      provenance: modelCallProvenance(call, request, when),
     });
   });
 }
@@ -197,7 +193,7 @@ function parseEqualCreditResponse(data: unknown): ProxyResponse {
 }
 
 /** Every question's request as it would be sent, for the questions whose answers differ from their key. */
-const buildAsks = (quiz: Quiz, attempts: QuizAttempt[], redact: (text: string) => string, model: string) => {
+const buildAsks = ({ quiz, attempts }: AskInput, redact: (text: string) => string, model: string) => {
   const responses = responsesByQuestion(attempts);
   return quiz.questions
     .filter((q) => ASKED_TYPES.includes(q.type) && q.key !== null)

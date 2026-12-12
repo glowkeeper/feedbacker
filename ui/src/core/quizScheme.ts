@@ -19,10 +19,10 @@ import * as z from "zod";
 import { identifierMatches } from "./identifiers.ts";
 import { type ModelCall, type Quiz, type QuizAttempt, type QuizQuestion, SchemeEvidence, SuggestedScheme } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { mostGiven, planAsks, questionLines, QuizAskError, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
+import { type AskInput, modelCallProvenance, mostGiven, planAsks, questionLines, QuizAskError, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
 import { normalAnswer } from "./quizChecks.ts";
 import { keepSchemeSuggestion, loadQuiz, noRubricSupplied } from "./quizStore.ts";
-import { type ProxyResponse, type ReadingProxy, type ReadingRequest, requestKey } from "./reading.ts";
+import { type ProxyResponse, type ReadingProxy, type ReadingRequest } from "./reading.ts";
 import { formatNumber } from "./strings.ts";
 import { sha256Text } from "./text.ts";
 import type { Workspace } from "./workspace.ts";
@@ -46,6 +46,8 @@ const OUTPUT_SCHEMA = {
 
 /** One question's request, as it would be sent. */
 export interface SchemeAsk extends QuizAsk {
+  question_id: string;
+  question_number: number;
   /** The question's own words and key, as sent: the quiz's, so anonymising can't change them. */
   question_text: string;
   /** The answers with their marks and comments, as sent. */
@@ -104,11 +106,11 @@ function buildAsk(q: QuizQuestion, given: Map<string, Given>, redact: (text: str
     blocks: [{ kind: "quiz", heading: `QUESTION ${q.number}, AND THE MARKS GIVEN TO ITS ANSWERS`, text, approved_sha256: sha256Text(text) }],
     output_schema: OUTPUT_SCHEMA,
   };
-  return { question_id: q.id, question_number: q.number, left_out, question_text, answers_text, text, request };
+  return { key: `scheme-${q.id}`, label: `question ${q.number}`, question_id: q.id, question_number: q.number, left_out, question_text, answers_text, text, request };
 }
 
 /** Every question's request as it would be sent: those without a scheme from the source, that have part marks or are essays. */
-const buildAsks = (quiz: Quiz, attempts: QuizAttempt[], redact: (text: string) => string, model: string) =>
+const buildAsks = ({ quiz, attempts }: AskInput, redact: (text: string) => string, model: string) =>
   quiz.questions
     .filter((q) => !q.scheme?.trim() && hasPartMarks(q, attempts))
     .sort((a, b) => a.number - b.number)
@@ -134,13 +136,7 @@ async function keep(ws: Workspace, quiz: Quiz, ask: SchemeAsk, response: ProxyRe
     evidence: [...new Set(out.evidence)],
     not_clear: out.not_clear.trim() || null,
     call,
-    provenance: {
-      source: `model call ${call.request_id || call.request_sha256.slice(0, 16)}`,
-      transformation: "generated",
-      actor: { kind: "model", label: call.model_reported || call.model_requested },
-      timestamp: when.toISOString(),
-      input_hashes: [requestKey(ask.request)],
-    },
+    provenance: modelCallProvenance(call, ask.request, when),
   });
   if (!made.success) throw new QuizAskError("the scheme that came back could not be kept; ask again"); // the call and its cost are kept
   await keepSchemeSuggestion(ws, quiz, made.data, when);

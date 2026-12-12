@@ -11038,6 +11038,107 @@
           "value": []
         }
       ]
+    },
+    {
+      "name": "quiz marks fixture",
+      "type": "QuizMarks",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/marks.json"
+    },
+    {
+      "name": "a mark given twice to one response",
+      "type": "QuizMarks",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/marks.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "marks"
+          ],
+          "value": [
+            {
+              "submission_id": "s1",
+              "question_id": "q01",
+              "mark": 2.5,
+              "comment": "A recognisable misspelling.",
+              "from_proposal": null,
+              "marked_at": "2026-01-03T09:00:00+00:00"
+            },
+            {
+              "submission_id": "s1",
+              "question_id": "q01",
+              "mark": 2.5,
+              "comment": "A recognisable misspelling.",
+              "from_proposal": null,
+              "marked_at": "2026-01-03T09:00:00+00:00"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a negative mark",
+      "type": "QuizMarks",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/marks.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "marks",
+            0,
+            "mark"
+          ],
+          "value": -1
+        }
+      ]
+    },
+    {
+      "name": "quiz proposals fixture",
+      "type": "QuizProposals",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/proposals.json"
+    },
+    {
+      "name": "a proposed mark with no evidence",
+      "type": "QuizProposals",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/proposals.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "proposals",
+            0,
+            "evidence"
+          ],
+          "value": []
+        }
+      ]
+    },
+    {
+      "name": "quiz feedback fixture",
+      "type": "QuizFeedback",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/feedback.json"
+    },
+    {
+      "name": "feedback with no words",
+      "type": "QuizFeedback",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/feedback.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "items",
+            0,
+            "text"
+          ],
+          "value": ""
+        }
+      ]
     }
   ]
 }
