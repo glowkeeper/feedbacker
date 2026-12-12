@@ -1,12 +1,18 @@
 # Changelog
 
-What changes in each version of Feedbacker. The app, the proxy and the Python core share one version number, shown in the app's footer and when the proxy starts.
+What changes in each version of Feedbacker. The app and the proxy share one version number, shown in the app's footer and when the proxy starts.
 
 Feedbacker uses [semantic versioning](https://semver.org/). While the version starts with 0, any release may change how Feedbacker works. Each entry says so plainly when a release:
 
 - changes what the AI is sent, or the instructions it is given;
 - changes a workspace's files in a way that older or newer versions can't read;
 - changes what an educator has to do, or check.
+
+## Unreleased
+
+- The Python core and its command line are removed. Everything they did, the app does; nothing a workspace holds has changed. Workspaces made earlier open as before.
+- Marks round a half up (62.5 gives 63), where they rounded to the nearest even number (62.5 gave 62). Numbers show as written in plain digits: 85, not 85.0.
+- Names in scripts with no capital letters, such as Chinese, are now redacted when a name has a single part.
 
 ## 0.2.0 (8 October 2026)
 

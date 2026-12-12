@@ -1,7 +1,7 @@
 /**
  * The real Anthropic SDK client and adapter, talking to a scripted fake API
  * over HTTP: for tests of the reading end to end (core → proxy → adapter →
- * SDK), as the Python tests fake the SDK client. Nothing contacts the API.
+ * SDK). Nothing contacts the API.
  */
 
 import Anthropic from "@anthropic-ai/sdk";

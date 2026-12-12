@@ -37,7 +37,7 @@ export * from "./cohortFeedback.ts";
 export * from "./identifiers.ts";
 export * from "./redactions.ts";
 export * from "./boundary.ts";
-export { pyCasefold } from "./pyre.ts";
+export { fold } from "./strings.ts";
 export * from "./markedView.ts";
 export * from "./marking.ts";
 export * from "./embeddedRubric.ts";

@@ -1,12 +1,5 @@
 /**
- * Importing the original marker's marking from marked views. A port of
- * `core/tests/test_marking.py`, with the earlier spike's parser checks.
- *
- * Its command-line tests check the Python command line's output and argument
- * parsing (`--criterion NAME=ID`, numbers given as text). The behaviour
- * behind them (import with an explicit mapping, replace, the review summary,
- * confirm, manual entry) is tested here; parsing arguments stays with the
- * Python command line.
+ * Importing the original marker's marking from marked views, with the parser's own checks.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -240,7 +233,7 @@ test("describing a score uses the source rubric", async () => {
   expect(describeBetween(99, c)).toBe("above 1ST (85)");
 });
 
-test("import with a mapping, replace, review, confirm and enter (as the command line does)", async () => {
+test("import with a mapping, replace, review, confirm and enter", async () => {
   const result = await importMarking(ws, viewsZip(), { criteria: { PROFESSIONALISM: "reflection-and-professional-practice" } });
   expect([result.imported.length, result.ignoredCount, result.unmapped.size]).toEqual([1, 2, 0]);
   await importMarking(ws, viewsZip(), { replace: true });
@@ -251,7 +244,7 @@ test("import with a mapping, replace, review, confirm and enter (as the command 
   await confirmMarking(ws, "sub-001");
   expect((await markingSummary(ws, "sub-001"))[0]).toContain("CONFIRMED");
   await enterMarking(ws, "sub-001", { markerLabel: "agreed", overall: 59, criteria: { implementation: 58 } });
-  expect((await markingSummary(ws, "sub-001", "agreed"))[0]).toBe("sub-001 (agreed, manual): overall 59.0; CONFIRMED");
+  expect((await markingSummary(ws, "sub-001", "agreed"))[0]).toBe("sub-001 (agreed, manual): overall 59; CONFIRMED");
 });
 
 // --- Review fixes ---------------------------------------------------------------------------------
@@ -266,8 +259,8 @@ test("only the download report is read, never students' text files", async () =>
   const reads: [number, number][] = [];
   const source: ByteSource = { name: "g.zip", size: bytes.length, read: async (o, n) => (reads.push([o, o + n]), bytes.subarray(o, o + n)) };
   // Opening a member starts with reading its local header, at its recorded offset.
-  // (Listing reads the end of the file, and hashing reads all of it as bytes, as
-  // Python's read_bytes does; neither opens a member.)
+  // (Listing reads the end of the file, and hashing reads all of it as bytes;
+  // neither opens a member.)
   const entries = await listZip(bytesSource("g.zip", bytes));
   const touched = (name: string) => reads.some(([a]) => a === entries.find((e) => e.name === name)!.localHeaderOffset && a !== 0);
   const result = await importMarking(ws, source);
@@ -354,7 +347,7 @@ test("raw scores keep their written form", () => {
   expect(RUBRIC_TOTAL.exec("RUBRIC: X-1 61.55/100")!.groups!.raw).toBe("61.55/100");
 });
 
-// --- From the earlier spike, and beyond the Python tests --------------------------------------------
+// --- From the earlier spike, and more cases --------------------------------------------
 
 test("unreadable input fails clearly", async () => {
   await expect(parseMarkedView(new TextEncoder().encode("This is not a PDF.\n"))).rejects.toThrow(
@@ -384,17 +377,16 @@ test("a level that is only slightly darker is warned about, not guessed", async 
   expect(v.criteria[0].selected_label).toBeNull();
 });
 
-test("a rubric total that rounds differently from the grade is noted (Python's round, ties to even)", async () => {
-  // 59.5 rounds to 60 in Python (and 60.5 to 60), so only the >= 1 rule can differ here.
-  const { pyRoundInt } = await import("../src/core/pytext.ts");
-  expect([pyRoundInt(59.5), pyRoundInt(60.5), pyRoundInt(58.5), pyRoundInt(-0.5)]).toEqual([60, 60, 58, -0]);
+test("marks round a half up", async () => {
+  const { roundInt, roundTo } = await import("../src/core/strings.ts");
+  expect([roundInt(59.5), roundInt(60.5), roundInt(58.5), roundTo(2.675, 2), roundTo(62.25, 1)]).toEqual([60, 61, 59, 2.68, 62.3]);
 });
 
 // --- From code review -------------------------------------------------------------------------
 
 test("a level whose colour can't be read is never selected: the criterion is warned about", async () => {
-  // Python reads such a line as darkness 0, darker than the dark grey (0.2) of
-  // the truly selected level, and would select it.
+  // A line read as darkness 0 would be darker than the dark grey (0.2) of
+  // the truly selected level, and be selected wrongly.
   const page = rubricPage((s) => (s ? "0.2 g" : "0.6 g"));
   expect((await parseMarkedView(page)).criteria[0].selected_label).toBe("Band 1 (58)");
   const v = await parseMarkedView(page, async (pdf) => {

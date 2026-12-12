@@ -1,7 +1,6 @@
 /**
  * The AI provider behind the proxy. Only `AnthropicProvider` knows the
- * Anthropic SDK; outcomes and errors mirror the Python adapter
- * (`core/src/feedbacker_core/providers/anthropic.py`).
+ * Anthropic SDK; outcomes and errors are as the reading has always had them.
  */
 
 import Anthropic from "@anthropic-ai/sdk";

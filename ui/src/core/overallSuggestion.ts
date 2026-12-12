@@ -15,7 +15,7 @@ import { IdentifiersFound, identifiersInRequest } from "./identifiers.ts";
 import { DraftingError, failedCall } from "./drafting.ts";
 import { type ModelCall, type OriginalAssessment, type SubmissionVerdict } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { pyFormatG, pyRound } from "./pytext.ts";
+import { formatNumber, roundTo } from "./strings.ts";
 import { callRecord, type CallInputs, DEFAULT_CAP_USD, DEFAULT_MODEL, estimate, priceOf, type ProxyResponse, ReadingError, type ReadingProxy, type ReadingRequest } from "./reading.ts";
 import { loadRequest } from "./request.ts";
 import { sha256Text } from "./text.ts";
@@ -30,7 +30,7 @@ const MAX_OVERALL_TOKENS = 1500;
 export const OverallOut = z.strictObject({ comment: z.string() });
 const OVERALL_SCHEMA = { type: "object", properties: { comment: { type: "string" } }, required: ["comment"], additionalProperties: false };
 
-const outOf100 = (n: number | null) => (n === null ? "none given" : `${pyFormatG(n)} out of 100`);
+const outOf100 = (n: number | null) => (n === null ? "none given" : `${formatNumber(n)} out of 100`);
 
 /** The sample's moderation as it is sent: only marks, verdicts and the moderator's own comments. */
 export function renderSample(options: {
@@ -165,5 +165,5 @@ export async function runOverallSuggestion(ws: Workspace, plan: OverallPlan, opt
   if (!comment) return null;
   const warnings: string[] = [];
   if (!/[.!?)'’]$/.test(comment)) warnings.push("the suggested comment seems to end mid-sentence; check it");
-  return { comment, call, spentUsd: pyRound(response.cost_usd, 6), warnings };
+  return { comment, call, spentUsd: roundTo(response.cost_usd, 6), warnings };
 }

@@ -1,7 +1,7 @@
 /**
  * Configuration. The API key is read only from ANTHROPIC_API_KEY, or else
  * from the private ~/Feedbacker/.env (FEEDBACKER_ENV overrides the path),
- * exactly as the Python reading does, so one key file serves both. That file
+ * so one key file serves the app and the checks. That file
  * must be readable only by its owner.
  */
 

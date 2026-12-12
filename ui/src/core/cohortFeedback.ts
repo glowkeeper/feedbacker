@@ -18,7 +18,7 @@ import { entryMark } from "./marks.ts";
 import { percentOfOverall } from "./gradeScale.ts";
 import { BAND_NAMES, bandOf, type Band } from "./feedbackChecks.ts";
 import { loadRubric } from "./marking.ts";
-import { pyFormatG } from "./pytext.ts";
+import { formatNumber } from "./strings.ts";
 import type { Workspace } from "./workspace.ts";
 
 /** The workspace's submissions, as the Feedback and Export steps name them: "sub-001 [STUDENT_A]". */
@@ -91,8 +91,8 @@ export function outliersOf(groups: LevelGroup[]): Outlier[] {
     const m = median(lengths);
     given.forEach((e, i) => {
       const n = lengths[i];
-      if (n < m / 2) out.push({ submissionId: e.submissionId, submissionIds: [e.submissionId], message: `${e.label}: much shorter than the rest at ${g.label} (${n} words; their median is ${pyFormatG(m)})` });
-      else if (n > m * 2) out.push({ submissionId: e.submissionId, submissionIds: [e.submissionId], message: `${e.label}: much longer than the rest at ${g.label} (${n} words; their median is ${pyFormatG(m)})` });
+      if (n < m / 2) out.push({ submissionId: e.submissionId, submissionIds: [e.submissionId], message: `${e.label}: much shorter than the rest at ${g.label} (${n} words; their median is ${formatNumber(m)})` });
+      else if (n > m * 2) out.push({ submissionId: e.submissionId, submissionIds: [e.submissionId], message: `${e.label}: much longer than the rest at ${g.label} (${n} words; their median is ${formatNumber(m)})` });
     });
   }
   const all = groups.flatMap((g) => g.entries.filter((e) => e.text));

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { chooseReviewMode, criterionMax, entryMark, outOfOf, quickMarks, recordJudgement, recordSubmissionMark, reveal, showProposals, takesMark, type Criterion, type Level, type ReviewMode, type Workspace } from "../../core/index.ts";
-  import { pyFormatG } from "../../core/pytext.ts";
+  import { formatNumber } from "../../core/strings.ts";
   import { parseMark, problemsOf } from "../forms.ts";
   import { loadMarkingWork, provisionalText, type MarkingWork } from "../markingWork.ts";
   import { asDone } from "../messages.ts";
@@ -109,9 +109,9 @@
   function markText(c: Criterion, entry: { level_id: string; mark: number | null } | null): string {
     if (!entry) return "";
     const mark = entryMark(c, entry);
-    return mark === null ? "" : pyFormatG(mark);
+    return mark === null ? "" : formatNumber(mark);
   }
-  const prefill = (w: MarkingWork) => (w.implied === null ? "" : pyFormatG(w.implied));
+  const prefill = (w: MarkingWork) => (w.implied === null ? "" : formatNumber(w.implied));
 
   /** Show a submission afresh, each criterion's form starting from what is recorded. */
   function show(w: MarkingWork) {
@@ -139,7 +139,7 @@
       }),
     );
     overallTouched = false;
-    overallDraft = { mark: w.overall ? pyFormatG(w.overall.mark) : prefill(w), comment: w.overall?.comment ?? "" };
+    overallDraft = { mark: w.overall ? formatNumber(w.overall.mark) : prefill(w), comment: w.overall?.comment ?? "" };
     if (pageOf !== r.id || !r.rubric.criteria.some((c) => c.id === page)) {
       page = r.rubric.criteria[0]?.id ?? "";
       pageOf = r.id;
@@ -257,7 +257,7 @@
       drafts[c.id].mark = markText(c, entry);
       if (!w.overall && !overallTouched) overallDraft.mark = prefill(w); // kept in step with the criterion marks until typed over
       await onChanged();
-      message = `Recorded ${c.title}: ${c.levels.find((l) => l.id === entry.level_id)?.label ?? entry.level_id}${entry.mark !== null ? `, ${pyFormatG(entry.mark)}` : ""}.`;
+      message = `Recorded ${c.title}: ${c.levels.find((l) => l.id === entry.level_id)?.label ?? entry.level_id}${entry.mark !== null ? `, ${formatNumber(entry.mark)}` : ""}.`;
       busy = false;
       if (next) await turnTo(next, true);
       else toOverall();
@@ -287,9 +287,9 @@
       marking = await loadMarkingWork(workspace, marking.review.id);
       drafts = kept;
       overallDraft.comment = m.comment ?? "";
-      overallDraft.mark = pyFormatG(m.mark); // as it was saved ("60.0" is recorded as 60), so what is shown is what is recorded
+      overallDraft.mark = formatNumber(m.mark); // as it was saved ("60.0" is recorded as 60), so what is shown is what is recorded
       await onChanged();
-      overallNote = `Recorded your overall mark for ${marking.review.id}: ${pyFormatG(m.mark)}.`;
+      overallNote = `Recorded your overall mark for ${marking.review.id}: ${formatNumber(m.mark)}.`;
       return true;
     } catch (err) {
       overallProblems = problemsOf(err);
@@ -369,7 +369,7 @@
             <div class="at-a-glance">
               {#if r.mode !== null}
                 <p class="review-progress">
-                  {r.mode === "open" ? "Proposals shown" : r.revealedAt === null ? "Marking blind, proposals not yet revealed" : "Marked blind, proposals revealed"}; {marked} of {r.rubric.criteria.length} criteria marked{w.overall ? `; your overall mark ${pyFormatG(w.overall.mark)}` : ""}.
+                  {r.mode === "open" ? "Proposals shown" : r.revealedAt === null ? "Marking blind, proposals not yet revealed" : "Marked blind, proposals revealed"}; {marked} of {r.rubric.criteria.length} criteria marked{w.overall ? `; your overall mark ${formatNumber(w.overall.mark)}` : ""}.
                 </p>
               {/if}
               {#if provisional}<p class="provisional">{provisional}</p>{/if}
@@ -417,7 +417,7 @@
                 <li>
                   <button type="button" aria-describedby="cstate-overall" onclick={toOverall}>Overall mark<span class="visually-hidden">, below</span></button>
                   <span id="cstate-overall" class={w.overall ? (w.overallStale ? "attention" : "done") : "missing"}
-                    >{w.overall ? `${w.overallStale ? "Out of date" : "Recorded"}: ${pyFormatG(w.overall.mark)}` : "Not yet recorded"}</span
+                    >{w.overall ? `${w.overallStale ? "Out of date" : "Recorded"}: ${formatNumber(w.overall.mark)}` : "Not yet recorded"}</span
                   >
                 </li>
               </ol>
@@ -470,7 +470,7 @@
                       {#if !recorded}
                         Not yet marked
                       {:else}
-                        Your level: {levelLabel(c, recorded.first.level_id)}{recorded.first.mark !== null ? `, ${pyFormatG(recorded.first.mark)}` : ""}{recorded.first.level_from_suggestion ? " (the AI's proposed level)" : ""}{recorded.first.comment_derived_from_ai ? "; note adapted from the AI's draft" : ""}{#if recorded.revised}; revised after the reveal to {levelLabel(c, recorded.revised.level_id)}{recorded.revised.mark !== null ? `, ${pyFormatG(recorded.revised.mark)}` : ""}{/if}
+                        Your level: {levelLabel(c, recorded.first.level_id)}{recorded.first.mark !== null ? `, ${formatNumber(recorded.first.mark)}` : ""}{recorded.first.level_from_suggestion ? " (the AI's proposed level)" : ""}{recorded.first.comment_derived_from_ai ? "; note adapted from the AI's draft" : ""}{#if recorded.revised}; revised after the reveal to {levelLabel(c, recorded.revised.level_id)}{recorded.revised.mark !== null ? `, ${formatNumber(recorded.revised.mark)}` : ""}{/if}
                       {/if}
                       {#if outOfDate}
                         <br /><strong>Out of date:</strong> marked against an earlier approved text or source rubric. Check your level and record it again.
@@ -534,7 +534,7 @@
                             <span class="hint" id={`mark-hint-${c.id}`}>{markRule(c, chosenLevel, picks)}</span>
                             <div class="actions">
                               {#each picks as m (m)}
-                                <button type="button" aria-label={`${pyFormatG(m)} for ${c.title}`} aria-pressed={drafts[c.id].mark.trim() === pyFormatG(m)} onclick={() => (drafts[c.id].mark = pyFormatG(m))}>{pyFormatG(m)}</button>
+                                <button type="button" aria-label={`${formatNumber(m)} for ${c.title}`} aria-pressed={drafts[c.id].mark.trim() === formatNumber(m)} onclick={() => (drafts[c.id].mark = formatNumber(m))}>{formatNumber(m)}</button>
                               {/each}
                               <input id={`mark-${c.id}`} class="mark" type="text" inputmode="decimal" bind:value={drafts[c.id].mark} aria-describedby={`mark-hint-${c.id}`} />
                             </div>
@@ -580,7 +580,7 @@
           <h3 id="overall-heading" tabindex="-1" bind:this={overallHeading}>Overall mark: {r.id} {r.pseudonym}</h3>
           <p class={w.overallStale ? "attention" : w.overall ? "done" : "missing"}>
             {#if w.overall}
-              Your overall mark: {pyFormatG(w.overall.mark)}{outOfOf(w.overall) !== w.scale.out_of ? `, given out of ${pyFormatG(outOfOf(w.overall))} (the grade scale is now out of ${pyFormatG(w.scale.out_of)})` : ""} (recorded {when(w.overall.provenance.timestamp)}){w.overallStale ? "; given on other criterion marks than there are now: check it again" : ""}
+              Your overall mark: {formatNumber(w.overall.mark)}{outOfOf(w.overall) !== w.scale.out_of ? `, given out of ${formatNumber(outOfOf(w.overall))} (the grade scale is now out of ${formatNumber(w.scale.out_of)})` : ""} (recorded {when(w.overall.provenance.timestamp)}){w.overallStale ? "; given on other criterion marks than there are now: check it again" : ""}
             {:else}
               No overall mark yet
             {/if}
@@ -591,7 +591,7 @@
             <label for="overall-mark">Overall mark</label>
             <p class="hint" id="overall-mark-hint">
               {#if w.implied !== null}
-                Your criterion marks imply {pyFormatG(w.impliedWorked ?? w.implied)}{w.impliedWorked !== w.implied ? `, rounded to ${pyFormatG(w.implied)} by the grade scale` : ""}{w.overall ? "" : ", so it starts from that"}; change it if you need to. Both are recorded.{#if w.scale.out_of !== 100} The overall mark is out of {pyFormatG(w.scale.out_of)}.{/if}
+                Your criterion marks imply {formatNumber(w.impliedWorked ?? w.implied)}{w.impliedWorked !== w.implied ? `, rounded to ${formatNumber(w.implied)} by the grade scale` : ""}{w.overall ? "" : ", so it starts from that"}; change it if you need to. Both are recorded.{#if w.scale.out_of !== 100} The overall mark is out of {formatNumber(w.scale.out_of)}.{/if}
               {:else}
                 Once every criterion is marked (and the rubric has weights), it starts from the overall your criterion marks imply.
               {/if}

@@ -11,18 +11,16 @@
  *
  * Only a small .txt whose name says it is the report, and carries no
  * identifier-like number or 'ID - NAME' pattern, is opened. Anything that could
- * be a student's text submission is never opened. (Python also opens any other
- * such root .txt in a zip, e.g. "essay.txt".)
+ * be a student's text submission is never opened.
  */
 
-import { D, pyIgnoreCase, S } from "./pyre.ts";
-import { pyInt } from "./pytext.ts";
+import { S, ignoreCase, parseInteger } from "./strings.ts";
 import { hasZipName } from "./archive.ts";
 import { listZip, readMember, type ByteSource } from "./zip.ts";
 
-const REPORT_FAILED = new RegExp(`${pyIgnoreCase("failed file count")}[${S}]*:[${S}]*([${D}]+)`, "u");
+const REPORT_FAILED = new RegExp(`${ignoreCase("failed file count")}[${S}]*:[${S}]*([0-9]+)`, "u");
 const REPORT_MAX_BYTES = 16 * 1024;
-const IDENTIFIER_LIKE = new RegExp(`[${D}]{5,}`, "u");
+const IDENTIFIER_LIKE = new RegExp(`[0-9]{5,}`, "u");
 
 /** Whether a file of this name and size at the top of a download is its report. */
 export function isDownloadReportName(name: string, size: number): boolean {
@@ -52,7 +50,7 @@ export async function readDownloadReports(sources: ByteSource[]): Promise<Downlo
     found = true;
     const text = new TextDecoder().decode(bytes); // invalid bytes become U+FFFD
     const m = REPORT_FAILED.exec(text);
-    if (m && pyInt(m[1])! > 0n) warnings.push(`${where}its download report lists ${m[1]} failed file(s)`);
+    if (m && parseInteger(m[1])! > 0n) warnings.push(`${where}its download report lists ${m[1]} failed file(s)`);
   };
   for (const [i, source] of sources.entries()) {
     if (hasZipName(source)) {

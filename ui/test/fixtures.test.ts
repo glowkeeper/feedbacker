@@ -1,8 +1,5 @@
 /**
- * The synthetic pack is valid and internally consistent. A port of
- * `core/tests/test_fixtures.py`, except its two checks on the zip timestamps
- * and modified times inside the docx and xlsx fixtures: those test the Python
- * fixture generator, which stays in Python (ADR 0004), so they stay there.
+ * The synthetic pack is valid and internally consistent.
  */
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -68,7 +65,7 @@ test("the pack declares that it is synthetic", () => {
 });
 
 test("every JSON fixture in the pack parses as its contract type", () => {
-  // Beyond the Python tests. A new JSON fixture must be added here, with its type or as not a record.
+  // A new JSON fixture must be added here, with its type or as not a record.
   const types: Record<string, ContractTypeName | "list of OriginalAssessment" | "not a record"> = {
     "moderation-record.example.json": "ModerationRecord",
     "original-assessments.json": "list of OriginalAssessment",

@@ -1,10 +1,5 @@
 /**
- * The assessment brief: import, redaction, approval, and the AI gate. A
- * port of `core/tests/test_brief.py`.
- *
- * Its command-line test checks the Python command line's output; the
- * behaviour behind it (import, anonymise with a name, review, approve) is
- * tested here. Its test of a failed file copy becomes a source that can't be
+ * The assessment brief: import, redaction, approval, and the AI gate. A failed file copy is a source that can't be
  * read, as a browser `File` can fail (for example after the file changed).
  */
 
@@ -108,7 +103,7 @@ test("the replace guard, bad files, and tampering", async () => {
   await expect(loadBrief(ws)).rejects.toThrow("does not match the record");
 });
 
-test("import, anonymise with a name, review and approve (as the command line does)", async () => {
+test("import, anonymise with a name, review and approve", async () => {
   await importBrief(ws, BRIEF_FILE());
   await updateRules(ws, { names: ["Morgan Ellis"] });
   expect((await anonymiseWorkspace(ws)).counts.brief).toBeTruthy();
@@ -186,7 +181,7 @@ test("read errors are reported cleanly", async () => {
   expect(await ws.exists(BRIEF)).toBe(false);
 });
 
-// --- Beyond the Python tests ------------------------------------------------------------
+// --- More cases ------------------------------------------------------------
 
 test("an unsupported type is refused before anything is read", async () => {
   let read = false;
@@ -197,5 +192,5 @@ test("an unsupported type is refused before anything is read", async () => {
 
 test("the gate refuses a brief that was never imported", async () => {
   await expect(approvedBriefText(ws)).rejects.toThrow("no brief has been imported");
-  await expect(requireApprovedBrief(ws, "anything")).rejects.toThrow(WorkspaceError); // as Python's load_brief does
+  await expect(requireApprovedBrief(ws, "anything")).rejects.toThrow(WorkspaceError);
 });

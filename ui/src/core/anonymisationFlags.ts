@@ -25,7 +25,7 @@ import { loadRules } from "./anonymise.ts";
 import { loadRubric } from "./marking.ts";
 import { includedFigures, type Brief, type Submission } from "./models.ts";
 import { loadSubmission, submissionPath } from "./originals.ts";
-import { pyCasefold } from "./pyre.ts";
+import { fold } from "./strings.ts";
 import type { Workspace } from "./workspace.ts";
 
 /** How many different unexplained capitalised words make a text worth a closer look, at the least. */
@@ -79,7 +79,7 @@ const CALENDAR = (
   "january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec"
 ).split(" ");
 
-const wordsOf = (text: string): string[] => (text.match(/\p{L}[\p{L}'’]*/gu) ?? []).map((w) => pyCasefold(w.replace(/['’]s$/u, "")));
+const wordsOf = (text: string): string[] => (text.match(/\p{L}[\p{L}'’]*/gu) ?? []).map((w) => fold(w.replace(/['’]s$/u, "")));
 
 /** Capitalised words in the middle of a sentence (a sentence's first word is capital whatever it is), distinct, as they are folded. */
 export function capitalisedMidSentence(text: string): Set<string> {
@@ -102,7 +102,7 @@ export function capitalisedWordSpans(text: string, options: { includeStarts?: bo
     const marker = /\[\d{1,3}\]$/.test(text.slice(Math.max(0, i - 5), i + 1)); // "[3] First, …": a numbered item starts a sentence
     const starts = i < 0 || /[.!?:;\n\r]/.test(text[i]) || marker || (/\p{N}/u.test(text[i]) && /[.)]/.test(text[i + 1] ?? ""));
     if (starts && !options.includeStarts) continue;
-    found.push({ word: m[0], folded: pyCasefold(m[0]), start: at, end: at + m[0].length });
+    found.push({ word: m[0], folded: fold(m[0]), start: at, end: at + m[0].length });
   }
   return found;
 }
@@ -175,7 +175,7 @@ export function isCited(text: string, span: { start: number; end: number }, refe
 /** The words a text uses wholly in lowercase, folded: the cohort's own dictionary, which a capitalised heading or title-cased phrase draws on. */
 export function lowercaseWords(text: string): Set<string> {
   const found = new Set<string>();
-  for (const m of text.matchAll(/(?<![\p{L}\p{N}_'’\[])\p{Ll}[\p{Ll}'’-]{2,}(?![\p{L}\p{N}_\]])/gu)) found.add(pyCasefold(m[0].replace(/['’]s$/u, "")));
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_'’\[])\p{Ll}[\p{Ll}'’-]{2,}(?![\p{L}\p{N}_\]])/gu)) found.add(fold(m[0].replace(/['’]s$/u, "")));
   return found;
 }
 
@@ -193,11 +193,11 @@ export function headingLines(text: string): [number, number][] {
 
 /** The parts of the names that the key and the rules hold, of three letters or more, folded, less any the educator said to leave. */
 function nameParts(key: { entries: { names: string[] }[] }, rules: { names: string[]; ignore: string[] }): Set<string> {
-  const ignore = new Set(rules.ignore.map(pyCasefold));
+  const ignore = new Set(rules.ignore.map(fold));
   const parts = new Set<string>();
   for (const name of [...key.entries.flatMap((e) => e.names), ...rules.names]) {
     for (const part of name.split(/[\s,\-\u2010\u2011]+/u).map((p) => p.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ""))) {
-      const folded = pyCasefold(part);
+      const folded = fold(part);
       if ([...folded].length >= 3 && !ignore.has(folded)) parts.add(folded);
     }
   }

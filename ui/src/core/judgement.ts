@@ -11,8 +11,7 @@
  * earlier text or rubric is flagged, and doesn't count towards a blind reveal. Comments are anonymised with the same tokens as
  * the submissions (new tokens are saved in the key). A comment adapted from
  * the AI reading's draft is marked as derived from it. Every change keeps the
- * previous file in a history. There is no Python equivalent: the Python core
- * stopped short of recording judgements.
+ * previous file in a history.
  *
  * How a submission is reviewed is chosen once, before anything is shown, and
  * kept in `judgements/<id>--review.json`:

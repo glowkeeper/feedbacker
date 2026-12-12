@@ -4,7 +4,6 @@
  * it identifies a student.
  */
 
-import { pyStrip } from "./pytext.ts";
 import { AssessmentDetails, type Actor } from "./models.ts";
 import { MODERATOR } from "./request.ts";
 import { WorkspaceError, type Workspace } from "./workspace.ts";
@@ -15,7 +14,7 @@ export const EDUCATOR: Actor = { kind: "educator", label: "educator" };
 /** Who works the workspace, and so imports, records and approves in it: the educator marking, or the moderator. */
 export const ownerOf = (ws: Workspace): Actor => (ws.manifest.workspace_type === "marking" ? EDUCATOR : MODERATOR);
 
-const blankToNull = (value: string | null | undefined) => (value ? pyStrip(value) || null : null);
+const blankToNull = (value: string | null | undefined) => (value ? value.trim() || null : null);
 
 /** Record the assessment's details, replacing any already recorded. The title is required. */
 export async function recordAssessment(
@@ -23,7 +22,7 @@ export async function recordAssessment(
   details: { title: string; module?: string | null; programme?: string | null },
   now: Date = new Date(),
 ): Promise<AssessmentDetails> {
-  const title = pyStrip(details.title);
+  const title = details.title.trim();
   if (!title) throw new WorkspaceError("give the assessment's title");
   const record = AssessmentDetails.parse({
     title,

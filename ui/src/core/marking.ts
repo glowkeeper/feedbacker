@@ -1,6 +1,5 @@
 /**
- * Import, enter, confirm, and correct the original marker's marking: a port
- * of `core/src/feedbacker_core/marking.py`.
+ * Import, enter, confirm, and correct the original marker's marking.
  *
  * Marking comes from marked views (e.g. Turnitin current views) in one or
  * more bulk zips or single files, selected for the sample exactly as
@@ -33,8 +32,7 @@ import { embeddedRubricText, recordEmbeddedRubric, restoreEmbeddedRubric } from 
 import { ExtractionError, sha256Bytes } from "./extract.ts";
 import { parseMarkedView, showsMarkedViewCues, type MarkedView } from "./markedView.ts";
 import { type Actor, type Criterion, type ImportRoute, OriginalAssessment, OriginalCriterionMark, Rubric } from "./models.ts";
-import { pyCasefold, W } from "./pyre.ts";
-import { pyFormatG, pyReprFloat, pyRoundInt, pyStrip } from "./pytext.ts";
+import { W, fold, formatNumber, roundInt } from "./strings.ts";
 import { loadRequest, MODERATOR } from "./request.ts";
 import { markingWithheld } from "./reviewState.ts";
 import { RUBRIC } from "./rubric.ts";
@@ -98,7 +96,7 @@ export async function updateCriteriaMap(ws: Workspace, mapping: Record<string, s
   if (unknown.length) throw new WorkspaceError(`unknown source criterion ID(s) ${unknown.join(", ")}; see 'rubric import' preview`);
   const current = await loadCriteriaMap(ws);
   const merged = { ...current.mapping };
-  for (const [k, v] of Object.entries(mapping)) merged[pyCasefold(k)] = v;
+  for (const [k, v] of Object.entries(mapping)) merged[fold(k)] = v;
   const map = CriteriaMap.parse({ mapping: merged });
   await ws.writeJson(CRITERIA_MAP, map);
   return map;
@@ -106,14 +104,14 @@ export async function updateCriteriaMap(ws: Workspace, mapping: Record<string, s
 
 /** Exact (case-insensitive) title match, explicit mapping, or a unique prefix. */
 export function mapCriterion(name: string, rubric: Rubric, explicit: CriteriaMap): string | null {
-  const folded = pyStrip(pyCasefold(name));
+  const folded = fold(name).trim();
   if (Object.hasOwn(explicit.mapping, folded)) return explicit.mapping[folded];
-  const exact = rubric.criteria.filter((c) => pyStrip(pyCasefold(c.title)) === folded).map((c) => c.id);
+  const exact = rubric.criteria.filter((c) => fold(c.title).trim() === folded).map((c) => c.id);
   if (exact.length === 1) return exact[0];
   const notWord = new RegExp(`^[${W}]`, "u");
   const prefix = rubric.criteria
     .filter((c) => {
-      const title = pyStrip(pyCasefold(c.title));
+      const title = fold(c.title).trim();
       return title.startsWith(folded) && !notWord.test(title.slice(folded.length));
     })
     .map((c) => c.id);
@@ -168,7 +166,7 @@ export function buildAssessment(view: MarkedView, ctx: AssessmentContext): Origi
     if (cid === null) unmapped.push(pc.name);
     if (cid === null || used.has(cid)) {
       const why = cid !== null && used.has(cid) ? "already mapped" : NOT_MAPPED;
-      notes.push(`criterion '${pc.name}' (${pyFormatG(pc.weight)}%, ${pc.raw_score}, selected ${pc.selected_label || "none"}) ${why}; map it with --criterion`);
+      notes.push(`criterion '${pc.name}' (${formatNumber(pc.weight)}%, ${pc.raw_score}, selected ${pc.selected_label || "none"}) ${why}; map it with --criterion`);
       continue;
     }
     used.add(cid);
@@ -177,7 +175,7 @@ export function buildAssessment(view: MarkedView, ctx: AssessmentContext): Origi
     if (pc.selected_points !== null && pc.selected_points !== pc.score) {
       notes.push(`criterion '${pc.name}': the selected level ${pc.selected_label} disagrees with the awarded score ${pc.raw_score}`);
     }
-    if (!level) notes.push(`criterion '${pc.name}': awarded ${pyFormatG(pc.score)} is ${describeBetween(pc.score, source)} on the source rubric`);
+    if (!level) notes.push(`criterion '${pc.name}': awarded ${formatNumber(pc.score)} is ${describeBetween(pc.score, source)} on the source rubric`);
     marks.push(
       OriginalCriterionMark.parse({
         criterion_id: cid,
@@ -190,8 +188,8 @@ export function buildAssessment(view: MarkedView, ctx: AssessmentContext): Origi
     );
   }
   if (view.grade !== null && view.rubric_total !== null) {
-    if (pyRoundInt(view.rubric_total) !== pyRoundInt(view.grade) || Math.abs(view.rubric_total - view.grade) >= 1) {
-      notes.push(`the rubric total ${pyFormatG(view.rubric_total)} differs from the grade ${pyFormatG(view.grade)}`);
+    if (roundInt(view.rubric_total) !== roundInt(view.grade) || Math.abs(view.rubric_total - view.grade) >= 1) {
+      notes.push(`the rubric total ${formatNumber(view.rubric_total)} differs from the grade ${formatNumber(view.grade)}`);
     }
   }
   return OriginalAssessment.parse({
@@ -226,7 +224,7 @@ export function buildAssessment(view: MarkedView, ctx: AssessmentContext): Origi
 async function archivePrevious(ws: Workspace, submissionId: string, markerLabel: string, when: Date): Promise<string | null> {
   const path = markingPath(submissionId, markerLabel);
   if (!(await ws.exists(path))) return null;
-  // Python's strftime("%Y%m%dT%H%M%S%f"), in UTC. A Date has milliseconds only,
+  // A compact UTC stamp (%Y%m%dT%H%M%S plus microseconds). A Date has milliseconds only,
   // so two replacements in one millisecond are told apart by a suffix rather
   // than one overwriting the other.
   const stamp = when.toISOString().replace(/[-:]/g, "").replace(/\.(\d{3})Z$/, "$1000");
@@ -327,7 +325,7 @@ export async function importMarking(
     // The student's name from the marked view's file name, so comments are
     // anonymised even before the originals are imported.
     for (const name of namesFromFileName(member.fileName, matchId(entry))) {
-      if (!entry.names.map(pyCasefold).includes(pyCasefold(name))) entry = { ...entry, names: [...entry.names, name] };
+      if (!entry.names.map(fold).includes(fold(name))) entry = { ...entry, names: [...entry.names, name] };
     }
     key.entries = key.entries.map((e) => (e.pseudonym === entry.pseudonym ? entry : e));
     const sourceHash = sourceHashes.get(member.source)!;
@@ -459,7 +457,7 @@ export async function useRequestMarks(ws: Workspace, options: { replace?: boolea
         marker_label: w.marker,
         import_route: "request_document",
         overall_mark: w.mark,
-        raw_overall: `${pyFormatG(w.mark)}%`, // as the request wrote it: a percentage
+        raw_overall: `${formatNumber(w.mark)}%`, // as the request wrote it: a percentage
         import_notes: [
           "The request gave this overall mark only: it has no marks for the criteria and no comments.",
           ...(w.marker === "marker" && unchanged.has(w.id) ? ["The request's agreed mark (after internal moderation) is the same as this one."] : []),
@@ -517,7 +515,7 @@ export async function enterMarking(ws: Workspace, submissionId: string, options:
   const now = options.now ?? new Date();
   const marks = criteria.map(([cid, points]) => {
     const level = criterionOf(rubric, cid)!.levels.find((l) => l.points === points) ?? null;
-    return OriginalCriterionMark.parse({ criterion_id: cid, level_id: level?.id ?? null, mark: points, raw_score: pyFormatG(points) });
+    return OriginalCriterionMark.parse({ criterion_id: cid, level_id: level?.id ?? null, mark: points, raw_score: formatNumber(points) });
   });
   const assessment = OriginalAssessment.parse({
     submission_id: submissionId,
@@ -552,7 +550,7 @@ export async function markingSummary(ws: Workspace, submissionId: string, marker
   const a = await loadMarking(ws, submissionId, markerLabel);
   const rubric = await loadRubric(ws);
   const status = a.confirmed_at ? "CONFIRMED" : "NOT CONFIRMED";
-  const number = (x: number | null) => (x === null ? "None" : pyReprFloat(x)); // Python's str() of a float
+  const number = (x: number | null) => (x === null ? "None" : String(x));
   const lines = [`${submissionId} (${a.marker_label}, ${a.import_route}): overall ${a.raw_overall || number(a.overall_mark)}; ${status}`];
   for (const m of a.criterion_marks) {
     const c = criterionOf(rubric, m.criterion_id);

@@ -14,7 +14,7 @@ async function read(body: unknown) {
   return { res, json: await res.json(), proxy };
 }
 
-test("a request within the boundary is sent as the Python reading renders it", async () => {
+test("a request within the boundary is sent as heading, blank line, text", async () => {
   const { res, json, proxy } = await read(readRequest());
   expect(res.status).toBe(200);
   expect(json).toMatchObject({ outcome: "complete", provider: "fake", run: { spent_usd: json.cost_usd } });
@@ -152,7 +152,7 @@ describe("leak checks", () => {
   });
 
   test("pass the real versioned prompt", () => {
-    const prompt = readFileSync(new URL("../../core/src/feedbacker_core/prompts/reading-v4.md", import.meta.url), "utf8");
+    const prompt = readFileSync(new URL("../../ui/prompts/reading-v4.md", import.meta.url), "utf8");
     expect(findLeaks(prompt)).toEqual([]);
   });
 

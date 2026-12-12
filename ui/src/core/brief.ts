@@ -1,5 +1,5 @@
 /**
- * Import the assessment brief: a port of `core/src/feedbacker_core/brief.py`
+ * Import the assessment brief.
  *.
  *
  * The brief is extracted locally with the same extractor as submissions;
@@ -10,7 +10,6 @@
 
 import { extract, sha256Bytes, sourceFormat } from "./extract.ts";
 import { Brief, type BriefRange } from "./models.ts";
-import { pyStrip } from "./pytext.ts";
 import { ownerOf } from "./assessment.ts";
 import type { ByteSource } from "./zip.ts";
 import { type Workspace, WorkspaceError } from "./workspace.ts";
@@ -144,7 +143,7 @@ export function briefText(brief: Brief): string {
   if (!brief.selection) return brief.extract.text;
   const points = Array.from(brief.extract.text);
   return brief.selection
-    .map((r) => pyStrip(points.slice(r.start, r.end).join("")))
+    .map((r) => points.slice(r.start, r.end).join("").trim())
     .filter(Boolean)
     .join("\n\n");
 }

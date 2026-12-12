@@ -1,6 +1,5 @@
 /**
- * The moderation workspace (ADR 0001, amended by ADR 0004): a port of
- * `core/src/feedbacker_core/workspace.py`, reading and writing the same layout.
+ * The moderation workspace (ADR 0001, amended by ADR 0004).
  *
  *     <workspace>/
  *         workspace.json          layout version, retention period
@@ -22,7 +21,7 @@
 import * as z from "zod";
 import { type FileSystem, segments } from "./fs.ts";
 import { Timestamp } from "./models.ts";
-import { pyCasefold } from "./pyre.ts";
+import { fold } from "./strings.ts";
 
 export const LAYOUT_VERSION = 1;
 export const DEFAULT_RETENTION_DAYS = 90;
@@ -125,8 +124,8 @@ export type PseudonymKey = z.output<typeof PseudonymKey>;
 
 /** The stable token for a value; allocates the next one if new (append-only). */
 export function tokenFor(key: PseudonymKey, kind: string, value: string): string {
-  const folded = pyCasefold(value);
-  const existing = key.tokens.find((t) => t.kind === kind && pyCasefold(t.value) === folded);
+  const folded = fold(value);
+  const existing = key.tokens.find((t) => t.kind === kind && fold(t.value) === folded);
   if (existing) return existing.token;
   const token = `[${kind}_${1 + key.tokens.filter((t) => t.kind === kind).length}]`;
   key.tokens.push({ token, kind, value });
@@ -415,7 +414,7 @@ export async function createNamedWorkspace(
 /**
  * Ask the proxy to create a workspace at `path`. Everything is validated
  * before the proxy is asked, so a bad input never leaves a partial workspace
- * behind (as in Python). The moderator then picks that folder to open it.
+ * behind (as before). The moderator then picks that folder to open it.
  */
 export async function createWorkspace(
   proxy: ProxyClient,
@@ -438,7 +437,7 @@ export async function createWorkspace(
   return proxy.createWorkspace(path, settings);
 }
 
-/** Ask the proxy to register an existing workspace, such as one made by the command line. */
+/** Ask the proxy to register an existing workspace. */
 export function registerWorkspace(proxy: ProxyClient, path: string): Promise<Registration> {
   return proxy.registerWorkspace(path);
 }
@@ -557,7 +556,7 @@ export class Workspace {
   }
 
   /**
-   * Write JSON as the Python core does (two-space indentation, a final
+   * Write JSON as always (two-space indentation, a final
    * newline). After a private write, the proxy re-confirms the workspace,
    * which restores the permissions the browser couldn't set.
    */

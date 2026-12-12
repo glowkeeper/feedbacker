@@ -101,11 +101,7 @@
 <p>Where real assessment material lives, what may leave the machine, and when it is
 deleted. It applies from the first use of real material. This note describes intended practice. It is not a claim of legal, regulatory,
 or institutional compliance.</p>
-<p>Feedbacker runs as a browser app served by a local Feedbacker proxy. The
-Python command line, kept as the reference implementation, follows the same
-rules and uses the same workspace layout.
-Where the browser app handles something differently, the difference is stated
-beside the rule.</p>
+<p>Feedbacker runs as a browser app served by a local Feedbacker proxy.</p>
 <h2 id="before-using-real-material">Before using real material</h2>
 <p>Confirm with the body that commissioned the moderation that AI-assisted
 moderation is acceptable, and that sharing anonymised extracts with an AI provider is compatible with any confidentiality or data-sharing terms. Record
@@ -138,8 +134,7 @@ module was made to share it, a choice made then and never changed; the
 trade-off is told where it is made. A workspace made on its own is a module
 of one. Everything that decides what may be sent (the approvals, the
 anonymised text, the sample and the records) stays in each assessment, and
-deleting a module deletes its folder and so every assessment in it. The Python
-command line does not open a module or an assessment in one.</li>
+deleting a module deletes its folder and so every assessment in it.</li>
 <li>The application refuses to open or create a workspace inside a git working
 tree.<ul>
 <li>In the browser app, this check is made by the local proxy, because a
@@ -154,13 +149,12 @@ its owner, and outside any git working tree. It writes a random ID into
 the workspaces folder (<code>feedbacker-workspaces.json</code>), and the app keeps
 the folder the educator chooses only if it holds that ID, since it can&#39;t
 learn the chosen folder&#39;s path.</li>
-<li>An existing workspace, such as one made by the command line, is
+<li>An existing workspace is
 registered by its path, and the proxy makes the same checks.</li>
 <li>To show the educator&#39;s workspaces, the proxy lists those it has
 registered, with what each one&#39;s manifest says (its name, type, when it
 was created and its keep-for period; an older manifest without a type or
-period is a moderation kept for the default 90 days, as the command line
-reads it). It reads only the manifest, never a workspace&#39;s records. The app works out each workspace&#39;s progress
+period is a moderation kept for the default 90 days). It reads only the manifest, never a workspace&#39;s records. The app works out each workspace&#39;s progress
 itself, from the workspace&#39;s files.</li>
 <li>The app opens only folders the proxy has confirmed as registered. The
 proxy re-checks the registered path each time and refuses it if the path
@@ -406,7 +400,7 @@ opened, and whether the educator confirmed they had read the rest (<code>read_un
 a record written when it was called something else still loads, and is written with
 the new name when it is saved again).</li>
 <li>Every call to the AI obtains text only through the approval gate
-(<code>feedbacker_core.boundary</code>), which refuses anything that is not exactly the
+(<code>boundary.ts</code>), which refuses anything that is not exactly the
 approved text.</li>
 <li>Automated redaction can miss indirect identifiers, such as employers,
 repository or portfolio URLs, usernames in screenshots, and personal

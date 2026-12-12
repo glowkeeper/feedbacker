@@ -5,7 +5,7 @@
  * The central directory at the end of the archive lists every member. A
  * member's bytes are fetched and inflated only when `readMember` is called
  * for it, and are checked against the stored CRC-32. Names are decoded as
- * Python's zipfile decodes them: UTF-8 when the archive says so, otherwise
+ * they are usually decoded: UTF-8 when the archive says so, otherwise
  * code page 437. Stored and deflated members are supported, zip64 included;
  * encrypted members are refused.
  */
@@ -66,7 +66,7 @@ const CENTRAL = 0x02014b50;
 const LOCAL = 0x04034b50;
 const MAX_COMMENT = 0xffff;
 
-// Code page 437, bytes 0x80-0xff (bytes below 0x80 are ASCII), as Python decodes names without the UTF-8 flag.
+// Code page 437, bytes 0x80-0xff (bytes below 0x80 are ASCII).
 const CP437_HIGH =
   "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00a0";
 

@@ -3,7 +3,7 @@
   import TableRegion from "./TableRegion.svelte";
   import { compareWithEmbedded, importRubric, loadCriteriaMap, loadEmbeddedRubric, loadRubric, RUBRIC, RUBRIC_PROPOSAL, type ProposalRecord, type Rubric, type Workspace } from "../../core/index.ts";
   import { fileSource } from "../../platform/fileSource.ts";
-  import { pyFormatG } from "../../core/pytext.ts";
+  import { formatNumber } from "../../core/strings.ts";
   import { problemsOf, totalWeight, weightsFrom } from "../forms.ts";
   import Problems from "./Problems.svelte";
   import RubricFromImage from "./RubricFromImage.svelte";
@@ -92,7 +92,7 @@
         await screen.shown();
       } else {
         preview = result.rubric;
-        weights = Object.fromEntries(result.rubric.criteria.map((c) => [c.id, c.weight === null ? "" : pyFormatG(c.weight)]));
+        weights = Object.fromEntries(result.rubric.criteria.map((c) => [c.id, c.weight === null ? "" : formatNumber(c.weight)]));
       }
     } catch (err) {
       if (confirm && preview) saveProblems = problemsOf(err); // keep the preview, so the named box can be corrected in place
@@ -153,12 +153,12 @@
           {#each r.criteria as c (c.id)}
             <tr>
               <th scope="row">{c.title}</th>
-              <td class={c.weight === null ? "attention" : ""}>{c.weight === null ? "Not set" : `${pyFormatG(c.weight)}%`}</td>
+              <td class={c.weight === null ? "attention" : ""}>{c.weight === null ? "Not set" : `${formatNumber(c.weight)}%`}</td>
               <td>{levelsText(c)}</td>
             </tr>
           {/each}
         </tbody>
-        <tfoot><tr><th scope="row">Total</th><td>{pyFormatG(savedTotal)}%</td><td></td></tr></tfoot>
+        <tfoot><tr><th scope="row">Total</th><td>{formatNumber(savedTotal)}%</td><td></td></tr></tfoot>
       </table>
     </TableRegion>
     {#if r.criteria.some((c) => c.weight === null)}
@@ -225,7 +225,7 @@
             {:else if weightTotal === 0}
               No weights entered.
             {:else}
-              Total: {pyFormatG(weightTotal)}%{Math.abs(weightTotal - 100) > 1e-9 ? " (they usually add up to 100%)" : ""}
+              Total: {formatNumber(weightTotal)}%{Math.abs(weightTotal - 100) > 1e-9 ? " (they usually add up to 100%)" : ""}
             {/if}
           </p>
         </fieldset>

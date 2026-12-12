@@ -60,12 +60,12 @@
         {
           "alt_text": false,
           "bytes": null,
-          "height_pt": 160.0,
+          "height_pt": 160,
           "media_type": null,
           "page": 1,
           "placeholder": "[FIGURE_1]",
           "sha256": null,
-          "width_pt": 240.0
+          "width_pt": 240
         }
       ],
       "provenance": {
@@ -386,12 +386,12 @@
         {
           "alt_text": false,
           "bytes": 550,
-          "height_pt": 160.0,
+          "height_pt": 160,
           "media_type": "image/png",
           "page": null,
           "placeholder": "[FIGURE_1]",
           "sha256": "0000000000000000000000000000000000000000000000000000000000000009",
-          "width_pt": 240.0
+          "width_pt": 240
         }
       ],
       "provenance": {
@@ -428,7 +428,7 @@
   "a grade scale with the defaults": {
     "at": [],
     "every": null,
-    "out_of": 100.0,
+    "out_of": 100,
     "points": [],
     "rounding": "none",
     "step": null
@@ -620,7 +620,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Thorough, prioritised requirements; design critically justified against alternatives.",
@@ -628,7 +628,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -636,7 +636,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -644,7 +644,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Requirements listed; design described with limited justification.",
@@ -652,7 +652,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -660,7 +660,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -668,7 +668,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -676,7 +676,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -684,12 +684,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Requirements and design",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Builds a working application that meets the requirements.",
@@ -701,7 +701,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "All requirements met; robust, well-structured code with thoughtful extras.",
@@ -709,7 +709,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -717,7 +717,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -725,7 +725,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Working core features; code quality inconsistent.",
@@ -733,7 +733,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -741,7 +741,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -749,7 +749,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -757,7 +757,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -765,12 +765,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Implementation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Tests the application and evaluates it against the requirements.",
@@ -782,7 +782,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Comprehensive testing strategy; critical evaluation with evidence.",
@@ -790,7 +790,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -798,7 +798,7 @@
               "label": "2:2 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -806,7 +806,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Planned testing of main features; limited evaluation.",
@@ -814,7 +814,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -822,7 +822,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -830,7 +830,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No meaningful testing.",
@@ -838,7 +838,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No meaningful testing.",
@@ -846,12 +846,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Testing and evaluation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Reflects on the process and relates it to professional practice.",
@@ -863,7 +863,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Critical, well-evidenced reflection with clear actions for future practice.",
@@ -871,7 +871,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -879,7 +879,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -887,7 +887,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Some reflection on challenges, with limited insight.",
@@ -895,7 +895,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -903,7 +903,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -911,7 +911,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No reflection.",
@@ -919,7 +919,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No reflection.",
@@ -927,12 +927,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Reflection and professional practice",
-          "weight": 25.0
+          "weight": 25
         }
       ],
       "id": "cmp-5001-cw1",
@@ -1064,7 +1064,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Thorough, prioritised requirements; design critically justified against alternatives.",
@@ -1072,7 +1072,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -1080,7 +1080,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -1088,7 +1088,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Requirements listed; design described with limited justification.",
@@ -1096,7 +1096,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -1104,7 +1104,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -1112,7 +1112,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -1120,7 +1120,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -1128,12 +1128,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Requirements and design",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Builds a working application that meets the requirements.",
@@ -1145,7 +1145,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "All requirements met; robust, well-structured code with thoughtful extras.",
@@ -1153,7 +1153,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -1161,7 +1161,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -1169,7 +1169,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Working core features; code quality inconsistent.",
@@ -1177,7 +1177,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -1185,7 +1185,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -1193,7 +1193,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -1201,7 +1201,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -1209,12 +1209,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Implementation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Tests the application and evaluates it against the requirements.",
@@ -1226,7 +1226,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Comprehensive testing strategy; critical evaluation with evidence.",
@@ -1234,7 +1234,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -1242,7 +1242,7 @@
               "label": "2:2 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -1250,7 +1250,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Planned testing of main features; limited evaluation.",
@@ -1258,7 +1258,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -1266,7 +1266,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -1274,7 +1274,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No meaningful testing.",
@@ -1282,7 +1282,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No meaningful testing.",
@@ -1290,12 +1290,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Testing and evaluation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Reflects on the process and relates it to professional practice.",
@@ -1307,7 +1307,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Critical, well-evidenced reflection with clear actions for future practice.",
@@ -1315,7 +1315,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -1323,7 +1323,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -1331,7 +1331,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Some reflection on challenges, with limited insight.",
@@ -1339,7 +1339,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -1347,7 +1347,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -1355,7 +1355,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No reflection.",
@@ -1363,7 +1363,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No reflection.",
@@ -1371,12 +1371,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Reflection and professional practice",
-          "weight": 25.0
+          "weight": 25
         }
       ],
       "id": "cmp-5001-cw1",
@@ -1772,7 +1772,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -1781,7 +1781,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -1790,7 +1790,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -1799,7 +1799,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -1810,7 +1810,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Excellent, well-evidenced work throughout.",
-        "overall_mark": 78.0,
+        "overall_mark": 78,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -1854,7 +1854,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -1863,7 +1863,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -1872,7 +1872,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -1881,7 +1881,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -1892,7 +1892,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Good app, nice use of React.",
-        "overall_mark": 62.0,
+        "overall_mark": 62,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -1919,7 +1919,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -1928,7 +1928,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -1937,7 +1937,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -1946,7 +1946,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p62",
-            "mark": 62.0,
+            "mark": 62,
             "raw_criterion": null,
             "raw_label": "2:1 (62)",
             "raw_score": "62 / 100"
@@ -1957,7 +1957,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Solid work with a real user; tighten the code structure.",
-        "overall_mark": 57.0,
+        "overall_mark": 57,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -1993,7 +1993,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -2002,7 +2002,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -2011,7 +2011,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:2 (68)",
             "raw_score": "68 / 100"
@@ -2020,7 +2020,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -2031,7 +2031,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Very strong, ambitious project.",
-        "overall_mark": 76.0,
+        "overall_mark": 76,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -2074,7 +2074,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Thorough, prioritised requirements; design critically justified against alternatives.",
@@ -2082,7 +2082,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -2090,7 +2090,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -2098,7 +2098,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Requirements listed; design described with limited justification.",
@@ -2106,7 +2106,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -2114,7 +2114,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -2122,7 +2122,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -2130,7 +2130,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -2138,12 +2138,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Requirements and design",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Builds a working application that meets the requirements.",
@@ -2155,7 +2155,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "All requirements met; robust, well-structured code with thoughtful extras.",
@@ -2163,7 +2163,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -2171,7 +2171,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -2179,7 +2179,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Working core features; code quality inconsistent.",
@@ -2187,7 +2187,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -2195,7 +2195,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -2203,7 +2203,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -2211,7 +2211,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -2219,12 +2219,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Implementation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Tests the application and evaluates it against the requirements.",
@@ -2236,7 +2236,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Comprehensive testing strategy; critical evaluation with evidence.",
@@ -2244,7 +2244,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -2252,7 +2252,7 @@
               "label": "2:2 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -2260,7 +2260,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Planned testing of main features; limited evaluation.",
@@ -2268,7 +2268,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -2276,7 +2276,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -2284,7 +2284,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No meaningful testing.",
@@ -2292,7 +2292,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No meaningful testing.",
@@ -2300,12 +2300,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Testing and evaluation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Reflects on the process and relates it to professional practice.",
@@ -2317,7 +2317,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Critical, well-evidenced reflection with clear actions for future practice.",
@@ -2325,7 +2325,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -2333,7 +2333,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -2341,7 +2341,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Some reflection on challenges, with limited insight.",
@@ -2349,7 +2349,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -2357,7 +2357,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -2365,7 +2365,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No reflection.",
@@ -2373,7 +2373,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No reflection.",
@@ -2381,12 +2381,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Reflection and professional practice",
-          "weight": 25.0
+          "weight": 25
         }
       ],
       "id": "cmp-5001-cw1",
@@ -2544,7 +2544,7 @@
           "transformation": "recorded"
         },
         "submission_id": "sub-b",
-        "suggested_mark": 45.0,
+        "suggested_mark": 45,
         "verdict": "generous",
         "verdict_taken_from_ai": false
       }
@@ -2577,12 +2577,12 @@
   },
   "a percentage rounded to marks ending in 2, 5 or 8": {
     "at": [
-      2.0,
-      5.0,
-      8.0
+      2,
+      5,
+      8
     ],
-    "every": 10.0,
-    "out_of": 100.0,
+    "every": 10,
+    "out_of": 100,
     "points": [],
     "rounding": "pattern",
     "step": null
@@ -2758,7 +2758,7 @@
           "level_from_other_criteria": false,
           "level_from_suggestion": null,
           "level_id": "p85",
-          "mark": 88.0,
+          "mark": 88,
           "recorded_at": "2026-01-15T09:35:00Z",
           "taken_in_set": null
         },
@@ -2887,7 +2887,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -2896,7 +2896,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -2905,7 +2905,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -2914,7 +2914,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -2925,7 +2925,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Excellent, well-evidenced work throughout.",
-        "overall_mark": 78.0,
+        "overall_mark": 78,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -2969,7 +2969,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -2978,7 +2978,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -2987,7 +2987,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -2996,7 +2996,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -3007,7 +3007,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Good app, nice use of React.",
-        "overall_mark": 62.0,
+        "overall_mark": 62,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -3034,7 +3034,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -3043,7 +3043,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -3052,7 +3052,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -3061,7 +3061,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p62",
-            "mark": 62.0,
+            "mark": 62,
             "raw_criterion": null,
             "raw_label": "2:1 (62)",
             "raw_score": "62 / 100"
@@ -3072,7 +3072,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Solid work with a real user; tighten the code structure.",
-        "overall_mark": 57.0,
+        "overall_mark": 57,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -3108,7 +3108,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -3117,7 +3117,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -3126,7 +3126,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:2 (68)",
             "raw_score": "68 / 100"
@@ -3135,7 +3135,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -3146,7 +3146,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Very strong, ambitious project.",
-        "overall_mark": 76.0,
+        "overall_mark": 76,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -3189,7 +3189,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Thorough, prioritised requirements; design critically justified against alternatives.",
@@ -3197,7 +3197,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -3205,7 +3205,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -3213,7 +3213,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Requirements listed; design described with limited justification.",
@@ -3221,7 +3221,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -3229,7 +3229,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -3237,7 +3237,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -3245,7 +3245,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -3253,12 +3253,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Requirements and design",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Builds a working application that meets the requirements.",
@@ -3270,7 +3270,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "All requirements met; robust, well-structured code with thoughtful extras.",
@@ -3278,7 +3278,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -3286,7 +3286,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -3294,7 +3294,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Working core features; code quality inconsistent.",
@@ -3302,7 +3302,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -3310,7 +3310,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -3318,7 +3318,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -3326,7 +3326,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -3334,12 +3334,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Implementation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Tests the application and evaluates it against the requirements.",
@@ -3351,7 +3351,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Comprehensive testing strategy; critical evaluation with evidence.",
@@ -3359,7 +3359,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -3367,7 +3367,7 @@
               "label": "2:2 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -3375,7 +3375,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Planned testing of main features; limited evaluation.",
@@ -3383,7 +3383,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -3391,7 +3391,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -3399,7 +3399,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No meaningful testing.",
@@ -3407,7 +3407,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No meaningful testing.",
@@ -3415,12 +3415,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Testing and evaluation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Reflects on the process and relates it to professional practice.",
@@ -3432,7 +3432,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Critical, well-evidenced reflection with clear actions for future practice.",
@@ -3440,7 +3440,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -3448,7 +3448,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -3456,7 +3456,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Some reflection on challenges, with limited insight.",
@@ -3464,7 +3464,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -3472,7 +3472,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -3480,7 +3480,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No reflection.",
@@ -3488,7 +3488,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No reflection.",
@@ -3496,12 +3496,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Reflection and professional practice",
-          "weight": 25.0
+          "weight": 25
         }
       ],
       "id": "cmp-5001-cw1",
@@ -3659,7 +3659,7 @@
           "transformation": "recorded"
         },
         "submission_id": "sub-b",
-        "suggested_mark": 45.0,
+        "suggested_mark": 45,
         "verdict": "generous",
         "verdict_taken_from_ai": false
       }
@@ -3671,43 +3671,43 @@
         "assessment": "Report (60%)",
         "rows": [
           {
-            "agreed": 82.0,
-            "initial": 82.0,
+            "agreed": 82,
+            "initial": 82,
             "row": 1,
             "submitted": true,
             "unreadable": []
           },
           {
-            "agreed": 60.0,
-            "initial": 65.0,
+            "agreed": 60,
+            "initial": 65,
             "row": 2,
             "submitted": true,
             "unreadable": []
           }
         ],
         "title": "Report",
-        "weight": 60.0
+        "weight": 60
       },
       {
         "assessment": "Case study (40%)",
         "rows": [
           {
-            "agreed": 70.0,
-            "initial": 70.0,
+            "agreed": 70,
+            "initial": 70,
             "row": 1,
             "submitted": true,
             "unreadable": []
           },
           {
             "agreed": null,
-            "initial": 55.0,
+            "initial": 55,
             "row": 2,
             "submitted": true,
             "unreadable": []
           }
         ],
         "title": "Case study",
-        "weight": 40.0
+        "weight": 40
       }
     ],
     "bands": [],
@@ -3743,15 +3743,15 @@
         "assessment": "Report (60%)",
         "rows": [
           {
-            "agreed": 82.0,
-            "initial": 82.0,
+            "agreed": 82,
+            "initial": 82,
             "row": 1,
             "submitted": true,
             "unreadable": []
           },
           {
             "agreed": null,
-            "initial": 65.0,
+            "initial": 65,
             "row": 2,
             "submitted": true,
             "unreadable": [
@@ -3767,7 +3767,7 @@
           }
         ],
         "title": "Report",
-        "weight": 60.0
+        "weight": 60
       }
     ],
     "bands": [
@@ -3775,13 +3775,13 @@
         "count": 3,
         "high": null,
         "label": "70+",
-        "low": 70.0
+        "low": 70
       },
       {
         "count": null,
-        "high": 69.0,
+        "high": 69,
         "label": "60-69",
-        "low": 60.0
+        "low": 60
       }
     ],
     "kind": "request_cohort",
@@ -3808,7 +3808,7 @@
   "a scale out of 10 rounded to half marks": {
     "at": [],
     "every": null,
-    "out_of": 10.0,
+    "out_of": 10,
     "points": [],
     "rounding": "step",
     "step": 0.5
@@ -3816,15 +3816,15 @@
   "a scale rounded to the educator's own grade points": {
     "at": [],
     "every": null,
-    "out_of": 7.0,
+    "out_of": 7,
     "points": [
-      1.0,
-      2.0,
-      3.0,
-      4.0,
-      5.0,
-      6.0,
-      7.0
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
     ],
     "rounding": "list",
     "step": null
@@ -4198,10 +4198,10 @@
   },
   "an educator's overall mark": {
     "comment": "A solid piece; [PERSON_1] is thanked.",
-    "criteria_mark": 62.0,
+    "criteria_mark": 62,
     "grade_scale": null,
     "kind": "submission_mark",
-    "mark": 64.0,
+    "mark": 64,
     "provenance": {
       "actor": {
         "kind": "educator",
@@ -4278,12 +4278,12 @@
         {
           "alt_text": false,
           "bytes": 550,
-          "height_pt": 160.0,
+          "height_pt": 160,
           "media_type": "image/png",
           "page": null,
           "placeholder": "[FIGURE_1]",
           "sha256": "0000000000000000000000000000000000000000000000000000000000000009",
-          "width_pt": 240.0
+          "width_pt": 240
         }
       ],
       "provenance": {
@@ -4322,18 +4322,18 @@
     "criteria_mark": 66.3,
     "grade_scale": {
       "at": [
-        2.0,
-        5.0,
-        8.0
+        2,
+        5,
+        8
       ],
-      "every": 10.0,
-      "out_of": 100.0,
+      "every": 10,
+      "out_of": 100,
       "points": [],
       "rounding": "pattern",
       "step": null
     },
     "kind": "submission_mark",
-    "mark": 65.0,
+    "mark": 65,
     "provenance": {
       "actor": {
         "kind": "educator",
@@ -4351,10 +4351,10 @@
   },
   "an overall mark taken as the one the AI-proposed levels imply, in a set": {
     "comment": null,
-    "criteria_mark": 64.0,
+    "criteria_mark": 64,
     "grade_scale": null,
     "kind": "submission_mark",
-    "mark": 64.0,
+    "mark": 64,
     "provenance": {
       "actor": {
         "kind": "educator",
@@ -4904,7 +4904,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -4913,7 +4913,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -4922,7 +4922,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -4931,7 +4931,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -4942,7 +4942,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Excellent, well-evidenced work throughout.",
-        "overall_mark": 78.0,
+        "overall_mark": 78,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -4986,7 +4986,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -4995,7 +4995,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -5004,7 +5004,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -5013,7 +5013,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -5024,7 +5024,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Good app, nice use of React.",
-        "overall_mark": 62.0,
+        "overall_mark": 62,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -5051,7 +5051,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -5060,7 +5060,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -5069,7 +5069,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -5078,7 +5078,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p62",
-            "mark": 62.0,
+            "mark": 62,
             "raw_criterion": null,
             "raw_label": "2:1 (62)",
             "raw_score": "62 / 100"
@@ -5089,7 +5089,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Solid work with a real user; tighten the code structure.",
-        "overall_mark": 57.0,
+        "overall_mark": 57,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -5125,7 +5125,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -5134,7 +5134,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -5143,7 +5143,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:2 (68)",
             "raw_score": "68 / 100"
@@ -5152,7 +5152,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -5163,7 +5163,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Very strong, ambitious project.",
-        "overall_mark": 76.0,
+        "overall_mark": 76,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -5206,7 +5206,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Thorough, prioritised requirements; design critically justified against alternatives.",
@@ -5214,7 +5214,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -5222,7 +5222,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -5230,7 +5230,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Requirements listed; design described with limited justification.",
@@ -5238,7 +5238,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -5246,7 +5246,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -5254,7 +5254,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -5262,7 +5262,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -5270,12 +5270,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Requirements and design",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Builds a working application that meets the requirements.",
@@ -5287,7 +5287,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "All requirements met; robust, well-structured code with thoughtful extras.",
@@ -5295,7 +5295,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -5303,7 +5303,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -5311,7 +5311,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Working core features; code quality inconsistent.",
@@ -5319,7 +5319,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -5327,7 +5327,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -5335,7 +5335,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -5343,7 +5343,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -5351,12 +5351,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Implementation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Tests the application and evaluates it against the requirements.",
@@ -5368,7 +5368,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Comprehensive testing strategy; critical evaluation with evidence.",
@@ -5376,7 +5376,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -5384,7 +5384,7 @@
               "label": "2:2 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -5392,7 +5392,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Planned testing of main features; limited evaluation.",
@@ -5400,7 +5400,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -5408,7 +5408,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -5416,7 +5416,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No meaningful testing.",
@@ -5424,7 +5424,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No meaningful testing.",
@@ -5432,12 +5432,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Testing and evaluation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Reflects on the process and relates it to professional practice.",
@@ -5449,7 +5449,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Critical, well-evidenced reflection with clear actions for future practice.",
@@ -5457,7 +5457,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -5465,7 +5465,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -5473,7 +5473,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Some reflection on challenges, with limited insight.",
@@ -5481,7 +5481,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -5489,7 +5489,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -5497,7 +5497,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No reflection.",
@@ -5505,7 +5505,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No reflection.",
@@ -5513,12 +5513,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Reflection and professional practice",
-          "weight": 25.0
+          "weight": 25
         }
       ],
       "id": "cmp-5001-cw1",
@@ -5676,7 +5676,7 @@
           "transformation": "recorded"
         },
         "submission_id": "sub-b",
-        "suggested_mark": 45.0,
+        "suggested_mark": 45,
         "verdict": "generous",
         "verdict_taken_from_ai": false
       }
@@ -5971,7 +5971,7 @@
       "level_from_other_criteria": false,
       "level_from_suggestion": null,
       "level_id": "p85",
-      "mark": 68.0,
+      "mark": 68,
       "recorded_at": "2026-01-15T09:35:00Z",
       "taken_in_set": null
     },
@@ -6039,7 +6039,7 @@
         "comment": null,
         "criterion_id": "design",
         "level_id": "p85",
-        "mark": 85.0,
+        "mark": 85,
         "raw_criterion": null,
         "raw_label": "1ST (85)",
         "raw_score": "85 / 100"
@@ -6048,7 +6048,7 @@
         "comment": null,
         "criterion_id": "implementation",
         "level_id": "p85",
-        "mark": 85.0,
+        "mark": 85,
         "raw_criterion": null,
         "raw_label": "1ST (85)",
         "raw_score": "85 / 100"
@@ -6057,7 +6057,7 @@
         "comment": null,
         "criterion_id": "testing",
         "level_id": "p75",
-        "mark": 75.0,
+        "mark": 75,
         "raw_criterion": null,
         "raw_label": "1ST (75)",
         "raw_score": "75 / 100"
@@ -6066,7 +6066,7 @@
         "comment": null,
         "criterion_id": "reflection",
         "level_id": "p68",
-        "mark": 68.0,
+        "mark": 68,
         "raw_criterion": null,
         "raw_label": "2:1 (68)",
         "raw_score": "68 / 100"
@@ -6077,7 +6077,7 @@
     "kind": "original_assessment",
     "marker_label": "marker",
     "overall_comment": "Excellent, well-evidenced work throughout.",
-    "overall_mark": 78.0,
+    "overall_mark": 78,
     "provenance": {
       "actor": {
         "kind": "original_marker",
@@ -6121,7 +6121,7 @@
         "comment": null,
         "criterion_id": "design",
         "level_id": "p68",
-        "mark": 68.0,
+        "mark": 68,
         "raw_criterion": null,
         "raw_label": "2:1 (68)",
         "raw_score": "68 / 100"
@@ -6130,7 +6130,7 @@
         "comment": null,
         "criterion_id": "implementation",
         "level_id": "p68",
-        "mark": 68.0,
+        "mark": 68,
         "raw_criterion": null,
         "raw_label": "2:1 (68)",
         "raw_score": "68 / 100"
@@ -6139,7 +6139,7 @@
         "comment": null,
         "criterion_id": "testing",
         "level_id": "p55",
-        "mark": 55.0,
+        "mark": 55,
         "raw_criterion": null,
         "raw_label": "2:2 (55)",
         "raw_score": "55 / 100"
@@ -6148,7 +6148,7 @@
         "comment": null,
         "criterion_id": "reflection",
         "level_id": "p55",
-        "mark": 55.0,
+        "mark": 55,
         "raw_criterion": null,
         "raw_label": "2:2 (55)",
         "raw_score": "55 / 100"
@@ -6159,7 +6159,7 @@
     "kind": "original_assessment",
     "marker_label": "marker",
     "overall_comment": "Good app, nice use of React.",
-    "overall_mark": 62.0,
+    "overall_mark": 62,
     "provenance": {
       "actor": {
         "kind": "original_marker",
@@ -6186,7 +6186,7 @@
         "comment": null,
         "criterion_id": "design",
         "level_id": "p55",
-        "mark": 55.0,
+        "mark": 55,
         "raw_criterion": null,
         "raw_label": "2:2 (55)",
         "raw_score": "55 / 100"
@@ -6195,7 +6195,7 @@
         "comment": null,
         "criterion_id": "implementation",
         "level_id": "p55",
-        "mark": 55.0,
+        "mark": 55,
         "raw_criterion": null,
         "raw_label": "2:2 (55)",
         "raw_score": "55 / 100"
@@ -6204,7 +6204,7 @@
         "comment": null,
         "criterion_id": "testing",
         "level_id": "p55",
-        "mark": 55.0,
+        "mark": 55,
         "raw_criterion": null,
         "raw_label": "2:2 (55)",
         "raw_score": "55 / 100"
@@ -6213,7 +6213,7 @@
         "comment": null,
         "criterion_id": "reflection",
         "level_id": "p62",
-        "mark": 62.0,
+        "mark": 62,
         "raw_criterion": null,
         "raw_label": "2:1 (62)",
         "raw_score": "62 / 100"
@@ -6224,7 +6224,7 @@
     "kind": "original_assessment",
     "marker_label": "marker",
     "overall_comment": "Solid work with a real user; tighten the code structure.",
-    "overall_mark": 57.0,
+    "overall_mark": 57,
     "provenance": {
       "actor": {
         "kind": "original_marker",
@@ -6260,7 +6260,7 @@
         "comment": null,
         "criterion_id": "design",
         "level_id": "p85",
-        "mark": 85.0,
+        "mark": 85,
         "raw_criterion": null,
         "raw_label": "1ST (85)",
         "raw_score": "85 / 100"
@@ -6269,7 +6269,7 @@
         "comment": null,
         "criterion_id": "implementation",
         "level_id": "p75",
-        "mark": 75.0,
+        "mark": 75,
         "raw_criterion": null,
         "raw_label": "1ST (75)",
         "raw_score": "75 / 100"
@@ -6278,7 +6278,7 @@
         "comment": null,
         "criterion_id": "testing",
         "level_id": "p68",
-        "mark": 68.0,
+        "mark": 68,
         "raw_criterion": null,
         "raw_label": "2:2 (68)",
         "raw_score": "68 / 100"
@@ -6287,7 +6287,7 @@
         "comment": null,
         "criterion_id": "reflection",
         "level_id": "p75",
-        "mark": 75.0,
+        "mark": 75,
         "raw_criterion": null,
         "raw_label": "1ST (75)",
         "raw_score": "75 / 100"
@@ -6298,7 +6298,7 @@
     "kind": "original_assessment",
     "marker_label": "marker",
     "overall_comment": "Very strong, ambitious project.",
-    "overall_mark": 76.0,
+    "overall_mark": 76,
     "provenance": {
       "actor": {
         "kind": "original_marker",
@@ -6334,7 +6334,7 @@
         "comment": null,
         "criterion_id": "design",
         "level_id": "p85",
-        "mark": 85.0,
+        "mark": 85,
         "raw_criterion": null,
         "raw_label": "1ST (85)",
         "raw_score": "85 / 100"
@@ -6343,7 +6343,7 @@
         "comment": null,
         "criterion_id": "implementation",
         "level_id": "p85",
-        "mark": 85.0,
+        "mark": 85,
         "raw_criterion": null,
         "raw_label": "1ST (85)",
         "raw_score": "85 / 100"
@@ -6352,7 +6352,7 @@
         "comment": null,
         "criterion_id": "testing",
         "level_id": "p75",
-        "mark": 75.0,
+        "mark": 75,
         "raw_criterion": null,
         "raw_label": "1ST (75)",
         "raw_score": "75 / 100"
@@ -6361,7 +6361,7 @@
         "comment": null,
         "criterion_id": "reflection",
         "level_id": "p68",
-        "mark": 68.0,
+        "mark": 68,
         "raw_criterion": null,
         "raw_label": "2:1 (68)",
         "raw_score": "68 / 100"
@@ -6372,7 +6372,7 @@
     "kind": "original_assessment",
     "marker_label": "marker",
     "overall_comment": "Excellent, well-evidenced work throughout.",
-    "overall_mark": 78.0,
+    "overall_mark": 78,
     "provenance": {
       "actor": {
         "kind": "original_marker",
@@ -6416,7 +6416,7 @@
     ]
   },
   "quiz attempt fixture": {
-    "duration_seconds": 2376.0,
+    "duration_seconds": 2376,
     "group_id": "grp-a",
     "kind": "quiz_attempt",
     "provenance": {
@@ -6434,7 +6434,7 @@
     "raw_grade": "12.5 out of 20.0",
     "raw_started": "Wednesday, 1 January 2026, 4:27 PM",
     "reported_grade": 12.5,
-    "reported_max_grade": 20.0,
+    "reported_max_grade": 20,
     "responses": [
       {
         "comment": "Name the protocol, not only its job.",
@@ -6481,7 +6481,7 @@
       {
         "comment": null,
         "history": [],
-        "mark": 5.0,
+        "mark": 5,
         "question_id": "q2",
         "raw_mark": "5.0 out of 5.0",
         "response": "False",
@@ -6490,7 +6490,7 @@
       {
         "comment": null,
         "history": [],
-        "mark": 0.0,
+        "mark": 0,
         "question_id": "q3",
         "raw_mark": "0.0 out of 5.0",
         "response": "Keyboard; Printer",
@@ -6500,7 +6500,7 @@
     "submission_id": "sub-001"
   },
   "quiz attempt with no recorded mark for a response": {
-    "duration_seconds": 2376.0,
+    "duration_seconds": 2376,
     "group_id": "grp-a",
     "kind": "quiz_attempt",
     "provenance": {
@@ -6518,7 +6518,7 @@
     "raw_grade": "12.5 out of 20.0",
     "raw_started": "Wednesday, 1 January 2026, 4:27 PM",
     "reported_grade": 12.5,
-    "reported_max_grade": 20.0,
+    "reported_max_grade": 20,
     "responses": [
       {
         "comment": "Name the protocol, not only its job.",
@@ -6574,7 +6574,7 @@
       {
         "comment": null,
         "history": [],
-        "mark": 0.0,
+        "mark": 0,
         "question_id": "q3",
         "raw_mark": "0.0 out of 5.0",
         "response": "Keyboard; Printer",
@@ -6612,7 +6612,7 @@
         "group_id": "grp-a",
         "id": "q1-a",
         "key": "DNS",
-        "max_mark": 5.0,
+        "max_mark": 5,
         "number": 1,
         "raw_type": "Short answer",
         "scheme": "Full marks for DNS or Domain Name System; half for describing the job without the name.",
@@ -6624,7 +6624,7 @@
         "group_id": "grp-b",
         "id": "q1-b",
         "key": "DNS",
-        "max_mark": 5.0,
+        "max_mark": 5,
         "number": 1,
         "raw_type": "Short answer",
         "scheme": null,
@@ -6636,7 +6636,7 @@
         "group_id": null,
         "id": "q2",
         "key": "False",
-        "max_mark": 5.0,
+        "max_mark": 5,
         "number": 2,
         "raw_type": "True/False",
         "scheme": null,
@@ -6648,7 +6648,7 @@
         "group_id": null,
         "id": "q3",
         "key": "Keyboard; Scanner",
-        "max_mark": 5.0,
+        "max_mark": 5,
         "number": 3,
         "raw_type": "Multiple response",
         "scheme": "2.5 per correct choice, minus 2.5 per wrong choice, not below zero.",
@@ -6688,7 +6688,7 @@
         "group_id": "grp-a",
         "id": "q1-a",
         "key": "DNS",
-        "max_mark": 5.0,
+        "max_mark": 5,
         "number": 1,
         "raw_type": "Short answer",
         "scheme": "Full marks for DNS or Domain Name System; half for describing the job without the name.",
@@ -6700,7 +6700,7 @@
         "group_id": "grp-b",
         "id": "q1-b",
         "key": "DNS",
-        "max_mark": 5.0,
+        "max_mark": 5,
         "number": 1,
         "raw_type": "Short answer",
         "scheme": null,
@@ -6712,7 +6712,7 @@
         "group_id": null,
         "id": "q2",
         "key": "False",
-        "max_mark": 5.0,
+        "max_mark": 5,
         "number": 2,
         "raw_type": "Drag and drop",
         "scheme": null,
@@ -6724,7 +6724,7 @@
         "group_id": null,
         "id": "q3",
         "key": "Keyboard; Scanner",
-        "max_mark": 5.0,
+        "max_mark": 5,
         "number": 3,
         "raw_type": "Multiple response",
         "scheme": "2.5 per correct choice, minus 2.5 per wrong choice, not below zero.",
@@ -6755,7 +6755,7 @@
         "group_id": null,
         "id": "q2",
         "key": "False",
-        "max_mark": 5.0,
+        "max_mark": 5,
         "number": 2,
         "raw_type": "True/False",
         "scheme": null,
@@ -6908,7 +6908,7 @@
             "label": "1ST (85)",
             "max_mark": null,
             "min_mark": null,
-            "points": 85.0
+            "points": 85
           },
           {
             "descriptor": "Thorough, prioritised requirements; design critically justified against alternatives.",
@@ -6916,7 +6916,7 @@
             "label": "1ST (75)",
             "max_mark": null,
             "min_mark": null,
-            "points": 75.0
+            "points": 75
           },
           {
             "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -6924,7 +6924,7 @@
             "label": "2:1 (68)",
             "max_mark": null,
             "min_mark": null,
-            "points": 68.0
+            "points": 68
           },
           {
             "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -6932,7 +6932,7 @@
             "label": "2:1 (62)",
             "max_mark": null,
             "min_mark": null,
-            "points": 62.0
+            "points": 62
           },
           {
             "descriptor": "Requirements listed; design described with limited justification.",
@@ -6940,7 +6940,7 @@
             "label": "2:2 (55)",
             "max_mark": null,
             "min_mark": null,
-            "points": 55.0
+            "points": 55
           },
           {
             "descriptor": "Some requirements listed; design largely undocumented.",
@@ -6948,7 +6948,7 @@
             "label": "3RD (48)",
             "max_mark": null,
             "min_mark": null,
-            "points": 48.0
+            "points": 48
           },
           {
             "descriptor": "Some requirements listed; design largely undocumented.",
@@ -6956,7 +6956,7 @@
             "label": "3RD (42)",
             "max_mark": null,
             "min_mark": null,
-            "points": 42.0
+            "points": 42
           },
           {
             "descriptor": "Requirements missing or unrelated to the brief.",
@@ -6964,7 +6964,7 @@
             "label": "FAIL (35)",
             "max_mark": null,
             "min_mark": null,
-            "points": 35.0
+            "points": 35
           },
           {
             "descriptor": "Requirements missing or unrelated to the brief.",
@@ -6972,12 +6972,12 @@
             "label": "FAIL (20)",
             "max_mark": null,
             "min_mark": null,
-            "points": 20.0
+            "points": 20
           }
         ],
-        "max_points": 100.0,
+        "max_points": 100,
         "title": "Requirements and design",
-        "weight": 25.0
+        "weight": 25
       },
       {
         "description": "Builds a working application that meets the requirements.",
@@ -6989,7 +6989,7 @@
             "label": "1ST (85)",
             "max_mark": null,
             "min_mark": null,
-            "points": 85.0
+            "points": 85
           },
           {
             "descriptor": "All requirements met; robust, well-structured code with thoughtful extras.",
@@ -6997,7 +6997,7 @@
             "label": "1ST (75)",
             "max_mark": null,
             "min_mark": null,
-            "points": 75.0
+            "points": 75
           },
           {
             "descriptor": "Most requirements met; well-structured, readable code.",
@@ -7005,7 +7005,7 @@
             "label": "2:1 (68)",
             "max_mark": null,
             "min_mark": null,
-            "points": 68.0
+            "points": 68
           },
           {
             "descriptor": "Most requirements met; well-structured, readable code.",
@@ -7013,7 +7013,7 @@
             "label": "2:1 (62)",
             "max_mark": null,
             "min_mark": null,
-            "points": 62.0
+            "points": 62
           },
           {
             "descriptor": "Working core features; code quality inconsistent.",
@@ -7021,7 +7021,7 @@
             "label": "2:2 (55)",
             "max_mark": null,
             "min_mark": null,
-            "points": 55.0
+            "points": 55
           },
           {
             "descriptor": "Partially working; significant requirements unmet.",
@@ -7029,7 +7029,7 @@
             "label": "3RD (48)",
             "max_mark": null,
             "min_mark": null,
-            "points": 48.0
+            "points": 48
           },
           {
             "descriptor": "Partially working; significant requirements unmet.",
@@ -7037,7 +7037,7 @@
             "label": "3RD (42)",
             "max_mark": null,
             "min_mark": null,
-            "points": 42.0
+            "points": 42
           },
           {
             "descriptor": "Application does not run or bears little relation to the design.",
@@ -7045,7 +7045,7 @@
             "label": "FAIL (35)",
             "max_mark": null,
             "min_mark": null,
-            "points": 35.0
+            "points": 35
           },
           {
             "descriptor": "Application does not run or bears little relation to the design.",
@@ -7053,12 +7053,12 @@
             "label": "FAIL (20)",
             "max_mark": null,
             "min_mark": null,
-            "points": 20.0
+            "points": 20
           }
         ],
-        "max_points": 100.0,
+        "max_points": 100,
         "title": "Implementation",
-        "weight": 25.0
+        "weight": 25
       },
       {
         "description": "Tests the application and evaluates it against the requirements.",
@@ -7070,7 +7070,7 @@
             "label": "1ST (85)",
             "max_mark": null,
             "min_mark": null,
-            "points": 85.0
+            "points": 85
           },
           {
             "descriptor": "Comprehensive testing strategy; critical evaluation with evidence.",
@@ -7078,7 +7078,7 @@
             "label": "1ST (75)",
             "max_mark": null,
             "min_mark": null,
-            "points": 75.0
+            "points": 75
           },
           {
             "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -7086,7 +7086,7 @@
             "label": "2:2 (68)",
             "max_mark": null,
             "min_mark": null,
-            "points": 68.0
+            "points": 68
           },
           {
             "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -7094,7 +7094,7 @@
             "label": "2:1 (62)",
             "max_mark": null,
             "min_mark": null,
-            "points": 62.0
+            "points": 62
           },
           {
             "descriptor": "Planned testing of main features; limited evaluation.",
@@ -7102,7 +7102,7 @@
             "label": "2:2 (55)",
             "max_mark": null,
             "min_mark": null,
-            "points": 55.0
+            "points": 55
           },
           {
             "descriptor": "Ad hoc manual testing only.",
@@ -7110,7 +7110,7 @@
             "label": "3RD (48)",
             "max_mark": null,
             "min_mark": null,
-            "points": 48.0
+            "points": 48
           },
           {
             "descriptor": "Ad hoc manual testing only.",
@@ -7118,7 +7118,7 @@
             "label": "3RD (42)",
             "max_mark": null,
             "min_mark": null,
-            "points": 42.0
+            "points": 42
           },
           {
             "descriptor": "No meaningful testing.",
@@ -7126,7 +7126,7 @@
             "label": "FAIL (35)",
             "max_mark": null,
             "min_mark": null,
-            "points": 35.0
+            "points": 35
           },
           {
             "descriptor": "No meaningful testing.",
@@ -7134,12 +7134,12 @@
             "label": "FAIL (20)",
             "max_mark": null,
             "min_mark": null,
-            "points": 20.0
+            "points": 20
           }
         ],
-        "max_points": 100.0,
+        "max_points": 100,
         "title": "Testing and evaluation",
-        "weight": 25.0
+        "weight": 25
       },
       {
         "description": "Reflects on the process and relates it to professional practice.",
@@ -7151,7 +7151,7 @@
             "label": "1ST (85)",
             "max_mark": null,
             "min_mark": null,
-            "points": 85.0
+            "points": 85
           },
           {
             "descriptor": "Critical, well-evidenced reflection with clear actions for future practice.",
@@ -7159,7 +7159,7 @@
             "label": "1ST (75)",
             "max_mark": null,
             "min_mark": null,
-            "points": 75.0
+            "points": 75
           },
           {
             "descriptor": "Insightful reflection linked to professional practice.",
@@ -7167,7 +7167,7 @@
             "label": "2:1 (68)",
             "max_mark": null,
             "min_mark": null,
-            "points": 68.0
+            "points": 68
           },
           {
             "descriptor": "Insightful reflection linked to professional practice.",
@@ -7175,7 +7175,7 @@
             "label": "2:1 (62)",
             "max_mark": null,
             "min_mark": null,
-            "points": 62.0
+            "points": 62
           },
           {
             "descriptor": "Some reflection on challenges, with limited insight.",
@@ -7183,7 +7183,7 @@
             "label": "2:2 (55)",
             "max_mark": null,
             "min_mark": null,
-            "points": 55.0
+            "points": 55
           },
           {
             "descriptor": "Descriptive account of what was done.",
@@ -7191,7 +7191,7 @@
             "label": "3RD (48)",
             "max_mark": null,
             "min_mark": null,
-            "points": 48.0
+            "points": 48
           },
           {
             "descriptor": "Descriptive account of what was done.",
@@ -7199,7 +7199,7 @@
             "label": "3RD (42)",
             "max_mark": null,
             "min_mark": null,
-            "points": 42.0
+            "points": 42
           },
           {
             "descriptor": "No reflection.",
@@ -7207,7 +7207,7 @@
             "label": "FAIL (35)",
             "max_mark": null,
             "min_mark": null,
-            "points": 35.0
+            "points": 35
           },
           {
             "descriptor": "No reflection.",
@@ -7215,12 +7215,12 @@
             "label": "FAIL (20)",
             "max_mark": null,
             "min_mark": null,
-            "points": 20.0
+            "points": 20
           }
         ],
-        "max_points": 100.0,
+        "max_points": 100,
         "title": "Reflection and professional practice",
-        "weight": 25.0
+        "weight": 25
       }
     ],
     "id": "cmp-5001-cw1",
@@ -7538,7 +7538,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -7547,7 +7547,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -7556,7 +7556,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -7565,7 +7565,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -7576,7 +7576,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Excellent, well-evidenced work throughout.",
-        "overall_mark": 78.0,
+        "overall_mark": 78,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -7620,7 +7620,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -7629,7 +7629,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -7638,7 +7638,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -7647,7 +7647,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -7658,7 +7658,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Good app, nice use of React.",
-        "overall_mark": 62.0,
+        "overall_mark": 62,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -7685,7 +7685,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -7694,7 +7694,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -7703,7 +7703,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p55",
-            "mark": 55.0,
+            "mark": 55,
             "raw_criterion": null,
             "raw_label": "2:2 (55)",
             "raw_score": "55 / 100"
@@ -7712,7 +7712,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p62",
-            "mark": 62.0,
+            "mark": 62,
             "raw_criterion": null,
             "raw_label": "2:1 (62)",
             "raw_score": "62 / 100"
@@ -7723,7 +7723,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Solid work with a real user; tighten the code structure.",
-        "overall_mark": 57.0,
+        "overall_mark": 57,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -7759,7 +7759,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -7768,7 +7768,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -7777,7 +7777,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:2 (68)",
             "raw_score": "68 / 100"
@@ -7786,7 +7786,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -7797,7 +7797,7 @@
         "kind": "original_assessment",
         "marker_label": "marker",
         "overall_comment": "Very strong, ambitious project.",
-        "overall_mark": 76.0,
+        "overall_mark": 76,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -7833,7 +7833,7 @@
             "comment": null,
             "criterion_id": "design",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -7842,7 +7842,7 @@
             "comment": null,
             "criterion_id": "implementation",
             "level_id": "p85",
-            "mark": 85.0,
+            "mark": 85,
             "raw_criterion": null,
             "raw_label": "1ST (85)",
             "raw_score": "85 / 100"
@@ -7851,7 +7851,7 @@
             "comment": null,
             "criterion_id": "testing",
             "level_id": "p75",
-            "mark": 75.0,
+            "mark": 75,
             "raw_criterion": null,
             "raw_label": "1ST (75)",
             "raw_score": "75 / 100"
@@ -7860,7 +7860,7 @@
             "comment": null,
             "criterion_id": "reflection",
             "level_id": "p68",
-            "mark": 68.0,
+            "mark": 68,
             "raw_criterion": null,
             "raw_label": "2:1 (68)",
             "raw_score": "68 / 100"
@@ -7871,7 +7871,7 @@
         "kind": "original_assessment",
         "marker_label": "second marker",
         "overall_comment": "Excellent, well-evidenced work throughout.",
-        "overall_mark": 78.0,
+        "overall_mark": 78,
         "provenance": {
           "actor": {
             "kind": "original_marker",
@@ -7914,7 +7914,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Thorough, prioritised requirements; design critically justified against alternatives.",
@@ -7922,7 +7922,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -7930,7 +7930,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Clear requirements; design justified with appropriate diagrams.",
@@ -7938,7 +7938,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Requirements listed; design described with limited justification.",
@@ -7946,7 +7946,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -7954,7 +7954,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Some requirements listed; design largely undocumented.",
@@ -7962,7 +7962,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -7970,7 +7970,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Requirements missing or unrelated to the brief.",
@@ -7978,12 +7978,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Requirements and design",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Builds a working application that meets the requirements.",
@@ -7995,7 +7995,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "All requirements met; robust, well-structured code with thoughtful extras.",
@@ -8003,7 +8003,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -8011,7 +8011,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Most requirements met; well-structured, readable code.",
@@ -8019,7 +8019,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Working core features; code quality inconsistent.",
@@ -8027,7 +8027,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -8035,7 +8035,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Partially working; significant requirements unmet.",
@@ -8043,7 +8043,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -8051,7 +8051,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "Application does not run or bears little relation to the design.",
@@ -8059,12 +8059,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Implementation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Tests the application and evaluates it against the requirements.",
@@ -8076,7 +8076,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Comprehensive testing strategy; critical evaluation with evidence.",
@@ -8084,7 +8084,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -8092,7 +8092,7 @@
               "label": "2:2 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Systematic testing, including automated tests; evaluation against requirements.",
@@ -8100,7 +8100,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Planned testing of main features; limited evaluation.",
@@ -8108,7 +8108,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -8116,7 +8116,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Ad hoc manual testing only.",
@@ -8124,7 +8124,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No meaningful testing.",
@@ -8132,7 +8132,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No meaningful testing.",
@@ -8140,12 +8140,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Testing and evaluation",
-          "weight": 25.0
+          "weight": 25
         },
         {
           "description": "Reflects on the process and relates it to professional practice.",
@@ -8157,7 +8157,7 @@
               "label": "1ST (85)",
               "max_mark": null,
               "min_mark": null,
-              "points": 85.0
+              "points": 85
             },
             {
               "descriptor": "Critical, well-evidenced reflection with clear actions for future practice.",
@@ -8165,7 +8165,7 @@
               "label": "1ST (75)",
               "max_mark": null,
               "min_mark": null,
-              "points": 75.0
+              "points": 75
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -8173,7 +8173,7 @@
               "label": "2:1 (68)",
               "max_mark": null,
               "min_mark": null,
-              "points": 68.0
+              "points": 68
             },
             {
               "descriptor": "Insightful reflection linked to professional practice.",
@@ -8181,7 +8181,7 @@
               "label": "2:1 (62)",
               "max_mark": null,
               "min_mark": null,
-              "points": 62.0
+              "points": 62
             },
             {
               "descriptor": "Some reflection on challenges, with limited insight.",
@@ -8189,7 +8189,7 @@
               "label": "2:2 (55)",
               "max_mark": null,
               "min_mark": null,
-              "points": 55.0
+              "points": 55
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -8197,7 +8197,7 @@
               "label": "3RD (48)",
               "max_mark": null,
               "min_mark": null,
-              "points": 48.0
+              "points": 48
             },
             {
               "descriptor": "Descriptive account of what was done.",
@@ -8205,7 +8205,7 @@
               "label": "3RD (42)",
               "max_mark": null,
               "min_mark": null,
-              "points": 42.0
+              "points": 42
             },
             {
               "descriptor": "No reflection.",
@@ -8213,7 +8213,7 @@
               "label": "FAIL (35)",
               "max_mark": null,
               "min_mark": null,
-              "points": 35.0
+              "points": 35
             },
             {
               "descriptor": "No reflection.",
@@ -8221,12 +8221,12 @@
               "label": "FAIL (20)",
               "max_mark": null,
               "min_mark": null,
-              "points": 20.0
+              "points": 20
             }
           ],
-          "max_points": 100.0,
+          "max_points": 100,
           "title": "Reflection and professional practice",
-          "weight": 25.0
+          "weight": 25
         }
       ],
       "id": "cmp-5001-cw1",
@@ -8384,7 +8384,7 @@
           "transformation": "recorded"
         },
         "submission_id": "sub-b",
-        "suggested_mark": 45.0,
+        "suggested_mark": 45,
         "verdict": "generous",
         "verdict_taken_from_ai": false
       }
@@ -8440,27 +8440,27 @@
         "levels": [
           {
             "label": "1ST (85)",
-            "points": 85.0
+            "points": 85
           },
           {
             "label": "2:1 (68)",
-            "points": 68.0
+            "points": 68
           }
         ],
-        "max_points": 100.0,
+        "max_points": 100,
         "name": "REQUIREMENTS",
-        "weight": 25.0
+        "weight": 25
       },
       {
         "levels": [],
-        "max_points": 100.0,
+        "max_points": 100,
         "name": "TESTING",
-        "weight": 75.0
+        "weight": 75
       }
     ],
     "differing": 1,
     "kind": "embedded_rubric",
-    "max": 100.0,
+    "max": 100,
     "provenance": {
       "actor": {
         "kind": "moderator",
@@ -8560,7 +8560,7 @@
         "comment": null,
         "criterion_id": "design",
         "level_id": null,
-        "mark": 85.0,
+        "mark": 85,
         "raw_criterion": null,
         "raw_label": "Merit+",
         "raw_score": "85 / 100"
@@ -8569,7 +8569,7 @@
         "comment": null,
         "criterion_id": "implementation",
         "level_id": "p85",
-        "mark": 85.0,
+        "mark": 85,
         "raw_criterion": null,
         "raw_label": "1ST (85)",
         "raw_score": "85 / 100"
@@ -8578,7 +8578,7 @@
         "comment": null,
         "criterion_id": "testing",
         "level_id": "p75",
-        "mark": 75.0,
+        "mark": 75,
         "raw_criterion": null,
         "raw_label": "1ST (75)",
         "raw_score": "75 / 100"
@@ -8587,7 +8587,7 @@
         "comment": null,
         "criterion_id": "reflection",
         "level_id": "p68",
-        "mark": 68.0,
+        "mark": 68,
         "raw_criterion": null,
         "raw_label": "2:1 (68)",
         "raw_score": "68 / 100"
@@ -8598,7 +8598,7 @@
     "kind": "original_assessment",
     "marker_label": "marker",
     "overall_comment": "Excellent, well-evidenced work throughout.",
-    "overall_mark": 78.0,
+    "overall_mark": 78,
     "provenance": {
       "actor": {
         "kind": "original_marker",

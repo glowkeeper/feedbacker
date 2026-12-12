@@ -1,7 +1,5 @@
 /**
- * Sampled members are selected by identifier tokens; nothing else is opened.
- * A port of `core/tests/test_archive.py`. Its "missing single file source"
- * test has no counterpart: in the browser a source is a file the moderator has
+ * Sampled members are selected by identifier tokens; nothing else is opened. A source is a file the moderator has
  * already chosen, so it can't be missing.
  */
 
@@ -88,7 +86,7 @@ test("problem messages never contain real names", async () => {
   for (const secret of ["QUILL", "Quill", "100200301"]) expect(text).not.toContain(secret);
 });
 
-// --- Beyond the Python tests: what "never opened" means here ---------------------------
+// --- What "never opened" means here ---------------------------
 
 test("listing and selecting read only the archive's directory; only the selected member is read", async () => {
   const bytes = makeZip({ "100200301 - A - x.docx": "x".repeat(50_000), "100200399 - OTHER - y.docx": "y".repeat(50_000) });

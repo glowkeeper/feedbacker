@@ -1,11 +1,10 @@
 /**
- * Deterministic, local text extraction from typed docx and pdf files: a port
- * of `core/src/feedbacker_core/extract.py`.
+ * Deterministic, local text extraction from typed docx and pdf files.
  *
  * Extraction never calls a model, never reads document metadata, and fails
  * clearly rather than returning partial text that looks complete. Structure is
  * kept as blocks (headings, paragraphs, table rows) with offsets into the text,
- * counted in code points as in Python, and page numbers for PDFs.
+ * counted in code points and page numbers for PDFs.
  *
  * Figures (embedded images) are marked in the text where they were, each by
  * its placeholder (`[FIGURE_1]`…) as a block of its own, and their bytes are
@@ -23,7 +22,7 @@ import type { ImageBox, PageContent } from "./pdf/page.ts";
 import { cleanable, withoutMetadata } from "./imageMetadata.ts";
 import { encodePng } from "./png.ts";
 import { extractTextLines, type Line } from "./pdf/text.ts";
-import { pyRound, pyStrip } from "./pytext.ts";
+import { roundTo } from "./strings.ts";
 import { codePointLength } from "./text.ts";
 
 export const EXTRACTOR: Actor = { kind: "system", label: "feedbacker extract" };
@@ -88,9 +87,9 @@ class Builder {
   figure(widthPt: number, heightPt: number, page: number | null, image: { bytes: Uint8Array; mediaType: string } | null, alt = ""): void {
     const placeholder = `[FIGURE_${this.figures.length + 1}]`;
     this.add("figure", placeholder, null, page);
-    const hasAlt = pyStrip(alt) !== "";
+    const hasAlt = alt.trim() !== "";
     if (hasAlt) this.add("paragraph", `${ALT_TEXT_PREFIX} ${alt}`, null, page);
-    this.figures.push({ placeholder, page, alt_text: hasAlt, width_pt: pyRound(widthPt, 1), height_pt: pyRound(heightPt, 1), media_type: image?.mediaType ?? null, sha256: image ? sha256Bytes(image.bytes) : null, bytes: image?.bytes.length ?? null });
+    this.figures.push({ placeholder, page, alt_text: hasAlt, width_pt: roundTo(widthPt, 1), height_pt: roundTo(heightPt, 1), media_type: image?.mediaType ?? null, sha256: image ? sha256Bytes(image.bytes) : null, bytes: image?.bytes.length ?? null });
     if (image) this.figureBytes.set(placeholder, image.bytes);
   }
 
@@ -100,7 +99,7 @@ class Builder {
   }
 
   add(kind: Block["kind"], content: string, level: number | null = null, page: number | null = null): void {
-    const stripped = pyStrip(content);
+    const stripped = content.trim();
     if (!stripped) return;
     if (this.text) {
       this.text += "\n\n";
@@ -230,7 +229,7 @@ async function extractPdf(bytes: Uint8Array, out: Builder): Promise<void> {
   }
 }
 
-/** Python's `statistics.median`. */
+/** The median of a list of numbers. */
 function median(values: number[]): number {
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
@@ -238,7 +237,7 @@ function median(values: number[]): number {
 }
 
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
-const visible = (line: Line) => line.chars.filter((c) => pyStrip(c.text) !== "");
+const visible = (line: Line) => line.chars.filter((c) => c.text.trim() !== "");
 
 /** A page's pictures (not stencil masks) big enough to be figures, top to bottom (then left to right); smaller pictures are counted as left out. */
 function figuresOf(page: PageContent, out: Builder): ImageBox[] {
@@ -275,7 +274,7 @@ async function addPdfLines(lines: Line[], figures: ImageBox[], page: number, out
       while (next < figures.length && figures[next].top < line.top) await addPdfFigure(figures[next++], page, out);
       previousBottom = null;
     }
-    const text = pyStrip(line.text);
+    const text = line.text.trim();
     const lineSizes = visible(line).map((c) => c.size);
     const size = lineSizes.length ? mean(lineSizes) : body;
     const isHeading = body && size >= body * 1.15 && codePointLength(text) <= 120;

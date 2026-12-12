@@ -1,14 +1,5 @@
 /**
- * Rules-based anonymisation, moderator review, approval, and the AI gate.
- * A port of `core/tests/test_anonymise.py`.
- *
- * Its two command-line tests check the Python command line's output and
- * argument parsing. The behaviour behind them (rules added and kept, review
- * with and without real values, approving several submissions) is tested
- * here; parsing `--redact value=KIND` stays with the Python command line.
- *
- * The gate tests in `test_reading.py` need the reading run, so they are
- * ported with it; the gate itself is tested here, including that a
+ * Rules-based anonymisation, moderator review, approval, and the AI gate: the gate itself is tested here, including that a
  * refusal reaches no proxy or network.
  */
 
@@ -36,6 +27,7 @@ import {
   type Detector,
   type Workspace,
 } from "../src/core/index.ts";
+import { fold } from "../src/core/strings.ts";
 import { makeZip, PACK, packFile } from "./builders.ts";
 import { newWorkspace } from "./proxyHarness.ts";
 
@@ -218,7 +210,7 @@ test("short names and single names are redacted", () => {
   expect(run("Mononym Bo said.", keyWith("BO"))).toBe("Mononym [STUDENT_A] said.");
 });
 
-// --- What the command line shows (its output format stays in Python) ----------------------
+// --- What the review shows ----------------------
 
 test("review without values shows no real values; with them, a warning first", async () => {
   await updateRules(ws, { names: ["Sam"], organisations: ["Northwind Widgets Ltd"], redact: { aquill99: "USERNAME" }, ignore: ["20260115"] });
@@ -239,13 +231,12 @@ test("a redaction kind must be 2–12 capital letters", async () => {
 });
 
 test("a redaction kind ending in a newline is refused, when added or when read", async () => {
-  // Python accepts "AB\n" here, then fails on the token "[AB\n_1]" when anonymising.
   await expect(updateRules(ws, { redact: { x: "AB\n" } })).rejects.toThrow("must be 2–12 capital letters");
   await ws.writeJson(RULES, { redact: { x: "AB\n" } }, { private: true });
   await expect(anonymiseWorkspace(ws)).rejects.toThrow("redaction kind 'AB\n' must be 2–12 capital letters");
 });
 
-// --- Beyond the Python tests -------------------------------------------------------------------
+// --- More cases -------------------------------------------------------------------
 
 test("a refusal at the gate reaches no proxy or network", async () => {
   await anonymiseWorkspace(ws);
@@ -255,10 +246,24 @@ test("a refusal at the gate reaches no proxy or network", async () => {
   expect(calls.length).toBe(before);
 });
 
-test("case-insensitive matching follows Python: İ matches i, ı matches I, and ſ matches s", () => {
-  // Results checked with Python. "ıSLA" starts lowercase, so the single part isn't kept.
+test("case-insensitive matching: İ matches i, ı matches I, and ſ matches s", () => {
+  // "ıSLA" starts lowercase, so the single part isn't kept.
   expect(run("İsla and ıSLA met Sam.", keyWith("Isla Moss"), { names: ["ſam"] })).toBe("[STUDENT_A] and ıSLA met [PERSON_1].");
   expect(run("ISLA and Isla Moss and İSLA MOSS", keyWith("ısla moss"))).toBe("[STUDENT_A] and [STUDENT_A] and [STUDENT_A]");
+});
+
+test("accented and non-Latin names are redacted, in any case, and only as whole words", () => {
+  expect(run("José Álvarez wrote this. ÁLVAREZ, JOSÉ agreed.", keyWith("José Álvarez"))).toBe("[STUDENT_A] wrote this. [STUDENT_A] agreed.");
+  expect(run("Иван Петров и ПЕТРОВ, ИВАН.", keyWith("Иван Петров"))).toBe("[STUDENT_A] и [STUDENT_A].");
+  expect(run("Σοφία Παππά, ΠΑΠΠΆ Σοφία", keyWith("Σοφία Παππά"))).toBe("[STUDENT_A], [STUDENT_A]");
+  expect(run("李明 wrote this.", keyWith("李明"))).toBe("[STUDENT_A] wrote this.");
+  // a name inside a longer word is not a name
+  expect(run("Zoëlle and Zoë met. Mozoë too.", keyWith("Zoë Hart"), { names: [] })).toBe("Zoëlle and [STUDENT_A] met. Mozoë too.");
+});
+
+test("identifiers are redacted whatever digits they are written in", () => {
+  const key = keyWith("Avery Quill");
+  expect(run("Student 100200301 and ١٠٠٢٠٠٣٠١ here.", key)).toBe("Student [ID_1] and [ID_2] here.");
 });
 
 test("offsets count code points, so text after emoji is redacted in the right place", async () => {
@@ -269,9 +274,16 @@ test("offsets count code points, so text after emoji is redacted in the right pl
   expect(apply(text, spans, key)[0]).toBe("🙂🙂 [STUDENT_A] 🙂 [EMAIL_1]");
 });
 
-test("tokens compare values with Python's casefold (ß matches SS)", () => {
+test("tokens compare values folded for case (ß matches SS)", () => {
   const key = keyWith("Avery Quill");
   expect(run("Straße GmbH and STRASSE GMBH", key, { organisations: ["Straße GmbH", "STRASSE GMBH"] })).toBe("[ORG_1] and [ORG_1]");
+});
+
+test("ß and ss match each other, in any case, and Greek final sigma folds with sigma", () => {
+  expect(run("STRASSE GMBH and Straße GmbH", keyWith("Avery Quill"), { organisations: ["Straße GmbH"] })).toBe("[ORG_1] and [ORG_1]");
+  expect(run("STRASSE GMBH and Straße GmbH", keyWith("Avery Quill"), { organisations: ["STRASSE GMBH"] })).toBe("[ORG_1] and [ORG_1]");
+  expect(fold("ΟΣ")).toBe(fold("οσ"));
+  expect(fold("Όδυσσεύς")).toBe(fold("ΌΔΥΣΣΕΎΣ"));
 });
 
 test("an empty value to redact is refused clearly", async () => {

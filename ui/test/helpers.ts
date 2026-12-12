@@ -19,7 +19,7 @@ const T0 = Date.UTC(2026, 0, 15, 9, 0);
 export const MODERATOR: Actor = { kind: "moderator", label: "moderator" };
 export const MODEL: Actor = { kind: "model", label: "test-model" };
 
-/** A timestamp `minutes` after the fixtures' start time, as Python writes it. */
+/** A timestamp `minutes` after the fixtures' start time. */
 export const t = (minutes: number) => new Date(T0 + minutes * 60_000).toISOString().replace(".000Z", "Z");
 export const h = sha256Text;
 

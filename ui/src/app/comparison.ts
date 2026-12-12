@@ -7,7 +7,7 @@
  */
 
 import { describeBetween, entryMark, impliedOverall, type Criterion, type Level, type OriginalCriterionMark } from "../core/index.ts";
-import { pyFormatG } from "../core/pytext.ts";
+import { formatNumber } from "../core/strings.ts";
 import type { Review } from "./review.ts";
 
 export interface Cell {
@@ -27,7 +27,7 @@ export interface CriterionComparison {
 }
 
 const levelOf = (c: Criterion, id: string | null) => (id === null ? null : (c.levels.find((l) => l.id === id) ?? null));
-const points = (n: number) => pyFormatG(n);
+const points = (n: number) => formatNumber(n);
 const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 
 /**
@@ -118,11 +118,11 @@ export interface OverallComparison {
   ai: string | null; // implied by the AI's levels (never a mark); null when there is no AI reading
 }
 
-const outOf100 = (n: number) => `${pyFormatG(n)} / 100`;
+const outOf100 = (n: number) => `${formatNumber(n)} / 100`;
 const against = (n: number, yours: { mark: number } | { missing: string }) => {
   if (!("mark" in yours)) return "";
   const diff = Math.round((n - yours.mark) * 10) / 10;
-  return diff === 0 ? "; the same as your marks imply" : `; ${pyFormatG(Math.abs(diff))} ${diff > 0 ? "above" : "below"} what your marks imply`;
+  return diff === 0 ? "; the same as your marks imply" : `; ${formatNumber(Math.abs(diff))} ${diff > 0 ? "above" : "below"} what your marks imply`;
 };
 
 /** The overall marks beside the criteria: the marker's as awarded, that implied by the moderator's marks, and that implied by the AI's levels. */
@@ -145,13 +145,13 @@ export function compareOverall(review: Review): OverallComparison | null {
       ? `${outOf100(yours.mark)}, implied by your marks`
       : judged < criteria.length
         ? `Not yet: ${judged} of ${criteria.length} criteria judged`
-        : `Can't be worked out: ${yours.missing}`) + (suggested !== null ? `; your suggested mark: ${pyFormatG(suggested)}` : "");
+        : `Can't be worked out: ${yours.missing}`) + (suggested !== null ? `; your suggested mark: ${formatNumber(suggested)}` : "");
   const markers = review.markings.map((m) => ({
     marker: m.marker_label,
     text:
       m.overall_mark === null
         ? "No overall mark"
-        : `${m.raw_overall || pyFormatG(m.overall_mark)}, as awarded${m.raw_rubric_total ? ` (rubric total ${m.raw_rubric_total})` : ""}${against(m.overall_mark, yours)}`,
+        : `${m.raw_overall || formatNumber(m.overall_mark)}, as awarded${m.raw_rubric_total ? ` (rubric total ${m.raw_rubric_total})` : ""}${against(m.overall_mark, yours)}`,
   }));
   let ai: string | null = null;
   if (review.readings.size) {

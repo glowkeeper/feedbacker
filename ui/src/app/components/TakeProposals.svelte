@@ -6,7 +6,7 @@
    */
   import { tick } from "svelte";
   import { proposalsToTake, takeProposals, type NotTaken, type ProposedSubmission, type Workspace } from "../../core/index.ts";
-  import { pyFormatG } from "../../core/pytext.ts";
+  import { formatNumber } from "../../core/strings.ts";
   import { problemsOf } from "../forms.ts";
   import { proposalGroups } from "../notListed.ts";
   import { asDone } from "../messages.ts";
@@ -140,7 +140,7 @@
                   {#each r.proposals as p (p.criterionId)}<p><span>{p.title}:</span> {p.rationale}</p>{/each}
                 </details>
               </td>
-              <td>{r.provisional === null ? noMarkWhy(r) : pyFormatG(r.provisional)}{r.provisionalWorked !== null && r.provisionalWorked !== r.provisional ? ` (${pyFormatG(r.provisionalWorked)} before rounding)` : ""}</td>
+              <td>{r.provisional === null ? noMarkWhy(r) : formatNumber(r.provisional)}{r.provisionalWorked !== null && r.provisionalWorked !== r.provisional ? ` (${formatNumber(r.provisionalWorked)} before rounding)` : ""}</td>
               <td class={r.left.length ? "attention" : "done"}>
                 {#if r.left.length}
                   {#each r.left as l (l.criterionId)}

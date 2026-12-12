@@ -52,12 +52,12 @@ test("weights: a percentage per criterion (a % is allowed), empty boxes left out
   expect(problemsIn(() => weightsFrom({ implementation: "lots" }, titles))).toEqual(["the weight for Implementation must be a number, not 'lots'"]);
 });
 
-test("numbers follow Python's float(), as the command line does: no hex or binary, and never inf or nan", () => {
+test("numbers are plain digits: no hex or binary, and never inf or nan", () => {
   for (const bad of ["0x10", "0b10", "0o7", "1e", "--1", "inf", "nan", "-Infinity"]) {
     expect(problemsIn(() => weightsFrom({ design: bad }, titles)), bad).toHaveLength(1);
     expect(problemsIn(() => pointsFrom({ design: bad }, titles)), bad).toEqual([`the mark for Design must be a number, not '${bad}'`]);
   }
-  expect([...weightsFrom({ implementation: "1_0", design: "1e1" }, titles)]).toEqual([["implementation", 10], ["design", 10]]);
+  expect([...weightsFrom({ design: "1e1" }, titles)]).toEqual([["design", 10]]);
 });
 
 test("the running total of weights: only while every box could be saved (never inf or nan)", () => {

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { approveFeedbackSet, approveSubmission, criterionText, exportMarking, exportMarkingReidentified, feedbackExceptions, feedbackText, waitingOf, type WaitingFeedback, type Workspace } from "../../core/index.ts";
-  import { pyFormatG } from "../../core/pytext.ts";
+  import { formatNumber } from "../../core/strings.ts";
   import { problemsOf } from "../forms.ts";
   import type { EditRequest } from "../feedbackWork.ts";
   import { approvalRows, STATUS_TEXT, type ApprovalRow } from "../markingExportView.ts";
@@ -227,10 +227,10 @@
               {#each waiting as w (w.id)}
                 <tr>
                   <th scope="row">{w.label}</th>
-                  <td>{pyFormatG(w.feedback.mark)}</td>
+                  <td>{formatNumber(w.feedback.mark)}</td>
                   <td>
                     {#each w.feedback.criteria as c, i (i)}
-                      <p><span>{c.title}{c.mark !== null ? ` (${pyFormatG(c.mark)})` : ""}:</span> {c.feedback}</p>
+                      <p><span>{c.title}{c.mark !== null ? ` (${formatNumber(c.mark)})` : ""}:</span> {c.feedback}</p>
                     {/each}
                     <p><span>Overall:</span> {w.feedback.overall}</p>
                   </td>
@@ -290,12 +290,12 @@
           {:else}
             <p class={r.status === "approved" ? "done" : "attention"}>{STATUS_TEXT[r.status]}{heldWhy(r.id) ? `. ${heldWhy(r.id)}` : ""}</p>
             <div class="receive-part">
-              <p><strong>Overall mark: {pyFormatG(f.mark)}</strong></p>
-              {#if r.status === "approved"}<button type="button" onclick={() => copy("the mark", pyFormatG(f.mark))}>Copy the mark</button>{/if}
+              <p><strong>Overall mark: {formatNumber(f.mark)}</strong></p>
+              {#if r.status === "approved"}<button type="button" onclick={() => copy("the mark", formatNumber(f.mark))}>Copy the mark</button>{/if}
             </div>
             {#each f.criteria as c, i (i)}
               <div class="receive-part">
-                <h4>{c.title}{c.mark !== null ? `: ${pyFormatG(c.mark)}${c.outOf !== null ? ` out of ${pyFormatG(c.outOf)}` : ""}` : ""}</h4>
+                <h4>{c.title}{c.mark !== null ? `: ${formatNumber(c.mark)}${c.outOf !== null ? ` out of ${formatNumber(c.outOf)}` : ""}` : ""}</h4>
                 <p class="feedback-text">{c.feedback}</p>
                 <div class="actions">
                   <button type="button" onclick={() => onEdit({ submissionId: r.id, part: { criterion: i, title: c.title } })}>Edit this feedback<span class="visually-hidden"> on {c.title}</span></button>

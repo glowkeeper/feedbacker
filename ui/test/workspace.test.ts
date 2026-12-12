@@ -1,11 +1,7 @@
 /**
- * Workspaces stay outside git and keep the pseudonym key private. A port of
- * `core/tests/test_workspace.py`, run end to end against the real proxy code
- * (in-process), plus what the browser workflow adds.
- *
- * Intended difference: Python takes a workspace *name* under a root folder;
- * the app takes the full *path* the moderator chooses, because the proxy
- * creates it by path. Name rules still apply to the last part of the path.
+ * Workspaces stay outside git and keep the pseudonym key private, run end to end against the real proxy code
+ * (in-process), plus what the browser workflow adds. The app takes the full *path* the moderator chooses,
+ * because the proxy creates it by path; name rules apply to the last part of the path.
  */
 
 import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -38,7 +34,7 @@ async function created(options: Parameters<typeof createWorkspace>[2] = {}) {
   return { client, calls, root, registration, fs, open: () => openWorkspace(fs, client) };
 }
 
-// --- The Python tests ------------------------------------------------------------
+// --- The workspace ------------------------------------------------------------
 
 test("create and open", async () => {
   const { open, registration } = await created({ retention_days: 60, retention_source: "terms" });
@@ -162,7 +158,7 @@ describe("opening", () => {
     await expect(open()).rejects.toThrow("permissions were loosened on the workspace folder itself");
   });
 
-  test("a workspace made by the command line can be registered and opened", async () => {
+  test("an existing workspace can be registered and opened", async () => {
     const { client } = realProxy();
     const root = join(tempDir(), "from-cli");
     const cli = new NodeFileSystem(root);
@@ -176,7 +172,7 @@ describe("opening", () => {
 });
 
 describe("writing", () => {
-  test("records are written as the Python core writes them", async () => {
+  test("records are written in the workspace's JSON format", async () => {
     const ws = await (await created()).open();
     await ws.writeJson("request.json", { kind: "moderation_request", note: "Zoë 🙂" });
     expect(await ws.fs.readText("request.json")).toBe('{\n  "kind": "moderation_request",\n  "note": "Zoë 🙂"\n}\n');
@@ -242,7 +238,7 @@ describe("deleting", () => {
 });
 
 describe("the pseudonym key", () => {
-  test("tokens are stable, append-only and case-insensitive (as Python's casefold)", () => {
+  test("tokens are stable, append-only and case-insensitive", () => {
     const key = PseudonymKey.parse({});
     expect(tokenFor(key, "ORG", "Acme Ltd")).toBe("[ORG_1]");
     expect(tokenFor(key, "ORG", "ACME LTD")).toBe("[ORG_1]");

@@ -4,7 +4,7 @@
  */
 
 import { ENDING_IN_2_5_8, GradeScale } from "../core/index.ts";
-import { pyFormatG } from "../core/pytext.ts";
+import { formatNumber } from "../core/strings.ts";
 import { FormProblem, parseMark } from "./forms.ts";
 
 export type RoundingChoice = "none" | "ending" | "step" | "pattern" | "list";
@@ -28,12 +28,12 @@ const numbers = (text: string, what: string): number[] =>
 
 /** A saved scale as the form shows it. Marks ending in 2, 5 or 8 are the choice of that name, and any other pattern is a pattern. */
 export function formOf(scale: GradeScale): GradeScaleForm {
-  const form: GradeScaleForm = { ...blankForm(), outOf: pyFormatG(scale.out_of) };
-  if (scale.rounding === "step") return { ...form, rounding: "step", step: pyFormatG(scale.step!) };
-  if (scale.rounding === "list") return { ...form, rounding: "list", points: scale.points.map(pyFormatG).join(", ") };
+  const form: GradeScaleForm = { ...blankForm(), outOf: formatNumber(scale.out_of) };
+  if (scale.rounding === "step") return { ...form, rounding: "step", step: formatNumber(scale.step!) };
+  if (scale.rounding === "list") return { ...form, rounding: "list", points: scale.points.map(formatNumber).join(", ") };
   if (scale.rounding === "pattern") {
     const ending = scale.every === ENDING_IN_2_5_8.every && scale.at.join() === ENDING_IN_2_5_8.at.join();
-    return { ...form, rounding: ending ? "ending" : "pattern", every: pyFormatG(scale.every!), at: scale.at.map(pyFormatG).join(", ") };
+    return { ...form, rounding: ending ? "ending" : "pattern", every: formatNumber(scale.every!), at: scale.at.map(formatNumber).join(", ") };
   }
   return form;
 }

@@ -11,11 +11,7 @@ This note describes intended practice. It is not a claim of legal, regulatory,
 or institutional compliance.
 
 Feedbacker runs as a browser app served by a local Feedbacker proxy
-([ADR 0004](decisions/0004-typescript-browser-core-and-local-proxy.md)). The
-Python command line, kept as the reference implementation, follows the same
-rules and uses the same workspace layout.
-Where the browser app handles something differently, the difference is stated
-beside the rule.
+([ADR 0004](decisions/0004-typescript-browser-core-and-local-proxy.md)).
 
 ## Before using real material
 
@@ -68,8 +64,7 @@ quote anonymised text, is classified at least as highly as its source.
   trade-off is told where it is made. A workspace made on its own is a module
   of one. Everything that decides what may be sent (the approvals, the
   anonymised text, the sample and the records) stays in each assessment, and
-  deleting a module deletes its folder and so every assessment in it. The Python
-  command line does not open a module or an assessment in one.
+  deleting a module deletes its folder and so every assessment in it.
 - The application refuses to open or create a workspace inside a git working
   tree.
   - In the browser app, this check is made by the local proxy, because a
@@ -84,13 +79,12 @@ quote anonymised text, is classified at least as highly as its source.
     the workspaces folder (`feedbacker-workspaces.json`), and the app keeps
     the folder the educator chooses only if it holds that ID, since it can't
     learn the chosen folder's path.
-  - An existing workspace, such as one made by the command line, is
+  - An existing workspace is
     registered by its path, and the proxy makes the same checks.
   - To show the educator's workspaces, the proxy lists those it has
     registered, with what each one's manifest says (its name, type, when it
     was created and its keep-for period; an older manifest without a type or
-    period is a moderation kept for the default 90 days, as the command line
-    reads it). It reads only the manifest, never a workspace's records. The app works out each workspace's progress
+    period is a moderation kept for the default 90 days). It reads only the manifest, never a workspace's records. The app works out each workspace's progress
     itself, from the workspace's files.
   - The app opens only folders the proxy has confirmed as registered. The
     proxy re-checks the registered path each time and refuses it if the path
@@ -341,7 +335,7 @@ leaves the machine**:
   a record written when it was called something else still loads, and is written with
   the new name when it is saved again).
 - Every model call obtains text only through the approval gate
-  (`feedbacker_core.boundary`), which refuses anything that is not exactly the
+  (`boundary.ts`), which refuses anything that is not exactly the
   approved text.
 - Automated redaction can miss indirect identifiers, such as employers,
   repository or portfolio URLs, usernames in screenshots, and personal

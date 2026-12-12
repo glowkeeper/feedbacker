@@ -36,7 +36,7 @@ import { criterionMax, entryMark } from "./marks.ts";
 import { outOfOf } from "./gradeScale.ts";
 import { FeedbackDraft } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { pyFormatG, pyRound } from "./pytext.ts";
+import { formatNumber, roundTo } from "./strings.ts";
 import { callRecord, type CallInputs, DEFAULT_CAP_USD, DEFAULT_MODEL, estimate, priceOf, type ProxyResponse, ReadingError, type ReadingProxy, type ReadingRequest, renderRubric, requestKey } from "./reading.ts";
 import { sha256Text } from "./text.ts";
 import { ProviderError, ProxyRefusal, type Workspace, WorkspaceError } from "./workspace.ts";
@@ -54,7 +54,7 @@ const levelLine = (m: EducatorMarking, criterionId: string) => {
   const level = c.levels.find((l) => l.id === e.level_id);
   const mark = entryMark(c, e);
   const max = criterionMax(c);
-  return { c, e, level: `${level?.label ?? e.level_id} (level id ${e.level_id})`, mark: `${mark === null ? "none" : pyFormatG(mark)}${max !== null ? ` out of ${pyFormatG(max)}` : ""}` };
+  return { c, e, level: `${level?.label ?? e.level_id} (level id ${e.level_id})`, mark: `${mark === null ? "none" : formatNumber(mark)}${max !== null ? ` out of ${formatNumber(max)}` : ""}` };
 };
 
 /** The educator's marking for one target, as it is sent: a criterion's level, mark and comment; or the overall mark and comment, and each criterion's level and mark. */
@@ -63,7 +63,7 @@ export function renderEditMarking(m: EducatorMarking, target: string): string {
     const { c, e, level, mark } = levelLine(m, target);
     return [`The feedback is on criterion: ${c.title} (id ${c.id})`, `Level: ${level}`, `Mark: ${mark}`, `The educator's comment: ${e.comment?.trim() ? e.comment.trim() : "(none)"}`].join("\n");
   }
-  const lines = ["The feedback is the overall feedback.", `Overall mark: ${pyFormatG(m.overall!.mark)} out of ${pyFormatG(outOfOf(m.overall!))}`, `The educator's overall comment: ${m.overall!.comment?.trim() ? m.overall!.comment.trim() : "(none)"}`];
+  const lines = ["The feedback is the overall feedback.", `Overall mark: ${formatNumber(m.overall!.mark)} out of ${formatNumber(outOfOf(m.overall!))}`, `The educator's overall comment: ${m.overall!.comment?.trim() ? m.overall!.comment.trim() : "(none)"}`];
   for (const c of m.rubric.criteria) {
     const { level, mark } = levelLine(m, c.id);
     lines.push("", `Criterion: ${c.title} (id ${c.id})`, `Level: ${level}`, `Mark: ${mark}`);
@@ -185,7 +185,7 @@ export async function runSuggestion(ws: Workspace, plan: SuggestPlan, options: {
   const when = now();
   const call = callRecord(response, inputs, plan.model, null, when);
   await recordDraftCall(ws, id, call, response, response.outcome, when);
-  const spentUsd = pyRound(response.cost_usd, 6);
+  const spentUsd = roundTo(response.cost_usd, 6);
   const out = response.outcome === "complete" ? (response.parsed as z.output<typeof SuggestOut>) : null;
   let text = out?.text.trim() ?? "";
   if (!text) return { suggestion: null, warnings: [response.outcome === "complete" ? "no suggestion came back; ask again" : `no suggestion came back (${response.outcome}); ask again`], spentUsd };

@@ -37,7 +37,7 @@ import {
   WorkspaceError,
   type ApprovedFigure,
 } from "../core/index.ts";
-import { pyFormatG } from "../core/pytext.ts";
+import { formatNumber } from "../core/strings.ts";
 import { markingRecords } from "./markingRecords.ts";
 
 export interface Review {
@@ -247,8 +247,8 @@ export function criterionStatus(r: Review, c: Criterion, done: "Judged" | "Marke
   const j = r.judgements.get(c.id);
   if (!j) return { kind: "missing", text: `Not yet ${done.toLowerCase()}` };
   const entry = j.revised ?? j.first;
-  if (r.stale.has(c.id)) return { kind: "attention", text: entry.mark !== null ? `Out of date: ${pyFormatG(entry.mark)}` : "Out of date" };
+  if (r.stale.has(c.id)) return { kind: "attention", text: entry.mark !== null ? `Out of date: ${formatNumber(entry.mark)}` : "Out of date" };
   const mark = entryMark(c, entry);
-  const what = mark !== null ? pyFormatG(mark) : (c.levels.find((l) => l.id === entry.level_id)?.label ?? entry.level_id);
+  const what = mark !== null ? formatNumber(mark) : (c.levels.find((l) => l.id === entry.level_id)?.label ?? entry.level_id);
   return { kind: "done", text: `${done}: ${what}` };
 }

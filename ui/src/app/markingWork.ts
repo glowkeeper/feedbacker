@@ -6,7 +6,7 @@
  */
 
 import { loadGradeScale, loadSubmissionMark, proposeOverall, provisionalMark, submissionMarkStale, type GradeScale, type SubmissionMark, type Workspace } from "../core/index.ts";
-import { pyFormatG } from "../core/pytext.ts";
+import { formatNumber } from "../core/strings.ts";
 import { yourImpliedMark } from "./comparison.ts";
 import { loadReview, reviewChoices, type Review } from "./review.ts";
 
@@ -50,5 +50,5 @@ export function provisionalText(work: MarkingWork): string | null {
   const p = work.provisional;
   if (!p) return null;
   if (!("mark" in p)) return `No provisional mark: ${p.missing}`;
-  return `Provisional mark ${pyFormatG(p.mark)}${p.worked === p.mark ? "" : ` (${pyFormatG(p.worked)} before rounding to the grade scale)`}, from the AI's proposed levels (not a mark)`;
+  return `Provisional mark ${formatNumber(p.mark)}${p.worked === p.mark ? "" : ` (${formatNumber(p.worked)} before rounding to the grade scale)`}, from the AI's proposed levels (not a mark)`;
 }

@@ -4,7 +4,7 @@
    * 2, 5 or 8); the overall worked out from the criteria then proposes the nearest one, and the educator can enter any mark. Kept for the workspace.
    */
   import { DEFAULT_GRADE_SCALE, gradePoints, loadGradeScale, saveGradeScale, describeRounding, type Workspace } from "../../core/index.ts";
-  import { pyFormatG } from "../../core/pytext.ts";
+  import { formatNumber } from "../../core/strings.ts";
   import { blankForm, formOf, scaleFrom, type GradeScaleForm } from "../gradeScaleForm.ts";
   import { problemsOf } from "../forms.ts";
   import { asDone } from "../messages.ts";
@@ -29,15 +29,15 @@
     );
   });
 
-  const summary = (scale: Awaited<ReturnType<typeof loadGradeScale>>) => `Out of ${pyFormatG(scale.out_of)}, ${describeRounding(scale)}`;
+  const summary = (scale: Awaited<ReturnType<typeof loadGradeScale>>) => `Out of ${formatNumber(scale.out_of)}, ${describeRounding(scale)}`;
 
   /** A few grade points of the scale as the form stands, so what it means is seen before it is saved; nothing while the form isn't a valid scale. */
   const preview = $derived.by(() => {
     try {
       const points = gradePoints(scaleFrom(form));
       if (!points) return null;
-      const shown = points.slice(0, 12).map(pyFormatG).join(", ");
-      return points.length > 12 ? `${shown}, and so on up to ${pyFormatG(points.at(-1)!)}` : shown;
+      const shown = points.slice(0, 12).map(formatNumber).join(", ");
+      return points.length > 12 ? `${shown}, and so on up to ${formatNumber(points.at(-1)!)}` : shown;
     } catch {
       return null;
     }

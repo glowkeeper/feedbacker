@@ -20,7 +20,7 @@ function describe(issue: z.core.$ZodIssue): string {
 
 /**
  * Validate `data` and return the record with its defaults filled in, in the
- * same shape the Python reference writes. Throws `ContractError` otherwise.
+ * same shape it is always written in. Throws `ContractError` otherwise.
  */
 export function parseRecord<T extends z.ZodType>(schema: T, data: unknown, what = "record"): z.output<T> {
   const result = schema.safeParse(data);
@@ -31,7 +31,7 @@ export function parseRecord<T extends z.ZodType>(schema: T, data: unknown, what 
 /**
  * Validate a record and serialise it as the workspace stores it (two-space
  * indentation, a final newline), so nothing invalid is ever written. The
- * result parses to exactly what the Python reference writes for the same record.
+ * result is the same for the same record, whichever order its fields were given in.
  */
 export function serialiseRecord<T extends z.ZodType>(schema: T, record: unknown, what = "record"): string {
   return JSON.stringify(parseRecord(schema, record, what), null, 2) + "\n";

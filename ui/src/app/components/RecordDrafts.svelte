@@ -6,7 +6,7 @@
    */
   import { tick } from "svelte";
   import { draftsToRecord, recordDrafts, type DraftedSubmission, type NotListed, type Workspace } from "../../core/index.ts";
-  import { pyFormatG } from "../../core/pytext.ts";
+  import { formatNumber } from "../../core/strings.ts";
   import { problemsOf } from "../forms.ts";
   import { draftGroups } from "../notListed.ts";
   import { asDone } from "../messages.ts";
@@ -101,7 +101,7 @@
           {#each ready as r (r.id)}
             <tr>
               <th scope="row">{r.label}</th>
-              <td>{r.mark === null ? "—" : pyFormatG(r.mark)}</td>
+              <td>{r.mark === null ? "—" : formatNumber(r.mark)}</td>
               <td>
                 {#each r.pieces as p (p.target)}<p><span>{p.title}:</span> {p.text}</p>{/each}
               </td>

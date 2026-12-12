@@ -1,10 +1,10 @@
-/** Deterministic extraction of typed docx and pdf files. A port of `core/tests/test_extract.py`. */
+/** Deterministic extraction of typed docx and pdf files. */
 
 import { expect, test } from "vitest";
 import { extract, ExtractionError, sha256Bytes, type Extract } from "../src/core/index.ts";
 import { docxWithTable, packFile, pdfPages, pdfWithImagePages } from "./builders.ts";
 
-/** Each block's kind and text; offsets count code points, as in Python. */
+/** Each block's kind and text; offsets count code points. */
 const blockTexts = (e: Extract) => e.blocks.map((b) => [b.kind, [...e.text].slice(b.start, b.end).join("")] as const);
 const sub = (name: string) => packFile(`submissions/${name}`);
 
@@ -83,7 +83,7 @@ test("a blank pdf fails rather than returning nothing", async () => {
   await expect(extract("p.pdf", pdfPages([null, null]))).rejects.toThrow("no text could be extracted");
 });
 
-// --- Beyond the Python tests ------------------------------------------------------
+// --- More cases ------------------------------------------------------
 
 test("offsets count code points, so blocks after an emoji still line up", async () => {
   const { docx, para } = await import("./builders.ts");

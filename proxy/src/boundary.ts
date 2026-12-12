@@ -102,13 +102,13 @@ export class Refusal extends Error {
 
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-/** SHA-256 of UTF-8 text, as the core's `sha256Text` and Python's `sha256_text` compute it. */
+/** SHA-256 of UTF-8 text, as the core's `sha256Text` computes it. */
 export function sha256Text(text: string): string {
   if (LONE_SURROGATE.test(text)) throw new Refusal("boundary", "text contains a lone surrogate and cannot be encoded as UTF-8");
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-/** The block's text as it is sent: its heading, a blank line, then its text (as the Python reading renders it), each figure that isn't sent marked where it was. */
+/** The block's text as it is sent: its heading, a blank line, then its text, each figure that isn't sent marked where it was. */
 export const renderBlock = (block: z.input<typeof Block>) => {
   let text = block.text;
   for (const placeholder of block.figures_not_sent ?? []) text = text.replace(placeholder, `${placeholder} (figure not sent)`);

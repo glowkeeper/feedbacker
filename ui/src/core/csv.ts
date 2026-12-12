@@ -1,126 +1,58 @@
 /**
- * Python's `csv.reader` and `csv.DictReader` in the default ("excel")
- * dialect: comma-separated, `"` quoting with doubled quotes, not strict. A
- * port of CPython's `_csv.c` state machine, reading text as `io.StringIO`
- * gives it: line by line, split after each `\n`.
+ * Comma-separated values: `"` quoting with doubled quotes, a line break inside
+ * quotes kept, and `\n`, `\r\n` or `\r` ending a row. A blank line is an empty row.
  */
 
 export class CsvError extends Error {}
 
-const FIELD_LIMIT = 131072; // csv.field_size_limit()
+const FIELD_LIMIT = 131072;
 
-type State = "start_record" | "start_field" | "in_field" | "in_quoted_field" | "quote_in_quoted_field" | "eat_crnl";
-
-/** Every row, as Python's `csv.reader` gives them (a blank line is an empty row). */
+/** Every row of the text. */
 export function csvRows(text: string): string[][] {
-  const lines = text.split(/(?<=\n)/).filter((l) => l !== "");
   const rows: string[][] = [];
-  let state: State = "start_record";
   let fields: string[] = [];
   let field = "";
-  let fieldLength = 0;
-  const add = (c: string) => {
-    if (++fieldLength > FIELD_LIMIT) throw new CsvError(`field larger than field limit (${FIELD_LIMIT})`);
-    field += c;
-  };
-  const save = () => {
+  let quoted = false; // inside quotes
+  let started = false; // the row has anything yet
+  const endField = () => {
+    if (field.length > FIELD_LIMIT) throw new CsvError(`field larger than field limit (${FIELD_LIMIT})`);
     fields.push(field);
     field = "";
-    fieldLength = 0;
   };
-  /** One character, or null for the end of a line. */
-  const step = (c: string | null) => {
-    const newline = c === "\n" || c === "\r";
-    switch (state) {
-      case "start_record":
-        if (c === null) return;
-        if (newline) {
-          state = "eat_crnl";
-          return;
-        }
-        state = "start_field";
-      // falls through
-      case "start_field":
-        if (newline || c === null) {
-          save();
-          state = c === null ? "start_record" : "eat_crnl";
-        } else if (c === '"') state = "in_quoted_field";
-        else if (c === ",") save();
-        else {
-          add(c);
-          state = "in_field";
-        }
-        return;
-      case "in_field":
-        if (newline || c === null) {
-          save();
-          state = c === null ? "start_record" : "eat_crnl";
-        } else if (c === ",") {
-          save();
-          state = "start_field";
-        } else add(c);
-        return;
-      case "in_quoted_field":
-        if (c === null) return;
-        if (c === '"') state = "quote_in_quoted_field";
-        else add(c);
-        return;
-      case "quote_in_quoted_field":
-        if (c === '"') {
-          add(c);
-          state = "in_quoted_field";
-        } else if (c === ",") {
-          save();
-          state = "start_field";
-        } else if (newline || c === null) {
-          save();
-          state = c === null ? "start_record" : "eat_crnl";
-        } else {
-          add(c);
-          state = "in_field";
-        }
-        return;
-      case "eat_crnl":
-        if (newline) return;
-        if (c === null) {
-          state = "start_record";
-          return;
-        }
-        throw new CsvError("new-line character seen in unquoted field - do you need to open the file with newline=''?");
-    }
-  };
-
-  let i = 0;
-  while (true) {
-    // One record, which may span several lines inside quotes.
-    fields = [];
-    field = "";
-    fieldLength = 0;
-    state = "start_record";
-    let ended = false;
-    do {
-      if (i >= lines.length) {
-        ended = true;
-        break;
-      }
-      for (const c of lines[i++]) step(c);
-      step(null);
-    } while (state !== "start_record");
-    if (ended) {
-      if (fieldLength !== 0 || (state as State) === "in_quoted_field") {
-        save();
-        rows.push(fields);
-      }
-      return rows;
-    }
+  const endRow = () => {
+    if (started) endField();
     rows.push(fields);
+    fields = [];
+    started = false;
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (text[i + 1] === '"') (field += '"'), i++;
+      else quoted = false;
+    } else if (c === '"' && field === "") {
+      quoted = true;
+      started = true;
+    } else if (c === ",") {
+      started = true;
+      endField();
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      endRow();
+    } else {
+      field += c;
+      started = true;
+    }
   }
+  if (quoted) throw new CsvError("unexpected end of data");
+  if (started) endRow();
+  return rows;
 }
 
 /**
- * Rows as `csv.DictReader` gives them: keyed by the first row's names, with
- * blank lines skipped. Extra values go under a `null` key and missing ones are
- * `null`, as Python's `restkey` and `restval` default to None.
+ * Rows keyed by the first row's names, with blank lines skipped. Extra values
+ * go under a `null` key and missing ones are `null`.
  */
 export function csvDictRows(text: string): { fieldnames: string[] | null; rows: Map<string | null, string | string[] | null>[] } {
   const all = csvRows(text);
@@ -132,8 +64,6 @@ export function csvDictRows(text: string): { fieldnames: string[] | null; rows: 
       const names = fieldnames ?? [];
       const d = new Map<string | null, string | string[] | null>();
       names.forEach((name, i) => d.set(name, i < row.length ? row[i] : null));
-      // dict(zip(...)) stops at the shorter; then restkey or restval fill in.
-      for (let i = row.length; i < names.length; i++) d.set(names[i], null);
       if (row.length > names.length) d.set(null, row.slice(names.length));
       return d;
     });

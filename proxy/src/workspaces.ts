@@ -2,7 +2,7 @@
  * Workspace creation and registration (ADR 0004).
  *
  * A browser folder handle reveals neither the folder's path nor its parents,
- * so the checks the Python core makes by path are made here: the proxy
+ * so the checks that need a path are made here: the proxy
  * creates or registers a workspace by path, refuses any path inside a git
  * working tree, sets restrictive permissions, and writes a random
  * registration ID into it. The app opens only folders whose ID the proxy
@@ -30,8 +30,7 @@ import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import * as z from "zod";
 import { Refusal } from "./boundary.ts";
 
-// As in core/src/feedbacker_core/workspace.py, so the command line can open
-// a workspace the proxy created.
+// The workspace's manifest and private folder, as the app expects them.
 export const MANIFEST = "workspace.json";
 export const PRIVATE = "private";
 export const LAYOUT_VERSION = 1;
@@ -153,8 +152,7 @@ function refuseGit(path: string): void {
 
 /**
  * Lock down everything inside a workspace: every folder 700 and every file
- * 600. (The Python core writes ordinary records as 644 and private ones as
- * 600, some outside `private/`; making them all 600 is stricter and changes
+ * 600. (Making every file 600 is stricter than records need, and changes
  * nothing for their owner.) Returns what had to change.
  *
  * The browser can't set permissions, so folders and files the app creates
@@ -332,9 +330,8 @@ export class Workspaces {
   }
 
   /**
-   * Create a new workspace at `path`, as `Workspace.create` in the Python core
-   * does: the folder, its private folder, and a valid manifest, so the
-   * command line can open it too.
+   * Create a new workspace at `path`: the folder, its private folder, and a
+   * valid manifest.
    */
   create(path: string, now: Date, retention: Retention = {}): Registration {
     if (!isAbsolute(path)) throw new Refusal("boundary", "the workspace path must be absolute");
@@ -477,7 +474,7 @@ export class Workspaces {
   /**
    * The registered workspaces, newest first, with what each one's manifest
    * says and nothing else. An older manifest without a type or keep-for
-   * period is a moderation kept for 90 days, as the command line reads it.
+   * period is a moderation kept for 90 days.
    * Problems are reported, not thrown: opening a workspace checks it fully.
    */
   list(): Listed[] {
@@ -547,7 +544,7 @@ export class Workspaces {
   }
 
   /**
-   * Register an existing workspace, such as one made by the command line.
+   * Register an existing workspace.
    * Everything is checked before anything is written or changed, so a
    * refused folder is left exactly as it was.
    */

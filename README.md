@@ -52,7 +52,7 @@ On macOS and Linux, the proxy refuses to use a key file that others can read (yo
 
 ## How it works
 
-Feedbacker is a TypeScript app that runs in your browser, served by a small local program, the Feedbacker proxy, which holds the API key and is the only way anything leaves your computer ([ADR 0004](docs/decisions/0004-typescript-browser-core-and-local-proxy.md)). Your work lives in a workspace: a folder on your computer. A Python core is kept as the reference implementation: its tests specify the app, and parity checks keep the two in step. It is a personal tool first, with an institutional route kept open, and never a hosted service holding assessment data.
+Feedbacker is a TypeScript app that runs in your browser, served by a small local program, the Feedbacker proxy, which holds the API key and is the only way anything leaves your computer ([ADR 0004](docs/decisions/0004-typescript-browser-core-and-local-proxy.md)). Your work lives in a workspace: a folder on your computer. It is a personal tool first, with an institutional route kept open, and never a hosted service holding assessment data.
 
 - [Project definition](docs/PROJECT.md): what Feedbacker is, and must never do.
 - [Product direction](PRODUCT.md): what is built, and what may come next.
@@ -63,32 +63,19 @@ The website, [feedbacker.education](https://feedbacker.education/), is in `site/
 
 ## Development
 
-Requires [uv](https://docs.astral.sh/uv/) and Node.js 24.
+Requires Node.js 24.
 
 ```sh
-# Python core: tests, lint, format
-cd core
-uv run pytest
-uv run ruff check . && uv run ruff format --check .
-
-# TypeScript core: tests, typecheck; the workspace, requests, imported
-# originals, rubrics, anonymisation, the brief, marking and the AI reading
-# checked against the Python core (both directions) and in Chrome under the
-# proxy's CSP
-cd ../ui
+# The app and its core: tests, typecheck, and the app in Chrome under the proxy's CSP
+cd ui
 npm install
 npm test && npm run typecheck
 (cd tools/svelte-check && npm install) && npm run check:svelte   # the app's Svelte components (svelte-check needs TypeScript 6, kept apart)
-npm run interop && npm run check:browser
+npm run check:browser
 # check:browser also fails if any button press shows no response, and holds the fastest paths to a press budget (a student marked, written up and approved; a cohort by exception), counted in the page; raise one only on purpose, with the reason, in the change that needs the press
 npm run check:site          # the website (site/), against the same WCAG 2.2 AA checks as the app
 WALKTHROUGH=../site/screenshots npm run check:browser   # remake the website's walkthrough pictures (it fails if a student's name would show)
 node scripts/site-preview-image.ts   # remake the website's link-preview image (site/preview.png)
-npm run parity:extraction   # extraction, inspection and selection vs the Python core
-npm run parity:rubric       # rubric import (CSV, JSON, xlsx and docx grids) vs the Python core
-npm run parity:anonymise    # redaction, case rules and character classes vs the Python core
-npm run parity:marking      # marked-view parsing (six cases, one printed by Chrome) vs the Python core
-npm run pycase              # regenerate src/core/pycase.ts from Python (after a Python upgrade)
 
 # The website's documentation pages (site/) are generated from the documents they
 # show (docs/, this README's Getting started, SECURITY.md, LICENSE), and every page
@@ -99,15 +86,14 @@ npm run pycase              # regenerate src/core/pycase.ts from Python (after a
 npm run site:docs
 
 # Data contract (ADR 0004): the zod models in ui/src/core/models.ts own it.
-# After changing them, regenerate the schema; after changing either the zod
-# or the Python models, or contract/conformance.json, refresh the Python
-# reference outputs. Commit what changes.
-npm run contract
-cd ../core && uv run python -m feedbacker_core.contract
+# After changing them, or contract/conformance.json, regenerate the schema and
+# the expected outputs. Commit what changes.
+npm run contract && npm run conformance
+npm run contract:check && npm run conformance:check
 
-# Check that both are current and agree
-uv run python -m feedbacker_core.contract --check
-cd ../ui && npm run contract:check
+# The prompts (ui/prompts/*.md) are the text the AI is sent; src/core/prompts.ts is
+# generated from them. After editing one, regenerate it.
+npm run prompts
 
 # The local proxy: tests, typecheck (see proxy/README.md to run it)
 cd ../proxy
@@ -115,7 +101,7 @@ npm install
 npm test && npm run typecheck
 ```
 
-Every pull request, and every push to `main`, runs these automatically (`.github/workflows/checks.yml`): the Python core, the proxy, and the app with its contract, interop and parity. The browser checks (`check:browser` and `check:site`) run in Chrome on your computer: run them before opening a pull request that changes the app or the website, normally, with Chrome slowed (`SLOW=4 npm run check:browser`), and with a wide font (`WIDE=1 npm run check:browser`, which finds layout problems that only show with wider fonts, such as Linux's; it uses Verdana or DejaVu Sans, whichever is installed, and says so if neither is), and say so in the pull request. Nothing in CI contacts the AI. Tests use only the synthetic fixtures in `fixtures/synthetic/`. Never add real assessment material to the repository (see [data handling](docs/data-handling.md)).
+Every pull request, and every push to `main`, runs these automatically (`.github/workflows/checks.yml`): the proxy, and the app with its contract. The browser checks (`check:browser` and `check:site`) run in Chrome on your computer: run them before opening a pull request that changes the app or the website, normally, with Chrome slowed (`SLOW=4 npm run check:browser`), and with a wide font (`WIDE=1 npm run check:browser`, which finds layout problems that only show with wider fonts, such as Linux's; it uses Verdana or DejaVu Sans, whichever is installed, and says so if neither is), and say so in the pull request. Nothing in CI contacts the AI. Tests use only the synthetic fixtures in `fixtures/synthetic/`. Never add real assessment material to the repository (see [data handling](docs/data-handling.md)).
 
 ### Checks against the real AI
 
@@ -125,94 +111,6 @@ Every pull request, and every push to `main`, runs these automatically (`.github
 cd ui
 node scripts/manual-reading.ts "http://127.0.0.1:8765/#token=…"             # the estimate
 node scripts/manual-reading.ts "http://127.0.0.1:8765/#token=…" --confirm   # the reading
-```
-
-## The Python command line
-
-### A moderation
-
-The Python command line reads and writes the same workspaces as the browser core, and covers every step up to the review (it doesn't record judgements or verdicts). Its `reading run` calls the AI provider directly, with the same key file, rather than through the proxy.
-
-```sh
-cd core
-
-# Create a moderation workspace (default: ~/Feedbacker/workspaces/<name>).
-# It is refused inside any git repository.
-uv run feedbacker workspace create <name> [--retention-days 90] [--retention-source "provider terms"]
-
-# Record the moderation request: sampled IDs (optionally by the band they were
-# listed under), cohort size, and band distribution.
-uv run feedbacker request record ~/Feedbacker/workspaces/<name> \
-  --sample "60-69:<id>,<id>" --sample "50-59:<id>" \
-  --programme "<programme>" --module "<module>" --staff-role "module convener" \\
-  --cohort-size 3 --single-group --band 60-69=2 --band 50-59=1
-
-# Show the recorded request. It is pseudonymous: external IDs stay in the private key.
-uv run feedbacker request show ~/Feedbacker/workspaces/<name>
-
-# Look at an unfamiliar file or zip safely. This prints structure only: no text,
-# no metadata values, and archive file names as shapes.
-uv run feedbacker inspect <file.pdf|file.docx|archive.zip>
-
-# Import the sampled students' original files. Give every source the sample is
-# spread across: bulk zips (e.g. main and late submission points) and/or
-# single files. Other students' files are never opened, and bulk downloads are
-# not copied into the workspace.
-uv run feedbacker originals import ~/Feedbacker/workspaces/<name> <main.zip> [<late.zip> <file.docx> ...]
-
-# Import the assessment brief. It is redacted and approved like a submission
-# (use "brief" as the ID); the AI reading only ever sees the approved brief.
-uv run feedbacker brief import ~/Feedbacker/workspaces/<name> <brief.pdf|brief.docx>
-
-# Anonymise every imported submission (and the brief). Students' names come from the private
-# key (including Turnitin-style file names). Add other people, organisations,
-# and values the rules miss; --ignore keeps a false positive.
-uv run feedbacker anonymise run ~/Feedbacker/workspaces/<name> \
-  --name "<other person>" --org "<employer>" --redact "<username>=USERNAME" --ignore "<value>"
-
-# Review each submission (--with-values lists the real values: never share that output),
-# then approve it. Only approved text can ever be sent to a model.
-uv run feedbacker anonymise show ~/Feedbacker/workspaces/<name> sub-001 [--with-values]
-uv run feedbacker anonymise approve ~/Feedbacker/workspaces/<name> sub-001 sub-002 brief
-
-# AI second reading (suggestions, never marks). Needs an Anthropic API key in
-# ANTHROPIC_API_KEY or ~/Feedbacker/.env (mode 600), the source rubric, and
-# approved submissions (and brief). Without --confirm it only shows the estimate.
-uv run feedbacker reading run ~/Feedbacker/workspaces/<name> [sub-001 ...] \
-  [--model claude-sonnet-5] [--limit 5] [--no-fallback] [--no-brief] [--replace]
-uv run feedbacker reading run ~/Feedbacker/workspaces/<name> --confirm
-uv run feedbacker reading show ~/Feedbacker/workspaces/<name> sub-001
-
-# Import the original marker's marking from the marked views (e.g. Turnitin
-# "GradeMark files" bulk zips). Needs the source rubric first. Marker criterion
-# names that do not match the source rubric are listed; map them once with
-# --criterion (remembered for later imports).
-uv run feedbacker marking import ~/Feedbacker/workspaces/<name> <grademark_1.zip> [<late.zip> ...] \
-  [--criterion "ANALYTICAL=<source-criterion-id>" ...] [--replace]
-uv run feedbacker marking show ~/Feedbacker/workspaces/<name> sub-001
-uv run feedbacker marking confirm ~/Feedbacker/workspaces/<name> sub-001 sub-002
-# Enter or correct marking by hand (the previous version is kept in marking/history/)
-uv run feedbacker marking enter ~/Feedbacker/workspaces/<name> sub-001 --overall 62 \
-  --criterion <source-criterion-id>=68 [--marker "second marker"]
-
-# Import the rubric. CSV and JSON are written directly. Grid rubrics (xlsx, or a
-# docx table with criteria down the side and levels across the top, as "Label
-# (points)" or marks then a band, such as "78, 75, 72 (1st)") are previewed first, then written with --confirm. See
-# core/src/feedbacker_core/rubric_import.py for the formats.
-uv run feedbacker rubric import ~/Feedbacker/workspaces/<name> <rubric.xlsx> \
-  --title "<title>" --weight <criterion-id>=25
-uv run feedbacker rubric import ~/Feedbacker/workspaces/<name> <rubric.xlsx> --title "<title>" --confirm
-```
-
-### Marking a cohort
-
-The Python command line covers a marking workspace's setup: creating it, importing the cohort, anonymising and approving the submissions, and the AI's proposals. Marking, feedback and export are in the app only.
-
-```sh
-cd core
-uv run feedbacker workspace create <name> --type marking
-# Every submission in the platform's bulk download (zips and/or single files, named as the platform names them).
-uv run feedbacker cohort import ~/Feedbacker/workspaces/<name> <download_1.zip> [<late.zip> ...] [--replace]
 ```
 
 ## Contributing
