@@ -24,7 +24,15 @@ beforeEach(async () => {
 });
 
 test("nothing has been said or asked on a quiz just imported", async () => {
-  expect(await quizAiView(ws)).toEqual({ rubricSupplied: false, noRubric: null, equalCredit: [], schemes: [] });
+  expect(await quizAiView(ws)).toEqual({ rubricSupplied: false, noRubric: null, equalCreditAsked: false, equalCredit: [], schemes: [] });
+});
+
+test("a run that suggested nothing still shows that the AI was asked", async () => {
+  replies.push(reply({ groups: [] }), reply({ groups: [] }), reply({ groups: [] }));
+  await runEqualCredit(ws, await planEqualCredit(ws, client), { proxy: client });
+  const view = await quizAiView(ws);
+  expect(view.equalCreditAsked).toBe(true);
+  expect(view.equalCredit).toEqual([]);
 });
 
 test("a suggestion of equal credit shows the key as the key, what it relied on, and the decision once made", async () => {

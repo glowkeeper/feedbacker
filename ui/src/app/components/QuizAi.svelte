@@ -51,7 +51,7 @@
     refresh().catch((err) => (problems = problemsOf(err)));
   });
 
-  const everyDecided = $derived(view !== null && view.equalCredit.length > 0 && view.equalCredit.every((e) => e.decision !== null));
+  const everyDecided = $derived(view !== null && view.equalCreditAsked && view.equalCredit.every((e) => e.decision !== null));
 
   /** What has changed is read again, and the steps with it. */
   const kept = async () => void (await Promise.all([onChanged(), refresh()])); // the status is read again, so it changes with what is recorded
@@ -111,7 +111,7 @@
   };
 </script>
 
-<StepScreen bind:this={screen} title="Asking the AI about the quiz" {step} optional recorded={view !== null && Boolean(view.noRubric || view.equalCredit.length || view.schemes.length)} complete={everyDecided} change="Ask again">
+<StepScreen bind:this={screen} title="Asking the AI about the quiz" {step} optional recorded={view !== null && Boolean(view.noRubric || view.equalCreditAsked || view.schemes.length)} complete={everyDecided} change="Ask again">
   {#snippet how()}
     <p>
       The checks on how a quiz was marked use no AI. Here you can ask it two things, only when you choose to. Whether different answers to a short-answer or gap-to-fill question
@@ -128,7 +128,7 @@
     {@const v = view!}
     <dl class="steps">
       <dt>No rubric supplied</dt><dd>{v.noRubric ? "Said so" : "Not said"}</dd>
-      <dt>Suggestions of equal credit</dt><dd class={everyDecided ? "done" : v.equalCredit.length ? "attention" : ""}>{v.equalCredit.filter((e) => e.decision).length} of {v.equalCredit.length} decided</dd>
+      <dt>Suggestions of equal credit</dt><dd class={everyDecided ? "done" : v.equalCredit.length ? "attention" : ""}>{v.equalCreditAsked && !v.equalCredit.length ? "The AI suggested none" : `${v.equalCredit.filter((e) => e.decision).length} of ${v.equalCredit.length} decided`}</dd>
       <dt>Schemes suggested</dt><dd>{v.schemes.length}, {v.schemes.filter((s) => s.adopted).length} adopted</dd>
     </dl>
   {/snippet}

@@ -30,12 +30,14 @@ export interface QuizAiView {
   /** Whether a rubric is held, which makes it untrue that none was supplied. */
   rubricSupplied: boolean;
   noRubric: { note: string | null } | null;
+  /** Whether the AI has been asked about equal credit, which it may have been without suggesting anything. */
+  equalCreditAsked: boolean;
   equalCredit: EqualCreditView[];
   schemes: SchemeView[];
 }
 
 export async function quizAiView(ws: Workspace): Promise<QuizAiView> {
-  const [{ quiz, decisions, equivalences, noRubric, schemes }, rubricSupplied] = await Promise.all([loadCheckedQuiz(ws), ws.exists(RUBRIC)]);
+  const [{ quiz, decisions, equivalences, equivalencesAsked, noRubric, schemes }, rubricSupplied] = await Promise.all([loadCheckedQuiz(ws), ws.exists(RUBRIC)]);
   const questions = new Map(quiz.questions.map((q) => [q.id, q]));
   const adopted = new Map((schemes?.adopted ?? []).map((a) => [a.question_id, a]));
   // A suggestion for a question the quiz no longer has can't be shown, or decided on.
@@ -43,6 +45,7 @@ export async function quizAiView(ws: Workspace): Promise<QuizAiView> {
   return {
     rubricSupplied,
     noRubric: noRubric ? { note: noRubric.note ?? null } : null,
+    equalCreditAsked: equivalencesAsked,
     equalCredit: known(equivalences).map((e) => ({
       id: e.id,
       question: questionLabel(questions.get(e.question_id)!),

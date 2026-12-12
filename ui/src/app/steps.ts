@@ -139,10 +139,11 @@ function quizChecksState(o: Overview): StepState {
 
 /** Asking the AI about a quiz: it opens once a quiz is imported, and is done when each suggestion of equal credit has been decided; asking is the educator's choice. */
 function quizAiState(o: Overview): StepState {
-  const { imported, suggestions, suggestionsDecided } = o.quiz;
+  const { imported, asked, suggestions, suggestionsDecided } = o.quiz;
   if (imported === "attention") return { status: "attention", reason: o.quiz.problem, locked: null };
   if (imported !== "done") return { status: "missing", reason: null, locked: [{ text: "Import the quiz", goTo: "quiz" }] };
-  if (!suggestions) return { status: "missing", reason: "the AI has not been asked about equal credit", locked: null };
+  if (!asked) return { status: "missing", reason: "the AI has not been asked about equal credit", locked: null };
+  if (!suggestions) return { status: "done", reason: "the AI found no answers that deserve equal credit", locked: null };
   return { status: suggestionsDecided === suggestions ? "done" : suggestionsDecided ? "attention" : "missing", reason: `${suggestionsDecided} of ${plural(suggestions, "suggestion", "suggestions")} of equal credit decided`, locked: null };
 }
 
