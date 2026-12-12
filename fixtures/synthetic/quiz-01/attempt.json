@@ -37,14 +37,16 @@
           "time": "01/01/26, 17:07:31",
           "action": "Attempt finished",
           "state": "Partially correct",
-          "mark": 2.5
+          "mark": 2.5,
+          "raw_mark": "2.5"
         },
         {
           "step": 4,
           "time": "04/01/26, 15:52:52",
           "action": "Manually graded 2.5 with comment: Name the protocol, not only its job. A. Marker",
           "state": "Partially correct",
-          "mark": 2.5
+          "mark": 2.5,
+          "raw_mark": "2.5 out of 5.0"
         }
       ]
     },

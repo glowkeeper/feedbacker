@@ -3067,6 +3067,14 @@
           ],
           "default": null
         },
+        "raw_mark": {
+          "default": null,
+          "description": "The mark exactly as written, e.g. '2.5 out of 5.0'.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "state": {
           "default": null,
           "type": [
@@ -3092,7 +3100,8 @@
         "time",
         "action",
         "state",
-        "mark"
+        "mark",
+        "raw_mark"
       ],
       "type": "object"
     },

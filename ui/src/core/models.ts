@@ -634,6 +634,7 @@ export const ResponseStep = z.strictObject({
   action: NonEmptyText.describe("As written, including any comment and the name of whoever graded."),
   state: optional(z.string()),
   mark: optional(z.number().min(0)),
+  raw_mark: optional(z.string()).describe("The mark exactly as written, e.g. '2.5 out of 5.0'."),
 });
 export type ResponseStep = z.output<typeof ResponseStep>;
 

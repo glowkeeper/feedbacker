@@ -13,4 +13,10 @@ def test_conformance_cases_agree_and_are_up_to_date():
 def test_contract_types_have_distinct_kinds():
     kinds = [m.model_fields["kind"].default for m in CONTRACT_TYPES]
     assert len(set(kinds)) == len(kinds)
-    assert {"ai_suggestion", "moderator_judgement", "original_assessment"} <= set(kinds)
+    assert {
+        "ai_suggestion",
+        "moderator_judgement",
+        "original_assessment",
+        "quiz",
+        "quiz_attempt",
+    } <= set(kinds)

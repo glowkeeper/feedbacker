@@ -6442,6 +6442,7 @@
           {
             "action": "Started",
             "mark": null,
+            "raw_mark": null,
             "state": "Not yet answered",
             "step": 1,
             "time": "01/01/26, 16:27:55"
@@ -6449,6 +6450,7 @@
           {
             "action": "Saved: domain name system",
             "mark": null,
+            "raw_mark": null,
             "state": "Answer saved",
             "step": 2,
             "time": "01/01/26, 16:29:51"
@@ -6456,6 +6458,7 @@
           {
             "action": "Attempt finished",
             "mark": 2.5,
+            "raw_mark": "2.5",
             "state": "Partially correct",
             "step": 3,
             "time": "01/01/26, 17:07:31"
@@ -6463,6 +6466,7 @@
           {
             "action": "Manually graded 2.5 with comment: Name the protocol, not only its job. A. Marker",
             "mark": 2.5,
+            "raw_mark": "2.5 out of 5.0",
             "state": "Partially correct",
             "step": 4,
             "time": "04/01/26, 15:52:52"
@@ -6522,6 +6526,7 @@
           {
             "action": "Started",
             "mark": null,
+            "raw_mark": null,
             "state": "Not yet answered",
             "step": 1,
             "time": "01/01/26, 16:27:55"
@@ -6529,6 +6534,7 @@
           {
             "action": "Saved: domain name system",
             "mark": null,
+            "raw_mark": null,
             "state": "Answer saved",
             "step": 2,
             "time": "01/01/26, 16:29:51"
@@ -6536,6 +6542,7 @@
           {
             "action": "Attempt finished",
             "mark": 2.5,
+            "raw_mark": "2.5",
             "state": "Partially correct",
             "step": 3,
             "time": "01/01/26, 17:07:31"
@@ -6543,6 +6550,7 @@
           {
             "action": "Manually graded 2.5 with comment: Name the protocol, not only its job. A. Marker",
             "mark": 2.5,
+            "raw_mark": "2.5 out of 5.0",
             "state": "Partially correct",
             "step": 4,
             "time": "04/01/26, 15:52:52"

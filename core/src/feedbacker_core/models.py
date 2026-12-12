@@ -732,6 +732,9 @@ class ResponseStep(Record):
     )
     state: str | None = None
     mark: float | None = Field(default=None, ge=0)
+    raw_mark: str | None = Field(
+        default=None, description="The mark exactly as written, e.g. '2.5 out of 5.0'."
+    )
 
 
 class QuestionResponse(Record):
@@ -1964,6 +1967,8 @@ CONTRACT_TYPES: tuple[type[Record], ...] = (
     Brief,
     Submission,
     OriginalAssessment,
+    Quiz,
+    QuizAttempt,
     AISuggestion,
     ModeratorJudgement,
     SubmissionVerdict,
@@ -1979,6 +1984,13 @@ CONTRACT_TYPES: tuple[type[Record], ...] = (
 )
 
 __all__ = [
+    "QuestionResponse",
+    "QuestionType",
+    "Quiz",
+    "QuizAttempt",
+    "QuizGroup",
+    "QuizQuestion",
+    "ResponseStep",
     "AssessmentDetails",
     "Cohort",
     "CohortSubmission",
