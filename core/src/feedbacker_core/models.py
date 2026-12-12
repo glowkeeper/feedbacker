@@ -645,6 +645,141 @@ class OriginalAssessment(Record):
         return self
 
 
+# --- Quiz -------------------------------------------------------------------
+
+
+class QuestionType(StrEnum):
+    MULTIPLE_CHOICE = "multiple_choice"
+    MULTIPLE_ANSWER = "multiple_answer"
+    TRUE_FALSE = "true_false"
+    FILL_BLANKS = "fill_blanks"
+    SHORT_ANSWER = "short_answer"
+    ESSAY = "essay"
+    OTHER = "other"
+
+
+class QuizGroup(Record):
+    """A version of a quiz some students sat, e.g. a teaching group's."""
+
+    id: Identifier
+    label: NonEmptyText
+
+
+class QuizQuestion(Record):
+    """One question of a quiz.
+
+    ``family_id`` ties the versions of a question that different groups saw;
+    ``group_id`` says which group saw this version (None: all). ``type`` is
+    ``other`` when the question's own type is not one Feedbacker knows, and
+    ``raw_type`` keeps it as written. ``key`` and ``scheme`` are held as
+    written and are sensitive assessment material.
+    """
+
+    id: Identifier
+    number: int = Field(ge=1, description="Its position in the quiz.")
+    family_id: Identifier | None = None
+    group_id: Identifier | None = None
+    type: QuestionType
+    raw_type: str | None = None
+    text: NonEmptyText
+    max_mark: float = Field(gt=0)
+    key: str | None = Field(default=None, description="The correct answer, as the source gives it.")
+    scheme: str | None = Field(default=None, description="How partial credit is given, as written.")
+
+
+class Quiz(Record):
+    """An online quiz: its questions, and the groups that sat different versions."""
+
+    kind: Literal["quiz"] = "quiz"
+    id: Identifier
+    version: NonEmptyText
+    title: NonEmptyText
+    groups: list[QuizGroup] = Field(default_factory=list)
+    questions: list[QuizQuestion] = Field(min_length=1)
+    provenance: Provenance
+
+    @model_validator(mode="after")
+    def _checks(self) -> Quiz:
+        errors: list[str] = []
+        _collect_unique([g.id for g in self.groups], "quiz group", errors)
+        _collect_unique([q.id for q in self.questions], "quiz question", errors)
+        groups = {g.id for g in self.groups}
+        for q in self.questions:
+            if q.group_id is not None and q.group_id not in groups:
+                errors.append(
+                    f"quiz question '{q.id}' names group '{q.group_id}', which the quiz does not have"
+                )
+        _collect_unique(
+            [f"{q.group_id or ''}/{q.number}" for q in self.questions],
+            "quiz question number (per group)",
+            errors,
+        )
+        if errors:
+            raise ValueError("; ".join(errors))
+        return self
+
+
+class ResponseStep(Record):
+    """One step in a response's history, as Moodle records it.
+
+    ``time`` is as written: it carries no timezone.
+    """
+
+    step: int = Field(ge=1)
+    time: str | None = None
+    action: NonEmptyText = Field(
+        description="As written, including any comment and the name of whoever graded."
+    )
+    state: str | None = None
+    mark: float | None = Field(default=None, ge=0)
+
+
+class QuestionResponse(Record):
+    """A student's response to one question, and what the marker awarded.
+
+    ``mark`` is None when none was recorded; ``raw_mark``, ``state`` and
+    ``response`` keep the source's wording exactly.
+    """
+
+    question_id: Identifier
+    response: str | None = None
+    state: str | None = Field(default=None, description="e.g. 'Partially correct', as written.")
+    mark: float | None = Field(default=None, ge=0)
+    raw_mark: str | None = None
+    comment: str | None = Field(default=None, description="The marker's comment, as written.")
+    history: list[ResponseStep] = Field(default_factory=list)
+
+
+class QuizAttempt(Record):
+    """One student's attempt at a quiz, with the marks the original marker gave.
+
+    ``reported_grade`` is the grade the source reports, kept apart from the
+    question marks so that a difference can be shown, never silently settled.
+    Never sent to a model.
+    """
+
+    kind: Literal["quiz_attempt"] = "quiz_attempt"
+    submission_id: Identifier
+    quiz_id: Identifier
+    group_id: Identifier | None = None
+    raw_started: str | None = None
+    raw_completed: str | None = None
+    duration_seconds: float | None = Field(default=None, ge=0)
+    reported_grade: float | None = Field(default=None, ge=0)
+    reported_max_grade: float | None = Field(default=None, gt=0)
+    raw_grade: str | None = None
+    responses: list[QuestionResponse] = Field(default_factory=list)
+    provenance: Provenance
+
+    @model_validator(mode="after")
+    def _checks(self) -> QuizAttempt:
+        _require_unique(
+            [r.question_id for r in self.responses],
+            f"quiz attempt '{self.submission_id}' response to question",
+        )
+        return self
+
+
 # --- AI suggestion ----------------------------------------------------------
 
 
