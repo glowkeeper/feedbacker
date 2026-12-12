@@ -119,7 +119,7 @@ export async function exportQuizStudentFiles(ws: Workspace, options: { reidentif
     if (!name) throw new WorkspaceError(`the pseudonym key has no identifier for ${attempt.submission_id}`); // never a guess, and never a pseudonym where an identifier was asked for
     return { attempt, name };
   });
-  if (new Set(named.map((n) => fileSafe(n.name))).size !== named.length) throw new WorkspaceError("two students' sheets would have the same file name; nothing was written");
+  if (new Set(named.map((n) => fileSafe(n.name).normalize("NFC").toLowerCase())).size !== named.length) throw new WorkspaceError("two students' sheets would have the same file name (a file system may not tell capitals from small letters); nothing was written");
   for (const { attempt, name } of named) {
     const plain = studentSheetBlocks({ quiz, attempt, marks, feedback }, name);
     const blocks = options.reidentified ? reidentifiedSheetBlocks(plain) : plain;

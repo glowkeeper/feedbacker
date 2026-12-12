@@ -250,3 +250,10 @@ test("an edit made while a run was in progress is not overwritten when its call 
   await keepQuizFeedback(ws, quiz, [{ ...drafted, text: "A later draft." }], new Date()); // what a call that returns after the edit would keep
   expect((await loadQuizFeedback(ws))!.items[0]).toMatchObject({ text: "My own words.", edited: true });
 });
+
+test("two students whose identifiers differ only in capitals would share a file name, so no sheets are written", async () => {
+  const key = await ws.readKey();
+  const [a, b] = key.entries;
+  await ws.writeKey({ ...key, entries: [{ ...a, external_id: "A1" }, { ...b, external_id: "a1" }, ...key.entries.slice(2)] });
+  await expect(exportQuizStudentFiles(ws, { reidentified: true, confirmed: true })).rejects.toThrow(/same file name/);
+});
