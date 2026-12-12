@@ -861,6 +861,7 @@ try {
     await approveAll.focus();
     await page.keyboard.press("Enter");
     const approved = await shown(page.getByText(/^Approved \d+ drafts? on /));
+    await disclose("Write the sheets again"); // every draft is approved, so the actions are folded away
     const sheets = (await page.getByRole("button", { name: "Export the student sheets" }).count()) === 1;
     if (!(drafted && approved && sheets)) appNotes.push(`quiz feedback parts: ${JSON.stringify({ drafted, approved, sheets })}`);
     await audit("Quiz feedback");

@@ -150,7 +150,7 @@
               <table>
                 <caption>The different answers, how many students gave each, the mark the original marker gave, the AI's proposal if there is one, and your mark</caption>
                 <thead>
-                  <tr><th scope="col">Answer</th><th scope="col">Students</th><th scope="col">Original marker</th><th scope="col">The AI's proposal</th><th scope="col">Your mark and comment</th><th scope="col">Actions</th></tr>
+                  <tr><th scope="col">Answer</th><th scope="col">Students</th><th scope="col">Original marker</th><th scope="col">The AI's proposal</th><th scope="col">Your mark</th><th scope="col">Your comment</th><th scope="col">Actions</th></tr>
                 </thead>
                 <tbody>
                   {#each q.groups as g, i (g.normal)}
@@ -168,12 +168,10 @@
                         {/if}
                       </td>
                       <td>
-                        {#if draft}
-                          <input type="text" inputmode="decimal" size="5" aria-label={`Your mark for answer ${n}`} bind:value={draft.mark} />
-                          <input type="text" aria-label={`Your comment for answer ${n}`} bind:value={draft.comment} />
-                        {/if}
+                        {#if draft}<input type="text" inputmode="decimal" size="5" aria-label={`Your mark for answer ${n}`} bind:value={draft.mark} />{/if}
                         {#if g.marked && g.marked < g.students.length}<p class="hint">You have marked {g.marked} of {g.students.length}.</p>{/if}
                       </td>
+                      <td>{#if draft}<input type="text" aria-label={`Your comment for answer ${n}`} bind:value={draft.comment} />{/if}</td>
                       <td>
                         <button type="button" aria-disabled={busy} onclick={() => mark(q, g, n)}>Mark answer {n} ({students(g.students.length)})</button>
                         {#if g.proposal}<button type="button" aria-disabled={busy} onclick={() => accept(q, g, n)}>Accept the proposal for answer {n}</button>{/if}
