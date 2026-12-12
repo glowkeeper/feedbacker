@@ -85,3 +85,15 @@ test("marking an answer is all or nothing: a mark that is too high marks no one"
   await expect(markAnswer(ws, "q01", g.students, 99, null)).rejects.toThrow(/more than the question's/);
   expect((await question("q01")).groups.find((x) => x.normal === g.normal)).toMatchObject({ own: null, marked: 0 });
 });
+
+test("feedback drafted from a mark and its comment is taken back when only the comment changes", async () => {
+  const g = (await question("q01")).groups[0];
+  await markAnswer(ws, "q01", [g.students[0]], 0, "Wrong pigment.");
+  replies.push(says({ items: [{ question: "Q1", feedback: "Think about the main pigment in leaves." }] }));
+  await runQuizFeedback(ws, await planQuizFeedback(ws, client), { proxy: client });
+  await approveQuizFeedback(ws, g.students[0], "q01");
+  await markAnswer(ws, "q01", [g.students[0]], 0, "Wrong pigment.");
+  expect((await quizFeedbackView(ws)).approved).toBe(1); // nothing changed, so the draft stands
+  await markAnswer(ws, "q01", [g.students[0]], 0, "Named carotene, not chlorophyll.");
+  expect((await quizFeedbackView(ws)).drafted).toBe(0);
+});

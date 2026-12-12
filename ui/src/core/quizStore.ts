@@ -428,7 +428,8 @@ export function markResponses(ws: Workspace, inputs: MarkInput[], now: Date = ne
       commented ||= comment !== null;
       const mark = EducatorMark.parse({ submission_id: input.submission_id, question_id: input.question_id, mark: input.mark, comment: redact.text(comment), from_proposal: input.from_proposal ?? null, marked_at: now.toISOString() });
       const key = `${mark.submission_id}/${mark.question_id}`;
-      if (marks.has(key) && marks.get(key)!.mark !== mark.mark) changed.add(key);
+      const old = marks.get(key);
+      if (old && (old.mark !== mark.mark || (old.comment ?? null) !== (mark.comment ?? null))) changed.add(key); // feedback is written from the mark and the comment, so a change to either takes it back
       marks.set(key, mark);
     }
     if (commented) await redact.keep();

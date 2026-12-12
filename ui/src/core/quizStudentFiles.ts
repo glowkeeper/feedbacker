@@ -124,7 +124,8 @@ export async function exportQuizStudentFiles(ws: Workspace, options: { reidentif
     const plain = studentSheetBlocks({ quiz, attempt, marks, feedback }, name);
     const blocks = options.reidentified ? reidentifiedSheetBlocks(plain) : plain;
     const title = `Feedback on the quiz: ${quiz.title}`;
-    files.push([`quiz-feedback-${fileSafe(name)}`, "md", toMarkdown(blocks)], [`quiz-feedback-${fileSafe(name)}`, "docx", writeDocx(blocks, title)]);
+    const file = `quiz-feedback-${fileSafe(name)}${options.reidentified ? "-reidentified" : ""}`; // the export list marks a re-identified file as personal data by this
+    files.push([file, "md", toMarkdown(blocks)], [file, "docx", writeDocx(blocks, title)]);
   }
   return { paths: await writeExportsTogether(ws, files), students: attempts.length };
 }

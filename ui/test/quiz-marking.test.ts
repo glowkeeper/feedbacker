@@ -178,7 +178,7 @@ test("feedback goes when the mark it was written for changes, and an empty edit 
   await runQuizFeedback(ws, await planQuizFeedback(ws, client), { proxy: client });
   await expect(editQuizFeedback(ws, first.id, "q01", "  ")).rejects.toBeInstanceOf(WorkspaceError);
   expect((await loadQuizFeedback(ws))!.items).toHaveLength(1);
-  await markResponse(ws, { submission_id: first.id, question_id: "q01", mark: 0 }); // the same mark: the feedback stands
+  await markResponse(ws, { submission_id: first.id, question_id: "q01", mark: 0, comment: "Named the wrong pigment." }); // the same mark and comment: the feedback stands
   expect((await loadQuizFeedback(ws))!.items).toHaveLength(1);
   await markResponse(ws, { submission_id: first.id, question_id: "q01", mark: 3 });
   expect((await loadQuizFeedback(ws))!.items).toEqual([]);
@@ -235,7 +235,9 @@ test("a sheet that names the student by their external identifier is made only w
   await expect(exportQuizStudentFiles(ws, { reidentified: true })).rejects.toThrow(/confirm/);
   const { paths } = await exportQuizStudentFiles(ws, { reidentified: true, confirmed: true });
   const key = (await ws.readKey()).entries;
-  expect(paths.some((p) => p.includes(`quiz-feedback-${key[0].external_id}.`))).toBe(true);
+  expect(paths.some((p) => p.includes(`quiz-feedback-${key[0].external_id}-reidentified.`))).toBe(true);
+  const { listExports } = await import("../src/app/exportStep.ts");
+  expect((await listExports(ws)).every((e) => e.reidentified)).toBe(true); // the export list warns of each, as personal data
   const md = paths.find((p) => p.endsWith(".md"))!;
   expect(new TextDecoder().decode((await ws.fs.readBytes(md))!)).toContain("Re-identified copy");
 });

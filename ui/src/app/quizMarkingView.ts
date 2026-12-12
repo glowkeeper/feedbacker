@@ -4,7 +4,7 @@
  * each answer. Marking is by answer: marking an answer marks every student who gave it.
  */
 
-import { educatorMarks, loadCheckedQuiz, loadProposals, normalAnswer, questionLabel, markResponses, unmarkResponses, type MarkProposal, type Quiz, type Workspace } from "../core/index.ts";
+import { educatorMarks, loadCheckedQuiz, loadProposals, normalAnswer, withAdoptedSchemes, questionLabel, markResponses, unmarkResponses, type MarkProposal, type Quiz, type Workspace } from "../core/index.ts";
 import { responseKey } from "./quizChecksView.ts";
 import { formatNumber } from "../core/strings.ts";
 
@@ -50,6 +50,7 @@ function originalWords(marks: (number | null)[]): string {
 
 export async function quizMarkingView(ws: Workspace): Promise<QuizMarkingView> {
   const { quiz, attempts } = await loadCheckedQuiz(ws);
+  const asked = await withAdoptedSchemes(ws, quiz); // the quiz as the AI is asked about it, with any scheme the educator adopted
   const own = new Map((await educatorMarks(ws, quiz)).map((m) => [responseKey(m.submission_id, m.question_id), m]));
   const proposals = new Map(((await loadProposals(ws))?.proposals ?? []).map((p) => [p.id, p]));
   const questions = [...quiz.questions]
@@ -83,7 +84,7 @@ export async function quizMarkingView(ws: Workspace): Promise<QuizMarkingView> {
       }));
       return { question_id: q.id, question: questionLabel(q), number: q.number, max_mark: q.max_mark, groups, marked: groups.reduce((n, g) => n + g.marked, 0), responses: groups.reduce((n, g) => n + g.students.length, 0) };
     });
-  return { title: quiz.title, questions, canPropose: canPropose(quiz) };
+  return { title: quiz.title, questions, canPropose: canPropose(asked) };
 }
 
 /** Whether a question could have a mark proposed: one that is answered in words, against a key or a scheme. */
