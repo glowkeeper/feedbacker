@@ -16,7 +16,7 @@
  */
 
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
@@ -361,6 +361,7 @@ try {
     "Original files": "Original submissions",
     Rubric: "Source rubric",
     Brief: "Assessment brief",
+    Quiz: "Online quiz",
     Anonymisation: "Anonymisation",
     "Original marking": "Original marking",
     "AI reading": "AI reading",
@@ -760,6 +761,22 @@ try {
   });
 
   await audit("Brief");
+
+  // An online quiz: the attempt reviews of an invented Moodle quiz, one PDF for each student.
+  await step("Quiz");
+  const QUIZ_DIR = fileURLToPath(new URL("../../fixtures/synthetic/quiz-moodle-01/", import.meta.url));
+  await page.locator("#quiz-files").setInputFiles(readdirSync(QUIZ_DIR).filter((f) => f.endsWith(".pdf")).map((f) => join(QUIZ_DIR, f)));
+  await press("Import the quiz");
+  const quizOk = await expectStep("quiz", async () => {
+    await page.getByText("Imported 12 attempts at a quiz of 8 questions.").waitFor({ timeout: 30_000 });
+    const table = await page.getByRole("region", { name: "The quiz's questions" }).innerText();
+    const shown = table.includes("Name the pigment") && table.includes("Group 1 - Tuesday") && table.includes("Everyone");
+    const warned = (await page.getByText(/S2701006: the questions add up to 25 out of 30/).count()) === 1;
+    const kept = !(await page.locator("main").innerText()).includes("Fernley"); // the student's name on the cover is never kept or shown
+    if (!(shown && warned && kept)) appNotes.push(`quiz parts: ${JSON.stringify({ shown, warned, kept })}`);
+    await audit("Quiz");
+    return shown && warned && kept;
+  });
 
   // Before anything is approved, a plan says there is nothing to read, with no estimate to confirm; closing it moves focus to the heading.
   await step("AI reading");
@@ -1501,7 +1518,7 @@ try {
     await page.getByRole("heading", { name: "Marking overview" }).waitFor({ timeout: 15_000 });
     const typed = (await page.locator(".workspace-head").innerText()).startsWith("Marking workspace mark-check");
     const steps = await page.getByRole("navigation", { name: "Marking steps" }).getByRole("button").allInnerTexts();
-    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
+    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Quiz", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
     await audit("Marking overview");
     await press("Details");
     await page.getByRole("heading", { name: "The assessment" }).waitFor({ timeout: 15_000 });
@@ -1988,11 +2005,11 @@ try {
     const assessmentsFirst = JSON.stringify(sectionNames) === JSON.stringify(["Assessments", "Shared settings", "Request document", "Brief", "Module marks"]) && (await page.getByRole("heading", { name: "Assessments", level: 2 }).count()) === 1 && (await page.getByRole("heading", { name: "The brief", level: 2 }).count()) === 0;
     await audit("Module (assessments)");
     // A marking assessment, from the module's own page.
-    await page.locator("#assessment-name").fill("Quiz");
+    await page.locator("#assessment-name").fill("Class test");
     await page.locator("#assessment-type").selectOption("marking");
     await press("Add the assessment");
-    await page.getByText(new RegExp("^Made the assessment Quiz in CS102 2026")).waitFor({ timeout: 15_000 });
-    const addedThree = (await shown(page.getByRole("heading", { name: "Quiz", level: 3 }))) && (await page.locator("#assessments-heading + ul h3").count()) === 3; // the list is read again once it is added
+    await page.getByText(new RegExp("^Made the assessment Class test in CS102 2026")).waitFor({ timeout: 15_000 });
+    const addedThree = (await shown(page.getByRole("heading", { name: "Class test", level: 3 }))) && (await page.locator("#assessments-heading + ul h3").count()) === 3; // the list is read again once it is added
     // The request document, a PDF here, is read once: what it found is shown before anything is kept; no name or ID is kept.
     await press("Request document");
     const sectionFocused = (await heading()) === "The request document";
@@ -2039,7 +2056,7 @@ try {
     const bar = page.getByRole("navigation", { name: "The module CS102 2026" });
     await bar.getByRole("button", { name: "Case study", exact: true }).waitFor({ timeout: 15_000 }); // the module's other assessments are listed
     const barShown =
-      JSON.stringify((await bar.getByRole("button").allInnerTexts()).sort()) === JSON.stringify(["Back to the module CS102 2026", "Case study", "Quiz"]) &&
+      JSON.stringify((await bar.getByRole("button").allInnerTexts()).sort()) === JSON.stringify(["Back to the module CS102 2026", "Case study", "Class test"]) &&
       (await bar.locator('[aria-current="page"]').innerText()) === "Report (this one)" &&
       (await page.getByRole("button", { name: "Close this workspace" }).isVisible());
     await audit("Moderation overview (in a module)");
@@ -2052,8 +2069,8 @@ try {
     await press("Continue Report");
     await page.getByRole("heading", { name: "Moderation overview" }).waitFor({ timeout: 15_000 });
     // A marking assessment opens with its own steps, and a moderation again with its own: nothing of the one before is left in the screen.
-    await press("Quiz");
-    await page.locator(".workspace-head .where", { hasText: "Marking workspace Quiz" }).waitFor({ timeout: 15_000 });
+    await press("Class test");
+    await page.locator(".workspace-head .where", { hasText: "Marking workspace Class test" }).waitFor({ timeout: 15_000 });
     await page.waitForFunction(() => /overview$/.test(document.activeElement?.textContent ?? ""), null, { timeout: 15_000 }); // the screen has opened, and has taken focus
     const markingOpened = (await page.getByRole("heading", { name: "Marking overview" }).count()) === 1 && (await page.getByRole("heading", { name: "Moderation overview" }).count()) === 0 && (await page.getByRole("button", { name: "Review", exact: true }).count()) === 0;
     await press("Report");
@@ -2111,7 +2128,7 @@ try {
     await page.getByRole("heading", { name: "CS102 2026", level: 1 }).waitFor({ timeout: 15_000 });
     await press("Delete this module…");
     await page.waitForFunction(() => document.activeElement?.textContent === "Delete this module", null, { timeout: 15_000 });
-    const named = (await page.locator("main").innerText()).replace(/\s+/g, " ").match(/every assessment in the module \((.*?)\)/)?.[1]?.split(", ").sort().join(", ") === "Case study, Quiz, Report";
+    const named = (await page.locator("main").innerText()).replace(/\s+/g, " ").match(/every assessment in the module \((.*?)\)/)?.[1]?.split(", ").sort().join(", ") === "Case study, Class test, Report";
     await page.locator(".export-list li").first().waitFor({ timeout: 15_000 });
     const listedExports = (await page.locator(".export-list li").allInnerTexts()).sort();
     const bothListed = listedExports.length === 2 && listedExports[0].includes("/CS102 2026/Case study/exports/") && listedExports[1].includes("/CS102 2026/Report/exports/"); // the same name, told apart by path
@@ -2780,11 +2797,11 @@ try {
   console.log(`${pressBudgetOk ? "PASS" : "FAIL"} the fastest paths stay within their press budgets: a student marked, written up and approved in ${BUDGET.student.marking + BUDGET.student.feedback + BUDGET.student.approval} presses, and a cohort's marks taken, drafts recorded and feedback approved in ${BUDGET.cohort.take + BUDGET.cohort.record + BUDGET.cohort.approve}, whatever its size`);
 
   const focusOk = unfocused.length === 0;
-  const appOk = chooserFocused && emptyOk && documentOk && requestOk && originalsOk && rubricOk && briefOk && anonymisedOk && nothingOk && reviewOk && markingOk && comparedOk && readingOk && lateRuleOk && batchOk && lockedOk && judgedOk && blindOk && overviewOk && exportOk && deleteOk && markingWorkspaceOk && moduleOk && identifiersOk && manyOk && narrowOk && setOk && feedbackSetOk && figuresOk && nextOk && wordsOk && takeOk && sharedGapOk && draftsOk && focusOk;
+  const appOk = chooserFocused && emptyOk && documentOk && requestOk && originalsOk && rubricOk && briefOk && quizOk && anonymisedOk && nothingOk && reviewOk && markingOk && comparedOk && readingOk && lateRuleOk && batchOk && lockedOk && judgedOk && blindOk && overviewOk && exportOk && deleteOk && markingWorkspaceOk && moduleOk && identifiersOk && manyOk && narrowOk && setOk && feedbackSetOk && figuresOk && nextOk && wordsOk && takeOk && sharedGapOk && draftsOk && focusOk;
   if (!appOk) failures++;
   console.log(`${appOk ? "PASS" : "FAIL"} the app sets up a moderation from the keyboard: request, originals, a previewed grid rubric, the brief, anonymisation with review (real values only on request) and approval, the original marking (import, check, confirm, enter by hand) and the AI reading (plan, confirm, send), refused for a text a later rule covers until it is anonymised and approved again, and read again as a batch (sent, left, checked and collected); then reviews one submission openly, records a judgement, adapts the AI draft into its comment, compares it and records a verdict, and another blind (hidden until every criterion is judged, then revealed and revised); the overview shows each step and the agreement across the sample; then the moderation is completed, approved and exported, with a re-identified copy on confirmation; and finally the workspace is deleted, only once its exports are listed and ticked as kept and its name is typed; a module is made, its assessments added, its request document read once and its brief held once, and its marks shown at three levels; focus moves to each step's heading`);
   if (!appOk) console.log(`    agreement: ${JSON.stringify(agreed)} ${JSON.stringify(byCriterion)}`);
-  if (!appOk) console.log(`    steps: ${JSON.stringify({ chooserFocused, emptyOk, documentOk, requestOk, originalsOk, rubricOk, briefOk, anonymisedOk, nothingOk, reviewOk, markingOk, comparedOk, readingOk, lateRuleOk, batchOk, lockedOk, judgedOk, blindOk, overviewOk, exportOk, deleteOk, moduleOk, identifiersOk, manyOk, narrowOk, setOk, feedbackSetOk, figuresOk, nextOk, wordsOk, takeOk, sharedGapOk, draftsOk, unfocused })}\n    ${appNotes.join("\n    ")}\n    rows: ${JSON.stringify(rows)}`);
+  if (!appOk) console.log(`    steps: ${JSON.stringify({ chooserFocused, emptyOk, documentOk, requestOk, originalsOk, rubricOk, briefOk, quizOk, anonymisedOk, nothingOk, reviewOk, markingOk, comparedOk, readingOk, lateRuleOk, batchOk, lockedOk, judgedOk, blindOk, overviewOk, exportOk, deleteOk, moduleOk, identifiersOk, manyOk, narrowOk, setOk, feedbackSetOk, figuresOk, nextOk, wordsOk, takeOk, sharedGapOk, draftsOk, unfocused })}\n    ${appNotes.join("\n    ")}\n    rows: ${JSON.stringify(rows)}`);
 
   // If the proxy stops answering after a screen has rendered, focus moves to the error's heading.
   await page.goto(`http://127.0.0.1:${port}/app.html?health=fail`);

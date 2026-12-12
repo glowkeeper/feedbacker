@@ -1,0 +1,126 @@
+/**
+ * Reading Moodle attempt reviews, with the invented set in
+ * fixtures/synthetic/quiz-moodle-01 (rebuilt by scripts/quiz/make_moodle_quiz.ts).
+ */
+
+import { readFileSync, readdirSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+import { Quiz, QuizAttempt, assembleQuiz, readAttemptReview, QuizImportError, type ParsedAttempt } from "../src/core/index.ts";
+
+const DIR = new URL("../../fixtures/synthetic/quiz-moodle-01/", import.meta.url);
+const files = readdirSync(DIR).filter((f) => f.endsWith(".pdf")).sort();
+const bytes = (f: string) => new Uint8Array(readFileSync(new URL(f, DIR)));
+const actor = { kind: "system", label: "import" } as const;
+
+let parsed: ParsedAttempt[];
+const all = async () => (parsed ??= await Promise.all(files.map((f) => readAttemptReview(f, bytes(f)))));
+
+describe("one attempt review", () => {
+  test("reads the cover, the groups and every question", async () => {
+    const [first] = await all();
+    expect(first).toMatchObject({
+      submission_id: "S2701001",
+      quiz_title: "In-Class Test - Week 4 - GRW1010 - Spring 2027",
+      group_label: "Group 1 - Tuesday",
+      duration_seconds: 2376,
+      reported_grade: 30,
+      reported_max_grade: 30,
+      raw_grade: "30.0 out of 30.0",
+    });
+    expect(first.questions).toHaveLength(6);
+    expect(first.warnings).toEqual([]);
+  });
+
+  test("never keeps the student's name", async () => {
+    const text = JSON.stringify(await all());
+    for (const name of ["Fernley", "Oakes", "Whitlow", "Alex"]) expect(text).not.toContain(name);
+  });
+
+  test("reads each kind of question from how it is laid out", async () => {
+    const [first] = await all();
+    const byText = (start: string) => first.questions.find((q) => q.text.startsWith(start))!;
+    expect(byText("Plants take in")).toMatchObject({ type: "true_false", response: "False", key: "False" });
+    expect(byText("Which gas")).toMatchObject({ type: "multiple_choice", response: "Carbon dioxide", options: expect.arrayContaining(["Helium"]) });
+    expect(byText("Select the two")).toMatchObject({ type: "multiple_answer", response: "Anther; Stigma", key: "Anther, Stigma" });
+    expect(byText("What is the name")).toMatchObject({ type: "short_answer", response: "transpiration", mark: 5, max_mark: 5 });
+  });
+
+  test("an essay's wording is separated from the answer printed after it", async () => {
+    const [first] = await all();
+    const essay = first.questions.find((q) => q.type === "essay")!;
+    expect(essay.text).toBe("In two or three sentences, explain why leaves change colour in autumn.");
+    expect(essay.response).toMatch(/^Chlorophyll breaks down/);
+    expect(essay.comment).toBe("Clear and complete.");
+  });
+
+  test("keeps the response history, including the marker's manual grading", async () => {
+    const [first] = await all();
+    const essay = first.questions.find((q) => q.type === "essay")!;
+    expect(essay.history.map((h) => h.step)).toEqual([1, 2, 3, 4]);
+    expect(essay.history[3]).toMatchObject({ action: "Manually graded 5 with comment: Clear and complete. A. Marker", mark: 5 });
+  });
+
+  test("an unanswered question has no response", async () => {
+    const dana = (await all()).find((a) => a.submission_id === "S2701004")!;
+    const essay = dana.questions.find((q) => q.type === "essay")!;
+    expect(essay).toMatchObject({ response: null, state: "Not answered" });
+  });
+
+  test("questions are in each student's own order", async () => {
+    const orders = (await all()).map((a) => a.questions.map((q) => q.text.slice(0, 12)).join("|"));
+    expect(new Set(orders).size).toBeGreaterThan(1);
+  });
+
+  test("something that is not an attempt review is refused", async () => {
+    await expect(readAttemptReview("x.pdf", new Uint8Array([1, 2, 3]))).rejects.toBeInstanceOf(QuizImportError);
+  });
+});
+
+describe("a cohort", () => {
+  const build = async () => assembleQuiz(await all(), { quizId: "quiz-moodle-01", actor, now: new Date("2027-02-01T00:00:00Z") });
+
+  test("becomes one quiz and an attempt for each student, valid against the contract", async () => {
+    const { quiz, attempts } = await build();
+    expect(Quiz.parse(quiz)).toEqual(quiz);
+    expect(attempts).toHaveLength(12);
+    for (const a of attempts) expect(QuizAttempt.parse(a)).toEqual(a);
+    expect(quiz.title).toBe("In-Class Test - Week 4 - GRW1010 - Spring 2027");
+    expect(quiz.groups.map((g) => g.label)).toEqual(["Group 1 - Tuesday", "Group 2 - Wednesday"]);
+  });
+
+  test("a question both groups saw is one question; the versions that differ are separate and say who saw them", async () => {
+    const { quiz } = await build();
+    const wording = (start: string) => quiz.questions.filter((q) => q.text.startsWith(start));
+    expect(wording("Plants take in")).toHaveLength(1);
+    expect(wording("Plants take in")[0].group_id).toBeNull();
+    const gas = quiz.questions.filter((q) => /gas/.test(q.text));
+    expect(gas.map((q) => q.group_id).sort()).toEqual(["group-1-tuesday", "group-2-wednesday"]);
+    expect(quiz.questions).toHaveLength(8);
+  });
+
+  test("the same question has the same id in every student's attempt, wherever it came", async () => {
+    const { quiz, attempts } = await build();
+    const id = quiz.questions.find((q) => q.text.startsWith("Name the pigment"))!.id;
+    const positions = attempts.map((a) => a.responses.find((r) => r.question_id === id)!.position);
+    expect(new Set(positions).size).toBeGreaterThan(1);
+  });
+
+  test("keeps the marks the original marker gave", async () => {
+    const { quiz, attempts } = await build();
+    const id = quiz.questions.find((q) => q.text.startsWith("What is the name"))!.id;
+    const marks = Object.fromEntries(attempts.map((a) => [a.submission_id, a.responses.find((r) => r.question_id === id)?.mark]));
+    expect(marks.S2701002).toBe(5); // 'Transpiration'
+    expect(marks.S2701003).toBe(0); // 'transpiration.'
+  });
+
+  test("a total that does not add up is a warning, never a change", async () => {
+    const { attempts, warnings } = await build();
+    expect(warnings).toEqual([expect.objectContaining({ submission_id: "S2701006", message: expect.stringMatching(/add up to 25 out of 30.*27\.5 out of 30/) })]);
+    expect(attempts.find((a) => a.submission_id === "S2701006")!.reported_grade).toBe(27.5);
+  });
+
+  test("two files with the same id are refused", async () => {
+    const [a] = await all();
+    expect(() => assembleQuiz([a, a], { quizId: "q", actor })).toThrow(QuizImportError);
+  });
+});

@@ -7,6 +7,9 @@
 
 import {
   BRIEF,
+  QUIZ,
+  loadQuiz,
+  loadQuizAttempts,
   loadBrief,
   currentReview,
   loadJudgements,
@@ -70,6 +73,7 @@ export interface Overview {
   criteria: number; // in the source rubric, when it loads
   rubricProblem: string | null;
   brief: { imported: Step; approved: Step; problem: string | null };
+  quiz: { imported: Step; attempts: number; questions: number; problem: string | null }; // an online quiz's attempt reviews, when the assessment is one
   submissions: SubmissionRow[];
   problem: string | null;
 }
@@ -77,7 +81,7 @@ export interface Overview {
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export async function loadOverview(ws: Workspace): Promise<Overview> {
-  const overview: Overview = { request: null, rubric: "missing", criteria: 0, rubricProblem: null, brief: { imported: "missing", approved: "missing", problem: null }, submissions: [], problem: null };
+  const overview: Overview = { request: null, rubric: "missing", criteria: 0, rubricProblem: null, brief: { imported: "missing", approved: "missing", problem: null }, quiz: { imported: "missing", attempts: 0, questions: 0, problem: null }, submissions: [], problem: null };
   let rubric: Rubric | null = null;
   if (await ws.exists(RUBRIC)) {
     try {
@@ -95,6 +99,14 @@ export async function loadOverview(ws: Workspace): Promise<Overview> {
       overview.brief = { imported: "done", approved: brief.approval ? "done" : "missing", problem: null };
     } catch (err) {
       overview.brief = { imported: "attention", approved: "missing", problem: message(err) };
+    }
+  }
+  if (await ws.exists(QUIZ)) {
+    try {
+      const [quiz, attempts] = await Promise.all([loadQuiz(ws), loadQuizAttempts(ws)]);
+      overview.quiz = { imported: "done", attempts: attempts.length, questions: quiz!.questions.length, problem: null };
+    } catch (err) {
+      overview.quiz = { imported: "attention", attempts: 0, questions: 0, problem: message(err) };
     }
   }
   // The workspace's submissions: a moderation's sample, or a marking workspace's cohort.

@@ -642,6 +642,7 @@ export type ResponseStep = z.output<typeof ResponseStep>;
  */
 export const QuestionResponse = z.strictObject({
   question_id: Identifier,
+  position: optional(z.int().min(1)).describe("Where the question came in this student's attempt, when questions are shuffled."),
   response: optional(z.string()),
   state: optional(z.string()).describe("e.g. 'Partially correct', as written."),
   mark: optional(z.number().min(0)),

@@ -70,6 +70,7 @@ Marking such a quiz has the same shape: the short-answer and essay questions nee
 
 - **A suggested scheme stays internal.** It is evidence for moderation and for the institution's regulations, and it describes marking already done, so it is not shown to students. A module leader may choose to publish an adopted scheme for a later run; that is theirs to decide.
 - **Totals are checked on import.** Feedbacker compares each attempt's question marks with the grade Moodle reports, and flags any difference. It never changes either.
+- **Questions are the same question by their wording.** Moodle shuffles the order of questions and of options for each student, and may draw a different version for each, so a question is recognised by its wording and a response records where it came in that student's attempt. Where the student's own answer is printed in the wording (a gap to fill, an answer typed into a sentence), it is taken out first. A question almost nobody saw is flagged, because it may be one question with different answers in its wording.
 - **Order of building:**
   1. the Moodle import and the synthetic quiz set (everything else depends on them, and neither needs the AI);
   2. the cohort-wide check and the variance table, from the import alone;
