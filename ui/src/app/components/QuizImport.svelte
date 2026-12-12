@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { importQuizReviews, loadQuiz, loadQuizAttempts, type Quiz, type QuizAttempt, type QuizImportWarning, type Workspace } from "../../core/index.ts";
+  import { clip, importQuizReviews, loadQuiz, loadQuizAttempts, type Quiz, type QuizAttempt, type QuizImportWarning, type Workspace } from "../../core/index.ts";
   import { fileSource } from "../../platform/fileSource.ts";
   import { problemsOf } from "../forms.ts";
+  import DownloadPicker from "./DownloadPicker.svelte";
   import Problems from "./Problems.svelte";
   import Status from "./Status.svelte";
   import { asDone } from "../messages.ts";
@@ -41,7 +42,12 @@
   }
 
   const groupLabel = (id: string | null) => (id === null ? "Everyone" : (quiz?.groups.find((g) => g.id === id)?.label ?? id));
-  const seenBy = (questionId: string) => attempts.filter((a) => a.responses.some((r) => r.question_id === questionId)).length;
+  // How many attempts include each question
+  const seenBy = $derived.by(() => {
+    const counts = new Map<string, number>();
+    for (const a of attempts) for (const r of a.responses) counts.set(r.question_id, (counts.get(r.question_id) ?? 0) + 1);
+    return counts;
+  });
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -106,11 +112,11 @@
         <tbody>
           {#each q.questions as question (question.id)}
             <tr>
-              <th scope="row">{question.number}. {question.text.length > 90 ? `${question.text.slice(0, 90)}…` : question.text}</th>
+              <th scope="row">{question.number}. {clip(question.text, 90)}</th>
               <td>{question.type.replace("_", " ")}</td>
               <td>{question.max_mark}</td>
               <td>{groupLabel(question.group_id)}</td>
-              <td>{seenBy(question.id)}</td>
+              <td>{seenBy.get(question.id) ?? 0}</td>
             </tr>
           {/each}
         </tbody>
@@ -119,11 +125,7 @@
   {/snippet}
   {#snippet actions()}
     <form onsubmit={submit}>
-      <label for="quiz-files">Attempt reviews (PDF)</label>
-      <input id="quiz-files" type="file" multiple accept=".pdf" onchange={(e) => (files = [...((e.currentTarget as HTMLInputElement).files ?? [])])} />
-      <label for="quiz-folder">Or a folder of them</label>
-      <input id="quiz-folder" type="file" webkitdirectory onchange={(e) => (files = [...((e.currentTarget as HTMLInputElement).files ?? [])])} />
-      <p class="hint" aria-live="polite">{files.length ? `${files.length} file(s) chosen.` : "Nothing chosen yet."}</p>
+      <DownloadPicker id="quiz-files" label="Attempt reviews (PDF)" accept=".pdf" sampled={false} bind:files />
       <label class="check"><input type="checkbox" bind:checked={replace} /> Replace the quiz already imported</label>
       <button type="submit" aria-disabled={busy}>Import the quiz</button>
     </form>

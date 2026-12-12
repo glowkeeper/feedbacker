@@ -2,46 +2,92 @@
   "note": "Invented material. Faults put in on purpose for the checks to find.",
   "faults": [
     {
-      "id": "equal-answers",
-      "where": "loss",
+      "id": "same-answer-different-marks",
+      "question": "gas",
+      "group": "a",
       "students": [
-        "S2701002",
-        "S2701003"
+        "S2701001",
+        "S2701003",
+        "S2701005",
+        "S2701006"
       ],
-      "note": "'Transpiration' earned full marks, 'transpiration.' earned none."
+      "note": "'carbon dioxide' earned 5 (S2701001), 0 (S2701003), 5 (S2701005), 5 (S2701006)"
     },
     {
       "id": "key-lost-marks",
-      "where": "gas",
+      "question": "gas",
       "students": [
         "S2701003"
       ],
-      "note": "Chose the key answer and was given 0."
+      "note": "chose the key answer and was given 0"
     },
     {
-      "id": "partial-credit",
-      "where": "parts",
+      "id": "same-answer-different-marks",
+      "question": "parts",
+      "group": "a",
       "students": [
-        "S2701006",
-        "S2701009"
-      ],
-      "note": "'Stigma; Stem' earned 0 in one group and 2.5 in the other."
-    },
-    {
-      "id": "total-differs",
-      "where": "attempt",
-      "students": [
+        "S2701004",
         "S2701006"
       ],
-      "note": "The questions add up to 25 but Moodle reports 27.5."
+      "note": "'stigma; stem' earned 2.5 (S2701004), 0 (S2701006)"
+    },
+    {
+      "id": "same-answer-different-marks",
+      "question": "loss",
+      "group": "a",
+      "students": [
+        "S2701001",
+        "S2701002",
+        "S2701003",
+        "S2701005",
+        "S2701006",
+        "S2701007"
+      ],
+      "note": "'transpiration' earned 5 (S2701001), 5 (S2701002), 0 (S2701003), 5 (S2701005), 5 (S2701006), 5 (S2701007)"
+    },
+    {
+      "id": "same-answer-different-marks",
+      "question": "loss",
+      "group": "b",
+      "students": [
+        "S2701008",
+        "S2701009",
+        "S2701010",
+        "S2701012"
+      ],
+      "note": "'transpiration' earned 5 (S2701008), 5 (S2701009), 0 (S2701010), 5 (S2701012)"
+    },
+    {
+      "id": "key-lost-marks",
+      "question": "loss",
+      "students": [
+        "S2701003"
+      ],
+      "note": "chose the key answer and was given 0"
+    },
+    {
+      "id": "key-lost-marks",
+      "question": "loss",
+      "students": [
+        "S2701010"
+      ],
+      "note": "chose the key answer and was given 0"
     },
     {
       "id": "comment-does-not-explain",
-      "where": "autumn",
+      "question": "autumn",
       "students": [
         "S2701005"
       ],
-      "note": "A weak answer given full marks with the comment 'ok'."
+      "note": "5 marks, with the comment 'ok'"
+    },
+    {
+      "id": "total-differs",
+      "question": "attempt",
+      "students": [
+        "S2701006"
+      ],
+      "note": "the questions add up to 25 but Moodle reports 27.5"
     }
   ]
 }

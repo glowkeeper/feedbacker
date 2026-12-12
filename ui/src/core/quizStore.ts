@@ -6,10 +6,11 @@
  */
 
 import { ownerOf } from "./assessment.ts";
-import { isExternalId, pseudonymFor } from "./request.ts";
-import { assembleQuiz, QuizImportError, readAttemptReview, type QuizImportWarning } from "./quizImport.ts";
+import { isExternalId, newKeyEntry } from "./request.ts";
+import { replaceRecords } from "./replaceRecords.ts";
+import { assembleQuiz, QuizImportError, readAttemptReview, type ParsedAttempt, type QuizImportWarning } from "./quizImport.ts";
 import { Quiz, QuizAttempt } from "./models.ts";
-import { byExternalId, withEntries, WorkspaceError, type KeyEntry, type Workspace } from "./workspace.ts";
+import { withEntries, WorkspaceError, type KeyEntry, type Workspace } from "./workspace.ts";
 import type { ByteSource } from "./zip.ts";
 
 export const QUIZ = "quiz.json";
@@ -24,17 +25,17 @@ export interface QuizImportResult {
   failed: [string, string][];
 }
 
-/**
- * Import the attempt reviews in `sources` (one PDF for each student, named by the student's ID) as the workspace's quiz.
- * Nothing is written unless at least one file is read; a file that can't be read is reported and the others go ahead.
- */
-export async function importQuizReviews(ws: Workspace, sources: ByteSource[], options: { replace?: boolean; now?: Date } = {}): Promise<QuizImportResult> {
-  const pdfs = sources.filter((s) => /\.pdf$/i.test(s.name));
-  if (!pdfs.length) throw new QuizImportError("Choose the attempt reviews: one PDF for each student, named by the student's ID.");
-  if ((await ws.exists(QUIZ)) && !options.replace) throw new WorkspaceError("a quiz is already imported; use replace to import it again");
-  const parsed = [];
+/** The attempt files in the workspace, by file name. */
+async function attemptFiles(ws: Workspace): Promise<string[]> {
+  const entries = await ws.fs.list(QUIZ_ATTEMPTS).catch(() => []);
+  return entries.filter((e) => e.kind === "file" && e.name.endsWith(".json")).map((e) => e.name);
+}
+
+/** Read each PDF; one that can't be read, or isn't named by a student ID, is reported and the others go ahead. */
+async function readAll(sources: ByteSource[]) {
+  const parsed: ParsedAttempt[] = [];
   const failed: [string, string][] = [];
-  for (const source of pdfs) {
+  for (const source of sources) {
     try {
       const attempt = await readAttemptReview(source.name, await source.read(0, source.size));
       if (!isExternalId(attempt.submission_id)) throw new QuizImportError(`'${source.name}' is not named by a student ID (letters and digits only)`);
@@ -44,42 +45,39 @@ export async function importQuizReviews(ws: Workspace, sources: ByteSource[], op
     }
   }
   if (!parsed.length) throw new QuizImportError(`None of the files could be read: ${failed.map(([n, why]) => `${n}: ${why}`).join("; ")}`);
+  return { parsed, failed };
+}
 
-  // A student's ID is read from the file name and goes only into the pseudonym key, as for a cohort or a sample;
-  // the records carry the submission ID, which is the same for the student's essay or report in this workspace.
+/**
+ * A student's ID is read from the file name and goes only into the pseudonym key, as for a cohort or a sample; the
+ * records carry the submission ID, the same for the student's essay or report in this workspace. The key only gains information.
+ */
+async function useSubmissionIds(ws: Workspace, parsed: ParsedAttempt[]): Promise<void> {
+  const ids = parsed.map((a) => a.submission_id);
+  const twice = ids.find((id, i) => ids.indexOf(id) !== i);
+  if (twice) throw new QuizImportError(`Two files are named for the student ID '${twice}'; each student's attempt needs its own.`);
   const key = await ws.readKey();
   const entries: KeyEntry[] = [...key.entries];
   for (const attempt of parsed) {
-    const external = attempt.submission_id;
-    let entry = byExternalId(key, external) ?? entries.find((e) => e.external_id === external);
-    if (!entry) {
-      entry = { submission_id: `sub-${String(entries.length + 1).padStart(3, "0")}`, pseudonym: pseudonymFor(entries.length), external_id: external, platform_id: null, names: [], source_files: {} };
-      entries.push(entry);
-    }
+    let entry = entries.find((e) => e.external_id === attempt.submission_id);
+    if (!entry) entries.push((entry = newKeyEntry(entries, attempt.submission_id)));
     attempt.submission_id = entry.submission_id;
   }
-  const assembled = assembleQuiz(parsed, { quizId: "quiz", actor: ownerOf(ws), now: options.now });
-  if (entries.length !== key.entries.length) await ws.writeKey(withEntries(key, entries)); // the key only gains information
+  if (entries.length !== key.entries.length) await ws.writeKey(withEntries(key, entries));
+}
 
-  // The previous quiz is kept until the new one is written, and put back if writing it fails.
-  const previous = { quiz: await ws.exists(QUIZ) ? await ws.readJson(QUIZ) : null, attempts: new Map<string, unknown>() };
-  for (const e of await ws.fs.list(QUIZ_ATTEMPTS).catch(() => [])) if (e.kind === "file") previous.attempts.set(e.name, await ws.readJson(`${QUIZ_ATTEMPTS}/${e.name}`));
-  try {
-    for (const a of assembled.attempts) await ws.writeJson(quizAttemptPath(a.submission_id), a);
-    await ws.writeJson(QUIZ, assembled.quiz); // last: a quiz without its attempts is never left behind
-    const wanted = new Set(assembled.attempts.map((a) => `${a.submission_id}.json`));
-    for (const name of previous.attempts.keys()) if (!wanted.has(name)) await ws.fs.remove(`${QUIZ_ATTEMPTS}/${name}`);
-  } catch (err) {
-    const undo: Promise<unknown>[] = [];
-    for (const a of assembled.attempts) {
-      const old = previous.attempts.get(`${a.submission_id}.json`);
-      undo.push(old === undefined ? ws.fs.remove(quizAttemptPath(a.submission_id)) : ws.writeJson(quizAttemptPath(a.submission_id), old));
-    }
-    for (const [name, old] of previous.attempts) undo.push(ws.writeJson(`${QUIZ_ATTEMPTS}/${name}`, old));
-    undo.push(previous.quiz === null ? ws.fs.remove(QUIZ) : ws.writeJson(QUIZ, previous.quiz));
-    await Promise.allSettled(undo);
-    throw err;
-  }
+/**
+ * Import the attempt reviews in `sources` (one PDF for each student, named by the student's ID) as the workspace's quiz.
+ * Nothing is written unless at least one file is read; a file that can't be read is reported and the others go ahead.
+ */
+export async function importQuizReviews(ws: Workspace, sources: ByteSource[], options: { replace?: boolean; now?: Date } = {}): Promise<QuizImportResult> {
+  const pdfs = sources.filter((s) => /\.pdf$/i.test(s.name));
+  if (!pdfs.length) throw new QuizImportError("Choose the attempt reviews: one PDF for each student, named by the student's ID.");
+  if ((await ws.exists(QUIZ)) && !options.replace) throw new WorkspaceError("a quiz is already imported; use replace to import it again");
+  const { parsed, failed } = await readAll(pdfs);
+  await useSubmissionIds(ws, parsed);
+  const assembled = assembleQuiz(parsed, { quizId: "quiz", actor: ownerOf(ws), now: options.now });
+  await replaceRecords(ws, { folder: QUIZ_ATTEMPTS, records: new Map(assembled.attempts.map((a) => [`${a.submission_id}.json`, a])), index: { path: QUIZ, data: assembled.quiz } });
   await ws.secure();
   return { ...assembled, failed };
 }
@@ -93,11 +91,10 @@ export async function loadQuiz(ws: Workspace): Promise<Quiz | null> {
 
 export async function loadQuizAttempts(ws: Workspace): Promise<QuizAttempt[]> {
   const out: QuizAttempt[] = [];
-  for (const e of await ws.fs.list(QUIZ_ATTEMPTS).catch(() => [])) {
-    if (e.kind !== "file" || !e.name.endsWith(".json")) continue;
-    const parsed = QuizAttempt.safeParse(await ws.readJson(`${QUIZ_ATTEMPTS}/${e.name}`));
-    if (!parsed.success) throw new WorkspaceError(`${QUIZ_ATTEMPTS}/${e.name} is not a valid record of an attempt`);
+  for (const name of await attemptFiles(ws)) {
+    const parsed = QuizAttempt.safeParse(await ws.readJson(`${QUIZ_ATTEMPTS}/${name}`));
+    if (!parsed.success) throw new WorkspaceError(`${QUIZ_ATTEMPTS}/${name} is not a valid record of an attempt`);
     out.push(parsed.data);
   }
-  return out.sort((a, b) => (a.submission_id < b.submission_id ? -1 : 1));
+  return out.sort((a, b) => a.submission_id.localeCompare(b.submission_id));
 }

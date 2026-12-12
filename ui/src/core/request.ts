@@ -50,6 +50,18 @@ export function pseudonymFor(index: number): string {
   return `[STUDENT_${letters}]`;
 }
 
+/** The key's entry for a student first met now: the next submission ID and pseudonym, and their ID on the platform. */
+export function newKeyEntry(entries: KeyEntry[], externalId: string, names: string[] = []): KeyEntry {
+  return {
+    submission_id: `sub-${String(entries.length + 1).padStart(3, "0")}`,
+    pseudonym: pseudonymFor(entries.length),
+    external_id: externalId,
+    platform_id: null,
+    names,
+    source_files: {},
+  };
+}
+
 /** Trimmed valid entries, and every problem found. */
 export function checkSample(entries: SampleEntry[]): [SampleEntry[], string[]] {
   const problems: string[] = [];
@@ -150,21 +162,12 @@ export async function recordRequest(ws: Workspace, sample: SampleEntry[], option
     ((await ws.exists(REQUEST)) ? (ModerationRequest.safeParse(await ws.readJson(REQUEST)).data?.sample ?? []) : []).map((s) => [s.pseudonym, s]),
   );
   const newEntries: KeyEntry[] = [...key.entries];
-  let nextIndex = newEntries.length;
   let namesAdded = false;
   const sampled = entries.map((entry) => {
     let mapped = byExternalId(key, entry.external_id);
     if (!mapped) {
-      mapped = {
-        submission_id: `sub-${String(nextIndex + 1).padStart(3, "0")}`,
-        pseudonym: pseudonymFor(nextIndex),
-        external_id: entry.external_id,
-        platform_id: null,
-        names: entry.names ?? [],
-        source_files: {},
-      };
+      mapped = newKeyEntry(newEntries, entry.external_id, entry.names ?? []);
       newEntries.push(mapped);
-      nextIndex++;
     } else if (entry.names?.length) {
       // A name only ever adds to the key, as the names taken from file names do.
       const known = new Set(mapped.names.map((n) => n.toLowerCase()));

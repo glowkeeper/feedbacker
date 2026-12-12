@@ -126,6 +126,17 @@ describe("a cohort", () => {
     expect(attempts.find((a) => a.submission_id === "S2701006")!.reported_grade).toBe(27.5);
   });
 
+  test("an answer typed into a sentence is not part of the question, however it differs between students", () => {
+    const question = (text: string, response: string | null) => ({ position: 1, text, inline: true, type: "short_answer" as const, options: [], key: "CPU", response, state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [] });
+    const attempt = (id: string, text: string, response: string | null): ParsedAttempt => ({
+      submission_id: id, attempt_ref: null, sha256: id.padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null,
+      raw_grade: null, reported_grade: 5, reported_max_grade: 5, questions: [question(text, response)], warnings: [],
+    });
+    const sentence = (answer: string) => `The ${answer} is the computing component that performs arithmetic and logical operations in the model.`;
+    const { quiz } = assembleQuiz([attempt("a1", sentence("CPU"), "CPU"), attempt("a2", sentence("ALU"), "ALU"), attempt("a3", sentence("Central pro"), "Central processing unit"), attempt("a4", sentence("").replace("  ", " "), null)], { quizId: "q", actor });
+    expect(quiz.questions.map((q) => q.text)).toEqual(["The ____ is the computing component that performs arithmetic and logical operations in the model."]);
+  });
+
   test("two files with the same id are refused", async () => {
     const [a] = await all();
     expect(() => assembleQuiz([a, a], { quizId: "q", actor })).toThrow(QuizImportError);

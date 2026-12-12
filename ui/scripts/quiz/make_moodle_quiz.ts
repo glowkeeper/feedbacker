@@ -76,13 +76,42 @@ const STUDENTS: Student[] = [
   { id: "S2701012", name: "Lou Haverley", group: "b", rows: [["False", 5], ["Nitrogen", 0], ["Anther; Stigma", 5], ["transpiration", 5], ["chlorophyll", 5], [WEAK_ESSAY, 2.5, "Mentions cold but not the pigments."]] },
 ];
 
-const PLANTED = [
-  { id: "equal-answers", where: "loss", students: ["S2701002", "S2701003"], note: "'Transpiration' earned full marks, 'transpiration.' earned none." },
-  { id: "key-lost-marks", where: "gas", students: ["S2701003"], note: "Chose the key answer and was given 0." },
-  { id: "partial-credit", where: "parts", students: ["S2701006", "S2701009"], note: "'Stigma; Stem' earned 0 in one group and 2.5 in the other." },
-  { id: "total-differs", where: "attempt", students: ["S2701006"], note: "The questions add up to 25 but Moodle reports 27.5." },
-  { id: "comment-does-not-explain", where: "autumn", students: ["S2701005"], note: "A weak answer given full marks with the comment 'ok'." },
-];
+/** Answers that are the same but for capitals, spaces and a full stop at the end. */
+const normal = (answer: string) => answer.trim().toLowerCase().replace(/\.$/, "");
+/** An answer that says nothing about whether it earns marks: the essay's, which a marker judges. */
+const markedByJudgement = (f: Family) => f.kind === "essay";
+
+/**
+ * The faults in the data, found from it, so that what is listed cannot differ from what is printed: the same answer
+ * marked differently in a group, the key chosen and not credited, a total that is not the questions' sum, and a
+ * comment that does not explain a mark.
+ */
+function plantedFaults() {
+  const faults: { id: string; question: string; group?: string; students: string[]; note: string }[] = [];
+  FAMILIES.forEach((f, fi) => {
+    if (markedByJudgement(f)) return;
+    for (const group of ["a", "b"] as const) {
+      const rows = STUDENTS.filter((s) => s.group === group && s.rows[fi][0]).map((s) => ({ id: s.id, answer: normal(s.rows[fi][0]), mark: s.rows[fi][1] }));
+      for (const answer of new Set(rows.map((r) => r.answer))) {
+        const same = rows.filter((r) => r.answer === answer);
+        if (new Set(same.map((r) => r.mark)).size > 1) {
+          faults.push({ id: "same-answer-different-marks", question: f.id, group, students: same.map((r) => r.id), note: `'${answer}' earned ${same.map((r) => `${r.mark} (${r.id})`).join(", ")}` });
+        }
+      }
+    }
+    for (const s of STUDENTS) {
+      if (normal(s.rows[fi][0]) === normal(f.key) && s.rows[fi][1] < MAX) faults.push({ id: "key-lost-marks", question: f.id, students: [s.id], note: `chose the key answer and was given ${s.rows[fi][1]}` });
+    }
+  });
+  for (const s of STUDENTS) {
+    const sum = s.rows.reduce((t, r) => t + r[1], 0);
+    if (s.reportedGrade !== undefined && s.reportedGrade !== sum) faults.push({ id: "total-differs", question: "attempt", students: [s.id], note: `the questions add up to ${sum} but Moodle reports ${s.reportedGrade}` });
+    s.rows.forEach(([answer, mark, comment], fi) => {
+      if (comment !== undefined && comment.length <= 3 && mark > 0) faults.push({ id: "comment-does-not-explain", question: FAMILIES[fi].id, students: [s.id], note: `${mark} marks, with the comment '${comment}'` });
+    });
+  }
+  return faults;
+}
 
 // --- Page ---------------------------------------------------------------------------------------------------------------
 
@@ -115,18 +144,14 @@ function question(student: Student, f: Family, row: Row, n: number): string {
   const info = `<div class="info"><p class="n">Question <span>${n}</span></p><p>${state}</p><p>${answer || essay ? "Mark" : "Marked"} ${answer || essay ? `${num(mark)} out of ` : "out of "}${num(MAX)}</p><p>v${f.version[g]} (latest)</p></div>`;
   const options = (f.options ?? []).map((o, i) => `<p class="opt">${"abcde"[i]}. ${esc(o)}</p>`).join("");
   let content = `<p>${esc(f.text[g])}</p>`;
-  if (essay && answer) content += `<p>${esc(answer)}</p><p>Word count: ${answer.split(/\s+/).length}</p>`; // the answer is printed under the question
+  if (essay && answer) content += `<p class="answer">${esc(answer)}</p><p>Word count: ${answer.split(/\s+/).length}</p>`; // the answer is printed under the question
   if (f.kind === "true_false") content += `<p class="tf">True</p><p class="tf">False</p>`;
   if (f.kind === "multiple_choice") content += `<p>Select one:</p>${options}`;
   if (f.kind === "multiple_answer") content += `<p>Select one or more:</p>${options}`;
   if (f.kind === "short_answer" && answer) content += `<p>Answer: ${esc(answer)}</p>`;
-  if (f.kind !== "essay" && answer) {
-    const right = mark >= MAX;
-    content += `<p>Your answer is ${right ? "correct" : mark === 0 ? "incorrect" : "partially correct"}.</p>`;
-  }
+  if (f.kind !== "essay" && answer) content += `<p>Your answer is ${stateOf(answer, mark).toLowerCase()}.</p>`;
   if (f.kind !== "essay") content += `<p>The correct ${f.kind === "multiple_answer" ? "answers are" : "answer is"}: ${esc(f.key)}</p>`;
-  if (comment && f.kind !== "essay") content += `<p>Comment:</p><p>${esc(comment)}</p>`;
-  if (essay && comment) content += `<p>Comment:</p><p>${esc(comment)}</p>`;
+  if (comment) content += `<p>Comment:</p><p>${esc(comment)}</p>`;
   const offset = 27 + n * 4;
   return `<section class="q">${info}<div class="content">${content}${history(f, answer, mark, comment, offset)}</div></section>`;
 }
@@ -159,7 +184,7 @@ function page(student: Student, index: number): string {
   .n { font-size: 11pt }
   .content { margin-left: 91pt }
   .content p { margin: 0 0 6pt }
-  .content p.tf { margin-left: 16pt }
+  .content p.tf, .content p.answer { margin-left: 10pt }
   h3 { font-size: 11pt; margin: 14pt 0 6pt 0 }
   table.h { border-collapse: collapse; width: 100% } table.h th, table.h td { text-align: left; vertical-align: top; padding: 3pt 4pt 6pt 0; font-size: 9pt }
 </style></head><body>
@@ -201,5 +226,5 @@ try {
 } finally {
   await browser.close();
 }
-writeFileSync(join(out, "planted.json"), `${JSON.stringify({ note: "Invented material. Faults put in on purpose for the checks to find.", faults: PLANTED }, null, 2)}\n`);
+writeFileSync(join(out, "planted.json"), `${JSON.stringify({ note: "Invented material. Faults put in on purpose for the checks to find.", faults: plantedFaults() }, null, 2)}\n`);
 console.log(`wrote ${STUDENTS.length} attempt reviews to ${out}`);

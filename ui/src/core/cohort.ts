@@ -19,7 +19,7 @@ import { extractWithFigures, ExtractionError, sha256Bytes, sourceFormat } from "
 import { replaceFigures } from "./figures.ts";
 import { Cohort, Submission, type CohortSubmission } from "./models.ts";
 import { ORIGINALS, submissionPath } from "./originals.ts";
-import { isExternalId, loadRequest, pseudonymFor } from "./request.ts";
+import { isExternalId, loadRequest, newKeyEntry } from "./request.ts";
 import { nameShape } from "./structure.ts";
 import { byExternalId, byPseudonym, withEntries, type KeyEntry, type Workspace, WorkspaceError } from "./workspace.ts";
 import { hashSource, type ByteSource } from "./zip.ts";
@@ -174,7 +174,7 @@ export async function importCohort(
       continue;
     }
     if (!entry) {
-      entry = { submission_id: `sub-${String(entries.length + 1).padStart(3, "0")}`, pseudonym: pseudonymFor(entries.length), external_id: id, platform_id: null, names: [], source_files: {} };
+      entry = newKeyEntry(entries, id);
       entries.push(entry);
     }
     const fileName = `${entry.submission_id}${member.suffix}`;
