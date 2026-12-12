@@ -62,8 +62,9 @@ describe("one attempt review", () => {
 
   test("an unanswered question has no response", async () => {
     const dana = (await all()).find((a) => a.submission_id === "S2701004")!;
-    const essay = dana.questions.find((q) => q.type === "essay")!;
-    expect(essay).toMatchObject({ response: null, state: "Not answered" });
+    const essay = dana.questions.find((q) => q.text.startsWith("In two or three"))!;
+    expect(essay).toMatchObject({ response: null, state: "Not answered", type: "other" }); // on its own it can't be told from a layout not recognised
+
   });
 
   test("questions are in each student's own order", async () => {
@@ -103,6 +104,12 @@ describe("a cohort", () => {
     const id = quiz.questions.find((q) => q.text.startsWith("Name the pigment"))!.id;
     const positions = attempts.map((a) => a.responses.find((r) => r.question_id === id)!.position);
     expect(new Set(positions).size).toBeGreaterThan(1);
+  });
+
+  test("a question left empty by some students still takes the type the others show", async () => {
+    const { quiz, warnings } = await build();
+    expect(quiz.questions.find((q) => q.text.startsWith("In two or three"))!.type).toBe("essay");
+    expect(warnings.filter((w) => /layout I don't recognise/.test(w.message))).toEqual([]);
   });
 
   test("keeps the marks the original marker gave", async () => {

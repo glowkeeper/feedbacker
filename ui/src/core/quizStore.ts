@@ -6,9 +6,10 @@
  */
 
 import { ownerOf } from "./assessment.ts";
+import { isExternalId, pseudonymFor } from "./request.ts";
 import { assembleQuiz, QuizImportError, readAttemptReview, type QuizImportWarning } from "./quizImport.ts";
 import { Quiz, QuizAttempt } from "./models.ts";
-import { WorkspaceError, type Workspace } from "./workspace.ts";
+import { byExternalId, withEntries, WorkspaceError, type KeyEntry, type Workspace } from "./workspace.ts";
 import type { ByteSource } from "./zip.ts";
 
 export const QUIZ = "quiz.json";
@@ -35,16 +36,50 @@ export async function importQuizReviews(ws: Workspace, sources: ByteSource[], op
   const failed: [string, string][] = [];
   for (const source of pdfs) {
     try {
-      parsed.push(await readAttemptReview(source.name, await source.read(0, source.size)));
+      const attempt = await readAttemptReview(source.name, await source.read(0, source.size));
+      if (!isExternalId(attempt.submission_id)) throw new QuizImportError(`'${source.name}' is not named by a student ID (letters and digits only)`);
+      parsed.push(attempt);
     } catch (err) {
       failed.push([source.name, err instanceof Error ? err.message : String(err)]);
     }
   }
   if (!parsed.length) throw new QuizImportError(`None of the files could be read: ${failed.map(([n, why]) => `${n}: ${why}`).join("; ")}`);
+
+  // A student's ID is read from the file name and goes only into the pseudonym key, as for a cohort or a sample;
+  // the records carry the submission ID, which is the same for the student's essay or report in this workspace.
+  const key = await ws.readKey();
+  const entries: KeyEntry[] = [...key.entries];
+  for (const attempt of parsed) {
+    const external = attempt.submission_id;
+    let entry = byExternalId(key, external) ?? entries.find((e) => e.external_id === external);
+    if (!entry) {
+      entry = { submission_id: `sub-${String(entries.length + 1).padStart(3, "0")}`, pseudonym: pseudonymFor(entries.length), external_id: external, platform_id: null, names: [], source_files: {} };
+      entries.push(entry);
+    }
+    attempt.submission_id = entry.submission_id;
+  }
   const assembled = assembleQuiz(parsed, { quizId: "quiz", actor: ownerOf(ws), now: options.now });
-  if (options.replace) for (const e of await ws.fs.list(QUIZ_ATTEMPTS).catch(() => [])) if (e.kind === "file") await ws.fs.remove(`${QUIZ_ATTEMPTS}/${e.name}`);
-  for (const a of assembled.attempts) await ws.writeJson(quizAttemptPath(a.submission_id), a);
-  await ws.writeJson(QUIZ, assembled.quiz); // last: a quiz without its attempts is never left behind
+  if (entries.length !== key.entries.length) await ws.writeKey(withEntries(key, entries)); // the key only gains information
+
+  // The previous quiz is kept until the new one is written, and put back if writing it fails.
+  const previous = { quiz: await ws.exists(QUIZ) ? await ws.readJson(QUIZ) : null, attempts: new Map<string, unknown>() };
+  for (const e of await ws.fs.list(QUIZ_ATTEMPTS).catch(() => [])) if (e.kind === "file") previous.attempts.set(e.name, await ws.readJson(`${QUIZ_ATTEMPTS}/${e.name}`));
+  try {
+    for (const a of assembled.attempts) await ws.writeJson(quizAttemptPath(a.submission_id), a);
+    await ws.writeJson(QUIZ, assembled.quiz); // last: a quiz without its attempts is never left behind
+    const wanted = new Set(assembled.attempts.map((a) => `${a.submission_id}.json`));
+    for (const name of previous.attempts.keys()) if (!wanted.has(name)) await ws.fs.remove(`${QUIZ_ATTEMPTS}/${name}`);
+  } catch (err) {
+    const undo: Promise<unknown>[] = [];
+    for (const a of assembled.attempts) {
+      const old = previous.attempts.get(`${a.submission_id}.json`);
+      undo.push(old === undefined ? ws.fs.remove(quizAttemptPath(a.submission_id)) : ws.writeJson(quizAttemptPath(a.submission_id), old));
+    }
+    for (const [name, old] of previous.attempts) undo.push(ws.writeJson(`${QUIZ_ATTEMPTS}/${name}`, old));
+    undo.push(previous.quiz === null ? ws.fs.remove(QUIZ) : ws.writeJson(QUIZ, previous.quiz));
+    await Promise.allSettled(undo);
+    throw err;
+  }
   await ws.secure();
   return { ...assembled, failed };
 }

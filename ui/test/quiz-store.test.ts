@@ -22,6 +22,32 @@ test("importing stores the quiz and each attempt, and they read back", async () 
   expect(attempts[0].provenance.actor.kind).toBe("moderator");
 });
 
+test("students are known by their submission ID; the platform ID goes only into the key", async () => {
+  const result = await importQuizReviews(ws, sources());
+  expect(result.attempts.map((a) => a.submission_id)).toEqual(Array.from({ length: 12 }, (_, i) => `sub-${String(i + 1).padStart(3, "0")}`));
+  expect(JSON.stringify(await loadQuizAttempts(ws))).not.toContain("S2701");
+  expect(JSON.stringify(result.warnings)).not.toContain("S2701");
+  expect((await ws.readKey()).entries.map((e) => e.external_id)).toContain("S2701006");
+  // the same student keeps the same submission ID when the quiz is imported again
+  const again = await importQuizReviews(ws, sources(), { replace: true });
+  expect(again.attempts.map((a) => a.submission_id)).toEqual(result.attempts.map((a) => a.submission_id));
+});
+
+test("a failed replacement leaves the previous quiz as it was", async () => {
+  await importQuizReviews(ws, sources());
+  const before = JSON.stringify(await loadQuizAttempts(ws));
+  const real = ws.writeJson.bind(ws);
+  let n = 0;
+  ws.writeJson = async (path: string, data: unknown, o?: { private?: boolean }) => {
+    if (path.startsWith("quiz-attempts/") && ++n === 3) throw new Error("disk full");
+    return real(path, data, o);
+  };
+  await expect(importQuizReviews(ws, sources().slice(0, 5), { replace: true })).rejects.toThrow("disk full");
+  ws.writeJson = real;
+  expect(JSON.stringify(await loadQuizAttempts(ws))).toBe(before);
+  expect((await loadQuiz(ws))!.questions).toHaveLength(8);
+});
+
 test("what is stored never holds a student's name", async () => {
   await importQuizReviews(ws, sources());
   const text = JSON.stringify(await loadQuizAttempts(ws));

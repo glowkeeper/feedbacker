@@ -771,7 +771,7 @@ try {
     await page.getByText("Imported 12 attempts at a quiz of 8 questions.").waitFor({ timeout: 30_000 });
     const table = await page.getByRole("region", { name: "The quiz's questions" }).innerText();
     const shown = table.includes("Name the pigment") && table.includes("Group 1 - Tuesday") && table.includes("Everyone");
-    const warned = (await page.getByText(/S2701006: the questions add up to 25 out of 30/).count()) === 1;
+    const warned = (await page.getByText(/sub-\d+: the questions add up to 25 out of 30/).count()) === 1;
     const kept = !(await page.locator("main").innerText()).includes("Fernley"); // the student's name on the cover is never kept or shown
     if (!(shown && warned && kept)) appNotes.push(`quiz parts: ${JSON.stringify({ shown, warned, kept })}`);
     await audit("Quiz");

@@ -268,7 +268,7 @@ function bodyOf(rows: Placed[][], hasHistory: boolean): Body {
   if (truefalse.length >= 2) type = "true_false";
   else if (options.length) type = several ? "multiple_answer" : "multiple_choice";
   else if (answerSeen || key.length) type = "short_answer";
-  else type = hasHistory ? "essay" : "other"; // refined once the response is known: see readAttemptReview
+  else type = "other"; // refined once the response and state are known: see readAttemptReview
   return {
     text: joined(formulation),
     type,
@@ -395,12 +395,14 @@ export async function readAttemptReview(fileName: string, bytes: Uint8Array): Pr
     const response = saved ? saved.action.slice("Saved:".length).trim() || null : (body.answerLine || null);
     const mark = m[3] ? parseNumber(m[3]) : null;
     let { text, type } = body;
-    if (type === "essay" && response) {
-      if (body.wordCount) text = withoutResponse(text, response);
-      else {
+    if (type === "other") {
+      if (body.wordCount) {
+        type = "essay";
+        if (response) text = withoutResponse(text, response);
+      } else if (response) {
         type = "fill_blanks"; // an answer, no key, no options, no word count: words dropped into gaps
         text = gapTemplate(text, response);
-      }
+      } else if (m[2].trim() === "Complete" || /needs? grading|requires? grading/i.test(m[2])) type = "essay"; // a manually graded question left empty
     }
     if (type === "short_answer" && response && body.answerLine === null) text = withBlank(text, response); // the answer is typed into the sentence
     if (!text) warnings.push(`question ${start.number}: no wording found`);
@@ -523,8 +525,11 @@ export function assembleQuiz(parsed: ParsedAttempt[], options: { quizId: string;
   const questions = [...seen.values()].map((s, i) => {
     const id = `q${String(i + 1).padStart(width, "0")}`;
     questionId.set(s.key, id);
-    const type = commonest(s.types) ?? "other";
-    if (new Set(s.types).size > 1) warn(null, `question ${i + 1} ('${s.text.slice(0, 40)}') was read as more than one type; taken as ${type}`);
+    // A question left empty can look like no type at all, so "other" only counts when nothing better was seen.
+    const known = s.types.filter((t) => t !== "other");
+    const type = commonest(known.length ? known : s.types) ?? "other";
+    if (new Set(known).size > 1) warn(null, `question ${i + 1} ('${s.text.slice(0, 40)}') was read as more than one type; taken as ${type}`);
+    if (type === "other") warn(null, `question ${i + 1} ('${s.text.slice(0, 40)}') has a layout I don't recognise, so its type is left as 'other'; check it against the attempt review`);
     const max = commonest(s.marks);
     if (max === null) throw new QuizImportError(`Question ${i + 1} ('${s.text.slice(0, 40)}') has no maximum mark.`);
     if (new Set(s.marks).size > 1) warn(null, `question ${i + 1} is out of different marks in different attempts; taken as ${max}`);
@@ -535,7 +540,7 @@ export function assembleQuiz(parsed: ParsedAttempt[], options: { quizId: string;
       family_id: null,
       group_id: only,
       type,
-      raw_type: null,
+      raw_type: type === "other" ? "layout not recognised" : null,
       text: s.text,
       max_mark: max,
       key: commonest(s.keys),
