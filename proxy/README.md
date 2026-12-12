@@ -141,9 +141,9 @@ Provider failures come back as HTTP 502 with `fatal` (for example, a rejected ke
 
 The same `POST /api/runs/:id/read`. A **verdict suggestion** has instructions whose version is `verdict-comment-vN` and exactly two blocks, `rubric` then `marking` (the moderation of one submission, hashed to its `approved_sha256`). An **overall-comment** suggestion has instructions `overall-comment-vN` and exactly one block, `marking` alone (how the sample was chosen and each sampled submission's marks, verdict and the moderator's comment). Each is refused with any other block, with a submission or a brief, or under other instructions; the leak checks, the price check and the spend limit apply as to any request.
 
-### A quiz equal-credit request (ADR 0017)
+### A quiz request (ADR 0017)
 
-The same `POST /api/runs/:id/read`. It has instructions whose version is `quiz-equal-credit-vN` and exactly one block, `quiz`: one question's wording, key, scheme and maximum mark, and the distinct answers students gave to it, anonymised, with no marks and no student IDs, hashed to its `approved_sha256`. It carries no figures. It is refused with any other block, and a `quiz` block is refused under any other instructions; the leak checks, the price check and the spend limit apply as to any request.
+The same `POST /api/runs/:id/read`. It has instructions whose version is `quiz-equal-credit-vN` (do different answers deserve equal credit?) or `quiz-scheme-vN` (suggest how partial credit is given) and exactly one block, `quiz`: one question's wording, key, scheme and maximum mark, and the distinct answers students gave to it, anonymised, hashed to its `approved_sha256`. An equal-credit block has no marks; a scheme block has, for each answer, the marks it earned and the marker's anonymised comments. Neither has a student ID. It carries no figures. It is refused with any other block, and a `quiz` block is refused under any other instructions; the leak checks, the price check and the spend limit apply as to any request.
 
 ### A rubric transcription request (ADR 0009)
 

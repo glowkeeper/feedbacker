@@ -1,0 +1,45 @@
+{
+  "kind": "quiz_schemes",
+  "quiz_id": "quiz",
+  "suggestions": [
+    {
+      "question_id": "q01",
+      "text": "Full marks for 'chlorophyll'. Half the marks for a misspelling that is still recognisable.",
+      "evidence": ["key", "marks_given", "marker_comments"],
+      "not_clear": "",
+      "call": {
+        "provider": "anthropic",
+        "model_requested": "claude-sonnet-5",
+        "model_reported": "claude-sonnet-5",
+        "request_id": "req_synthetic",
+        "prompt_version": "quiz-scheme-v1",
+        "rubric_version": null,
+        "approval_id": null,
+        "approved_text_sha256": null,
+        "request_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+        "response_sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+        "stop_reason": "end_turn",
+        "usage": { "input_tokens": 120, "output_tokens": 40 },
+        "produced_by": "live",
+        "timestamp": "2026-01-03T09:00:00+00:00"
+      },
+      "provenance": {
+        "source": "model call req_synthetic",
+        "transformation": "generated",
+        "actor": { "kind": "model", "label": "claude-sonnet-5" },
+        "timestamp": "2026-01-03T09:00:00+00:00",
+        "input_hashes": ["0000000000000000000000000000000000000000000000000000000000000003"]
+      }
+    }
+  ],
+  "adopted": [
+    { "question_id": "q01", "text": "Full marks for 'chlorophyll'. Half the marks for a recognisable misspelling.", "edited": true, "adopted_at": "2026-01-03T10:00:00+00:00" }
+  ],
+  "provenance": {
+    "source": "manual entry",
+    "transformation": "recorded",
+    "actor": { "kind": "moderator", "label": "moderator" },
+    "timestamp": "2026-01-03T10:00:00+00:00",
+    "input_hashes": []
+  }
+}

@@ -26,8 +26,8 @@ import * as z from "zod";
 // marks, the moderator's own judgements, and the AI reading's levels and rationales), approved as sent, and no submission, brief or comment of the marker's.
 // An overall-comment suggestion request (ADR 0011) is sent one block alone: how the sample was chosen and, for each sampled submission, the original marker's
 // overall mark and the moderator's own verdict, marks and comment, approved as sent: no rubric, submission, brief or AI reading.
-// A quiz equal-credit request (ADR 0017) is sent one block alone: one question's wording, key, scheme and maximum mark, and its students' distinct answers,
-// anonymised and approved as sent: no marks, no student IDs, no rubric, submission or brief.
+// A quiz request (ADR 0017: equal credit, or a suggested scheme) is sent one block alone: one question's wording, key, scheme and maximum mark, and its students' distinct answers (for a scheme, with the marks and comments the marker gave),
+// anonymised and approved as sent: no marks (except the marker's, in a scheme request), no student IDs, no rubric, submission or brief.
 export const BLOCK_KINDS = ["rubric", "brief", "guide", "submission", "marking", "feedback", "rubric_image", "quiz"] as const;
 
 /** The instructions a drafting request is sent with, and only a drafting request: "feedback-v1", "feedback-v2", … */
@@ -41,8 +41,8 @@ export const isVerdictPrompt = (version: string) => /^verdict-comment-v\d+$/.tes
 /** The instructions an overall-comment suggestion request is sent with, and only that request: "overall-comment-v1", … (ADR 0011). */
 export const isOverallPrompt = (version: string) => /^overall-comment-v\d+$/.test(version);
 
-/** The instructions a quiz equal-credit request is sent with, and only that request: "quiz-equal-credit-v1", … (ADR 0017). */
-export const isQuizPrompt = (version: string) => /^quiz-equal-credit-v\d+$/.test(version);
+/** The instructions a quiz request is sent with, and only a quiz request: "quiz-equal-credit-v1", "quiz-scheme-v1", … (ADR 0017). */
+export const isQuizPrompt = (version: string) => /^quiz-(?:equal-credit|scheme)-v\d+$/.test(version);
 
 /** The instructions a rubric transcription request is sent with, and only that request: "rubric-transcription-v1", … */
 export const isTranscriptionPrompt = (version: string) => /^rubric-transcription-v\d+$/.test(version);
@@ -155,7 +155,7 @@ const only = (allowed: string) => (kinds: string) => kinds === allowed;
 
 /** Each kind of request that has instructions of its own, and the one shape of blocks it may carry. */
 const REQUEST_SHAPES: RequestShape[] = [
-  { is: isQuizPrompt, allows: only("quiz"), message: (kinds) => `a quiz equal-credit request's block must be one question and its answers alone (got ${kinds})`, figures: false },
+  { is: isQuizPrompt, allows: only("quiz"), message: (kinds) => `a quiz request's block must be one question and its answers alone (got ${kinds})`, figures: false },
   { is: isOverallPrompt, allows: only("marking"), message: (kinds) => `an overall-comment suggestion request's block must be the moderation's verdicts alone (got ${kinds})`, figures: true },
   { is: isVerdictPrompt, allows: only("rubric,marking"), message: (kinds) => `a verdict suggestion request's blocks must be a rubric, then the moderation of one submission (got ${kinds})`, figures: true },
   { is: isEditPrompt, allows: only("rubric,marking,feedback"), message: (kinds) => `a suggestion request's blocks must be a rubric, the educator's marking, then their feedback (got ${kinds})`, figures: false },
@@ -174,7 +174,7 @@ const READING: RequestShape = {
   allows: (kinds) => kinds === "rubric,brief,submission" || kinds === "rubric,submission",
   message: (kinds) =>
     kinds.includes("quiz")
-      ? "a quiz question may be sent only in a quiz equal-credit request"
+      ? "a quiz question may be sent only in a quiz request"
       : kinds.includes("feedback")
         ? "the educator's feedback may be sent only in a suggestion request"
         : kinds.includes("marking") || kinds.includes("guide")

@@ -137,6 +137,33 @@
       ],
       "type": "string"
     },
+    "AdoptedScheme": {
+      "additionalProperties": false,
+      "properties": {
+        "adopted_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "edited": {
+          "description": "Whether the educator changed the AI's wording before adopting it.",
+          "type": "boolean"
+        },
+        "question_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "question_id",
+        "text",
+        "edited",
+        "adopted_at"
+      ],
+      "type": "object"
+    },
     "Annotation": {
       "additionalProperties": false,
       "properties": {
@@ -3031,6 +3058,38 @@
       ],
       "type": "object"
     },
+    "QuizNoRubric": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "quiz_no_rubric",
+          "default": "quiz_no_rubric",
+          "type": "string"
+        },
+        "note": {
+          "default": null,
+          "description": "The educator's own words on how the quiz was marked.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "quiz_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "quiz_id",
+        "note",
+        "provenance"
+      ],
+      "type": "object"
+    },
     "QuizQuestion": {
       "additionalProperties": false,
       "properties": {
@@ -3153,6 +3212,45 @@
         "quiz_id",
         "corrections",
         "design_comments",
+        "provenance"
+      ],
+      "type": "object"
+    },
+    "QuizSchemes": {
+      "additionalProperties": false,
+      "properties": {
+        "adopted": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AdoptedScheme"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "quiz_schemes",
+          "default": "quiz_schemes",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "quiz_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "suggestions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SuggestedScheme"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "quiz_id",
+        "suggestions",
+        "adopted",
         "provenance"
       ],
       "type": "object"
@@ -3560,6 +3658,16 @@
       ],
       "type": "object"
     },
+    "SchemeEvidence": {
+      "enum": [
+        "key",
+        "question_wording",
+        "marks_given",
+        "marker_comments",
+        "answer_wording"
+      ],
+      "type": "string"
+    },
     "SourceFormat": {
       "enum": [
         "docx",
@@ -3859,6 +3967,50 @@
       ],
       "type": "object"
     },
+    "SuggestedScheme": {
+      "additionalProperties": false,
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/ModelCall"
+        },
+        "evidence": {
+          "description": "What the AI says it relied on.",
+          "items": {
+            "$ref": "#/$defs/SchemeEvidence"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "not_clear": {
+          "default": null,
+          "description": "What the AI says the marks and comments do not make clear.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "question_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "question_id",
+        "text",
+        "evidence",
+        "not_clear",
+        "call",
+        "provenance"
+      ],
+      "type": "object"
+    },
     "TakenInSet": {
       "additionalProperties": false,
       "properties": {
@@ -3993,6 +4145,12 @@
     },
     {
       "$ref": "#/$defs/QuizEquivalences"
+    },
+    {
+      "$ref": "#/$defs/QuizNoRubric"
+    },
+    {
+      "$ref": "#/$defs/QuizSchemes"
     },
     {
       "$ref": "#/$defs/AISuggestion"

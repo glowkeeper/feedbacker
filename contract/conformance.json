@@ -10991,6 +10991,53 @@
           "value": "v1"
         }
       ]
+    },
+    {
+      "name": "quiz no rubric fixture",
+      "type": "QuizNoRubric",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/no-rubric.json"
+    },
+    {
+      "name": "quiz schemes fixture",
+      "type": "QuizSchemes",
+      "valid": true,
+      "fixture": "fixtures/synthetic/quiz-01/schemes.json"
+    },
+    {
+      "name": "a scheme adopted twice for one question",
+      "type": "QuizSchemes",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/schemes.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "adopted"
+          ],
+          "value": [
+            { "question_id": "q01", "text": "One.", "edited": false, "adopted_at": "2026-01-03T10:00:00+00:00" },
+            { "question_id": "q01", "text": "Two.", "edited": false, "adopted_at": "2026-01-03T10:00:00+00:00" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a suggested scheme that relied on nothing",
+      "type": "QuizSchemes",
+      "valid": false,
+      "fixture": "fixtures/synthetic/quiz-01/schemes.json",
+      "patch": [
+        {
+          "op": "set",
+          "path": [
+            "suggestions",
+            0,
+            "evidence"
+          ],
+          "value": []
+        }
+      ]
     }
   ]
 }

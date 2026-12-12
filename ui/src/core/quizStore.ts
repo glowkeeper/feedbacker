@@ -10,7 +10,8 @@ import { isExternalId, newKeyEntry } from "./request.ts";
 import { replaceRecords } from "./replaceRecords.ts";
 import { assembleQuiz, QuizImportError, readAttemptReview, type ParsedAttempt, type QuizImportWarning } from "./quizImport.ts";
 import { acceptedResponses, checkQuizMarking, type QuizMarkingChecks } from "./quizChecks.ts";
-import { AnswerEquivalence, FindingDecision, Quiz, QuizAttempt, QuizCorrection, QuizEquivalences, QuizFindingDecisions, QuizRecommendations } from "./models.ts";
+import { AnswerEquivalence, FindingDecision, Quiz, QuizAttempt, QuizCorrection, QuizEquivalences, QuizFindingDecisions, QuizNoRubric, QuizRecommendations, QuizSchemes, type SuggestedScheme } from "./models.ts";
+import { RUBRIC } from "./rubric.ts";
 import { redactor } from "./anonymise.ts";
 import { withEntries, WorkspaceError, type KeyEntry, type Workspace } from "./workspace.ts";
 import type { ByteSource } from "./zip.ts";
@@ -20,6 +21,8 @@ export const QUIZ_ATTEMPTS = "quiz-attempts";
 export const QUIZ_FINDINGS = "quiz-findings.json";
 export const QUIZ_RECOMMENDATIONS = "quiz-recommendations.json";
 export const QUIZ_EQUIVALENCES = "quiz-equivalences.json";
+export const QUIZ_NO_RUBRIC = "quiz-no-rubric.json";
+export const QUIZ_SCHEMES = "quiz-schemes.json";
 /** The record of each call made about the quiz's answers, and what came back. */
 export const QUIZ_CALLS = "quiz-calls";
 export const quizAttemptPath = (submissionId: string) => `${QUIZ_ATTEMPTS}/${submissionId}.json`;
@@ -130,6 +133,22 @@ export async function loadEquivalences(ws: Workspace): Promise<QuizEquivalences 
   return parsed.data;
 }
 
+/** The educator's statement that no rubric was supplied, or none while there is none. */
+export async function loadNoRubric(ws: Workspace): Promise<QuizNoRubric | null> {
+  if (!(await ws.exists(QUIZ_NO_RUBRIC))) return null;
+  const parsed = QuizNoRubric.safeParse(await ws.readJson(QUIZ_NO_RUBRIC));
+  if (!parsed.success) throw new WorkspaceError(`${QUIZ_NO_RUBRIC} is not a valid record that no rubric was supplied`);
+  return parsed.data;
+}
+
+/** The schemes the AI suggested and the educator adopted, or none while there are none. */
+export async function loadSchemes(ws: Workspace): Promise<QuizSchemes | null> {
+  if (!(await ws.exists(QUIZ_SCHEMES))) return null;
+  const parsed = QuizSchemes.safeParse(await ws.readJson(QUIZ_SCHEMES));
+  if (!parsed.success) throw new WorkspaceError(`${QUIZ_SCHEMES} is not a valid record of the quiz's suggested schemes`);
+  return parsed.data;
+}
+
 const sameHashes = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((h, i) => h === [...b].sort()[i]);
 
 /**
@@ -144,6 +163,7 @@ export async function loadCheckedQuiz(ws: Workspace) {
   const quiz = await loadQuiz(ws);
   if (!quiz) throw new WorkspaceError("import the quiz before checking how it was marked");
   const attempts = await loadQuizAttempts(ws);
+  const noRubric = (await noRubricSupplied(ws, quiz)) ? await loadNoRubric(ws) : null;
   const decided = madeOn(await loadFindingDecisions(ws), quiz)?.decisions ?? [];
   return {
     quiz,
@@ -153,6 +173,8 @@ export async function loadCheckedQuiz(ws: Workspace) {
     decisions: new Map(decided.map((d): [string, FindingDecision] => [d.finding_id, d.decision])),
     recommendations: madeOn(await loadRecommendations(ws), quiz),
     equivalences: madeOn(await loadEquivalences(ws), quiz)?.suggestions ?? [],
+    noRubric,
+    schemes: noRubric ? madeOn(await loadSchemes(ws), quiz) : null, // suggested schemes belong to the statement that no rubric was supplied
   };
 }
 
@@ -253,5 +275,94 @@ export function keepSuggestions(ws: Workspace, quiz: Quiz, questionId: string, s
       provenance: { source: "model calls", transformation: "generated", actor: ownerOf(ws), timestamp: when.toISOString(), input_hashes: quiz.provenance.input_hashes },
     });
     await ws.writeJson(QUIZ_EQUIVALENCES, record, { private: true });
+  });
+}
+
+/** Whether it stands that no rubric was supplied for the quiz: the educator said so, and none has been supplied since. */
+export async function noRubricSupplied(ws: Workspace, quiz: Quiz): Promise<boolean> {
+  return (await loadNoRubric(ws))?.quiz_id === quiz.id && !(await ws.exists(RUBRIC));
+}
+
+/**
+ * The quiz as the AI is asked about it: where the source gave no scheme for a question, the one the educator adopted,
+ * for as long as it stands that no rubric was supplied. The source's own scheme always wins.
+ */
+export async function withAdoptedSchemes(ws: Workspace, quiz: Quiz): Promise<Quiz> {
+  if (!(await noRubricSupplied(ws, quiz))) return quiz;
+  const adopted = new Map((madeOn(await loadSchemes(ws), quiz)?.adopted ?? []).map((a) => [a.question_id, a.text]));
+  return { ...quiz, questions: quiz.questions.map((q) => (q.scheme?.trim() ? q : { ...q, scheme: adopted.get(q.id) ?? q.scheme })) };
+}
+
+/** Say that no rubric was supplied for the quiz. It can't be said when a rubric is. */
+export function chooseNoRubric(ws: Workspace, note: string | null = null, now: Date = new Date()): Promise<QuizNoRubric> {
+  return inTurn(ws, async () => {
+    const quiz = await loadQuiz(ws);
+    if (!quiz) throw new WorkspaceError("import the quiz before saying no rubric was supplied for it");
+    if (await ws.exists(RUBRIC)) throw new WorkspaceError("a rubric has been supplied, so it can't be said that none was");
+    const redact = await redactor(ws);
+    const record = QuizNoRubric.parse({
+      quiz_id: quiz.id,
+      note: redact.text(note?.trim() || null),
+      provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz.provenance.input_hashes },
+    });
+    await redact.keep();
+    await ws.writeJson(QUIZ_NO_RUBRIC, record, { private: true });
+    return record;
+  });
+}
+
+/** Take back the statement that no rubric was supplied; nothing happens if it wasn't made. */
+export function clearNoRubric(ws: Workspace): Promise<void> {
+  return inTurn(ws, async () => {
+    if (await ws.exists(QUIZ_NO_RUBRIC)) await ws.fs.remove(QUIZ_NO_RUBRIC);
+  });
+}
+
+/** What the educator has of the schemes so far, to change one part of. */
+const schemesOf = async (ws: Workspace, quiz: Quiz) => madeOn(await loadSchemes(ws), quiz);
+
+async function writeSchemes(ws: Workspace, quiz: Quiz, next: Pick<QuizSchemes, "suggestions" | "adopted" | "provenance">) {
+  const record = QuizSchemes.parse({ quiz_id: quiz.id, ...next });
+  await ws.writeJson(QUIZ_SCHEMES, record, { private: true });
+  return record;
+}
+
+/** Keep the AI's suggested scheme for one question in place of its earlier one; the schemes the educator adopted stay as they are. */
+export function keepSchemeSuggestion(ws: Workspace, quiz: Quiz, suggestion: SuggestedScheme, when: Date): Promise<void> {
+  return inTurn(ws, async () => {
+    const before = await schemesOf(ws, quiz);
+    const others = (before?.suggestions ?? []).filter((s) => s.question_id !== suggestion.question_id);
+    const provenance = { source: "model calls", transformation: "generated" as const, actor: ownerOf(ws), timestamp: when.toISOString(), input_hashes: quiz.provenance.input_hashes };
+    await writeSchemes(ws, quiz, { suggestions: [...others, suggestion], adopted: before?.adopted ?? [], provenance });
+  });
+}
+
+/**
+ * Adopt the AI's suggested scheme for a question as the scheme for it, in the educator's own words if they give any,
+ * replacing an earlier one. The wording is anonymised as a comment is. Only a question the AI suggested a scheme for can be adopted.
+ */
+export function adoptScheme(ws: Workspace, questionId: string, words: string | null = null, now: Date = new Date()): Promise<QuizSchemes> {
+  return inTurn(ws, async () => {
+    const quiz = await loadQuiz(ws);
+    if (!quiz) throw new WorkspaceError("import the quiz before adopting a scheme for it");
+    const before = await schemesOf(ws, quiz);
+    const suggestion = before?.suggestions.find((s) => s.question_id === questionId);
+    if (!before || !suggestion) throw new WorkspaceError("only a scheme the AI has suggested can be adopted");
+    const redact = await redactor(ws);
+    const changed = Boolean(words?.trim()) && words!.trim() !== suggestion.text;
+    const text = redact.text(changed ? words!.trim() : suggestion.text) ?? suggestion.text;
+    await redact.keep();
+    const adopted = [...before.adopted.filter((a) => a.question_id !== questionId), { question_id: questionId, text, edited: changed, adopted_at: now.toISOString() }];
+    return writeSchemes(ws, quiz, { ...before, adopted }); // what the AI wrote keeps the record of where it came from; each adoption has its own time
+  });
+}
+
+/** Take back the adopted scheme for a question; nothing happens if there is none. */
+export function dropScheme(ws: Workspace, questionId: string): Promise<void> {
+  return inTurn(ws, async () => {
+    const quiz = await loadQuiz(ws);
+    const before = quiz && (await schemesOf(ws, quiz));
+    if (!quiz || !before?.adopted.some((a) => a.question_id === questionId)) return;
+    await writeSchemes(ws, quiz, { ...before, adopted: before.adopted.filter((a) => a.question_id !== questionId) });
   });
 }

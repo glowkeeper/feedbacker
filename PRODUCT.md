@@ -342,7 +342,13 @@ cannot be removed.
    no marks, no student's ID, no count of who gave which, and nothing else ([ADR
    0017](docs/decisions/0017-marking-and-moderating-online-quizzes.md)): the
    key is sent because the judgement needs it, and each request is shown in
-   full before it is sent.
+   full before it is sent. **Asking for a marking scheme**, only where the
+   educator has said no rubric was supplied, is sent one question at a time:
+   its wording, its key, what it is worth, and each distinct answer, anonymised,
+   with the marks the marker gave it and the marker's comments on it,
+   anonymised, and no student's ID, no count and nothing else; the marker's
+   marks and comments are sent here, and only here, because a scheme can only
+   be worked back from them. Each request is shown in full before it is sent.
 3. **What the AI is never sent:**
    - original files or their metadata;
    - the pseudonym key;

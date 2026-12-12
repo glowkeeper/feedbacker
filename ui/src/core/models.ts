@@ -829,6 +829,64 @@ export const QuizEquivalences = z
   });
 export type QuizEquivalences = z.output<typeof QuizEquivalences>;
 
+// --- A quiz marked without a rubric ------------------------------------------
+
+/**
+ * The educator's statement that no rubric was supplied for a quiz (ADR 0017): it was marked from its key alone, or from
+ * the marker's own sense of it. The report says so. It belongs to the quiz, not to the reviews it was imported from.
+ */
+export const QuizNoRubric = z.strictObject({
+  kind: z.literal("quiz_no_rubric").default("quiz_no_rubric"),
+  quiz_id: Identifier,
+  note: optional(z.string()).describe("The educator's own words on how the quiz was marked."),
+  provenance: Provenance,
+});
+export type QuizNoRubric = z.output<typeof QuizNoRubric>;
+
+export const SchemeEvidence = z.enum(["key", "question_wording", "marks_given", "marker_comments", "answer_wording"]);
+export type SchemeEvidence = z.output<typeof SchemeEvidence>;
+
+/**
+ * A scheme the AI suggests for how a question's marks were given, worked back from the key, the answers and the marks
+ * and comments the marker gave. It is a suggestion, never what the marker used: it becomes the scheme only if the
+ * educator adopts it.
+ */
+export const SuggestedScheme = z.strictObject({
+  question_id: Identifier,
+  text: NonEmptyText,
+  evidence: z.array(SchemeEvidence).min(1).describe("What the AI says it relied on."),
+  not_clear: optional(z.string()).describe("What the AI says the marks and comments do not make clear."),
+  call: ModelCall,
+  provenance: Provenance,
+});
+export type SuggestedScheme = z.output<typeof SuggestedScheme>;
+
+/** A scheme the educator has adopted for a question, as they left it. It is internal: never shown to students. */
+export const AdoptedScheme = z.strictObject({
+  question_id: Identifier,
+  text: NonEmptyText,
+  edited: z.boolean().describe("Whether the educator changed the AI's wording before adopting it."),
+  adopted_at: Timestamp,
+});
+export type AdoptedScheme = z.output<typeof AdoptedScheme>;
+
+/** The schemes suggested for a quiz's questions, and the ones adopted, for the reviews the quiz was imported from. */
+export const QuizSchemes = z
+  .strictObject({
+    kind: z.literal("quiz_schemes").default("quiz_schemes"),
+    quiz_id: Identifier,
+    suggestions: z.array(SuggestedScheme).default([]),
+    adopted: z.array(AdoptedScheme).default([]),
+    provenance: Provenance,
+  })
+  .superRefine((record, ctx) => {
+    const errors: string[] = [];
+    collectUnique(record.suggestions.map((x) => x.question_id), "suggested scheme for a question", errors);
+    collectUnique(record.adopted.map((x) => x.question_id), "adopted scheme for a question", errors);
+    if (errors.length) fail(ctx, errors.join("; "));
+  });
+export type QuizSchemes = z.output<typeof QuizSchemes>;
+
 export const EvidenceQuote = z.strictObject({
   text: NonEmptyText,
   verified: z
@@ -1518,6 +1576,8 @@ export const CONTRACT_TYPES = {
   QuizFindingDecisions,
   QuizRecommendations,
   QuizEquivalences,
+  QuizNoRubric,
+  QuizSchemes,
   AISuggestion,
   ModeratorJudgement,
   SubmissionVerdict,

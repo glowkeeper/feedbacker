@@ -12,7 +12,7 @@
 import { acceptedResponses, type QuizFinding } from "./quizChecks.ts";
 import { writeExportsTogether } from "./exports.ts";
 import { writeDocx } from "./docxWriter.ts";
-import type { AnswerEquivalence, EquivalenceEvidence, FindingDecision, Quiz, QuizAttempt, QuizQuestion, QuizRecommendations } from "./models.ts";
+import type { AnswerEquivalence, EquivalenceEvidence, FindingDecision, Quiz, QuizAttempt, QuizNoRubric, QuizQuestion, QuizRecommendations, QuizSchemes, SchemeEvidence } from "./models.ts";
 import { formatNumber } from "./strings.ts";
 import { toMarkdown, type SummaryBlock } from "./summary.ts";
 import { loadCheckedQuiz } from "./quizStore.ts";
@@ -104,6 +104,9 @@ interface ReportInput {
   equivalences: AnswerEquivalence[];
   decisions: Map<string, FindingDecision>;
   recommendations: QuizRecommendations | null;
+  /** Said by the educator: no rubric was supplied for the quiz. */
+  noRubric: QuizNoRubric | null;
+  schemes: QuizSchemes | null;
 }
 
 const KIND: Record<QuizFinding["kind"], string> = {
@@ -122,9 +125,41 @@ function equivalenceRows(questions: Map<string, QuizQuestion>, equivalences: Ans
   return equivalences.map((e) => [questionLabel(questions.get(e.question_id)!), e.answers.map((a) => (a.normal === null ? `the key (${a.sent})` : a.sent)).join("; "), e.reason, e.evidence.map((x) => EVIDENCE[x]).join(", "), decisions.get(e.id) ?? "not decided"]);
 }
 
+export const SCHEMES_ARE_SUGGESTIONS =
+  "These schemes are the AI's suggestions, worked back from the marks and comments the marker gave. They are not what the marker used. A scheme is the scheme for a question only where the educator adopted it, and none is shown to students.";
+
+const SCHEME_EVIDENCE: Record<SchemeEvidence, string> = { key: "the key", question_wording: "the question's wording", marks_given: "the marks given", marker_comments: "the marker's comments", answer_wording: "the answers' wording" };
+
+function schemeRows(questions: Map<string, QuizQuestion>, schemes: QuizSchemes): string[][] {
+  const adopted = new Map(schemes.adopted.map((a) => [a.question_id, a]));
+  return schemes.suggestions
+    .filter((s) => questions.has(s.question_id))
+    .sort((a, b) => questions.get(a.question_id)!.number - questions.get(b.question_id)!.number)
+    .map((s) => {
+      const taken = adopted.get(s.question_id);
+      const status = !taken ? "not adopted" : taken.edited ? "adopted, with the educator's changes" : "adopted";
+      return [questionLabel(questions.get(s.question_id)!), (taken?.text ?? s.text).replace(/\s+/gu, " "), status, s.evidence.map((x) => SCHEME_EVIDENCE[x]).join(", "), s.not_clear?.trim() || "nothing"];
+    });
+}
+
+/** What the report says about the rubric: that none was supplied, if the educator said so, and the schemes the AI suggested in its place. */
+function rubricBlocks(questions: Map<string, QuizQuestion>, noRubric: QuizNoRubric | null, schemes: QuizSchemes | null): SummaryBlock[] {
+  if (!noRubric) return [];
+  const rows = schemes ? schemeRows(questions, schemes) : [];
+  return [
+    { kind: "heading", level: 2, text: "No rubric was supplied" },
+    { kind: "paragraph", lines: [["No rubric was supplied for this quiz, so its marks were not checked against one. The checks in this report compare the marks given to answers that are equal, and to the key."]] },
+    ...(noRubric.note?.trim() ? [{ kind: "paragraph", lines: [[`The educator's note: ${noRubric.note.trim()}`]] } as SummaryBlock] : []),
+    rows.length
+      ? { kind: "table", caption: "Marking schemes the AI suggested, and whether the educator adopted each", head: ["Question", "Scheme", "Status", "Relied on", "What is unclear"], rows }
+      : { kind: "paragraph", lines: [["No marking scheme has been suggested."]] },
+    ...(rows.length ? [{ kind: "paragraph", lines: [[SCHEMES_ARE_SUGGESTIONS]] } as SummaryBlock] : []),
+  ];
+}
+
 /** The report's outline. Throws if a recommended correction is not on an accepted finding. */
 export function quizReportBlocks(input: ReportInput): SummaryBlock[] {
-  const { quiz, attempts, findings, equivalences, decisions, recommendations } = input;
+  const { quiz, attempts, findings, equivalences, decisions, recommendations, noRubric, schemes } = input;
   const corrections = correctionRows(quiz, attempts, recommendations, acceptedResponses(findings, decisions));
   const comments = recommendations?.design_comments?.trim();
   const variance = quizVariance(quiz, attempts);
@@ -132,6 +167,7 @@ export function quizReportBlocks(input: ReportInput): SummaryBlock[] {
   return [
     { kind: "heading", level: 1, text: `Moderation of the quiz: ${quiz.title}` },
     { kind: "paragraph", lines: [[RECOMMENDATIONS_NOT_AMENDMENTS]] },
+    ...rubricBlocks(questions, noRubric, schemes),
     { kind: "heading", level: 2, text: "How marks fell on each question" },
     { kind: "paragraph", lines: [[VARIANCE_IS_A_PATTERN]] },
     {
@@ -161,8 +197,8 @@ export function quizReportBlocks(input: ReportInput): SummaryBlock[] {
 
 /** Export the report as Markdown and Word into `exports/`, both or neither. */
 export async function exportQuizReport(ws: Workspace): Promise<{ paths: string[]; blocks: SummaryBlock[] }> {
-  const { quiz, attempts, checks, equivalences, decisions, recommendations } = await loadCheckedQuiz(ws);
-  const blocks = quizReportBlocks({ quiz, attempts, findings: checks.findings, equivalences, decisions, recommendations });
+  const { quiz, attempts, checks, equivalences, decisions, recommendations, noRubric, schemes } = await loadCheckedQuiz(ws);
+  const blocks = quizReportBlocks({ quiz, attempts, findings: checks.findings, equivalences, decisions, recommendations, noRubric, schemes });
   const title = blocks[0].kind === "heading" ? blocks[0].text : quiz.title;
   const paths = await writeExportsTogether(ws, [
     ["quiz-report", "md", toMarkdown(blocks)],
