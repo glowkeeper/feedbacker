@@ -1,0 +1,15 @@
+{
+  "kind": "quiz_finding_decisions",
+  "quiz_id": "quiz",
+  "decisions": [
+    { "finding_id": "equal_answers_unequal_marks:q04:carbon dioxide", "decision": "accepted", "decided_at": "2026-01-02T10:00:00+00:00" },
+    { "finding_id": "key_answer_lost_marks:q04:key", "decision": "rejected", "decided_at": "2026-01-02T10:05:00+00:00" }
+  ],
+  "provenance": {
+    "source": "manual entry",
+    "transformation": "recorded",
+    "actor": { "kind": "moderator", "label": "moderator" },
+    "timestamp": "2026-01-02T10:05:00+00:00",
+    "input_hashes": []
+  }
+}

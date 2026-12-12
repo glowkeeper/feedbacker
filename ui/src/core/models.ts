@@ -680,6 +680,28 @@ export const QuizAttempt = z
   });
 export type QuizAttempt = z.output<typeof QuizAttempt>;
 
+export const FindingDecision = z.enum(["accepted", "rejected"]);
+export type FindingDecision = z.output<typeof FindingDecision>;
+
+/**
+ * The educator's decision on each finding of the checks on a quiz's marking (quizChecks.ts): accepted as a fault to
+ * deal with, or rejected. A finding is named by its `finding_id`, which stays the same while the marks it rests on do.
+ * Nothing here changes a mark.
+ */
+export const QuizFindingDecisions = z
+  .strictObject({
+    kind: z.literal("quiz_finding_decisions").default("quiz_finding_decisions"),
+    quiz_id: Identifier,
+    decisions: z.array(z.strictObject({ finding_id: NonEmptyText, decision: FindingDecision, decided_at: Timestamp })).default([]),
+    provenance: Provenance,
+  })
+  .superRefine((record, ctx) => {
+    const errors: string[] = [];
+    collectUnique(record.decisions.map((d) => d.finding_id), "decision on a finding", errors);
+    if (errors.length) fail(ctx, errors.join("; "));
+  });
+export type QuizFindingDecisions = z.output<typeof QuizFindingDecisions>;
+
 // --- AI suggestion ---------------------------------------------------------
 
 export const ProducedBy = z.enum(["live", "batch", "cache"]);
@@ -1421,6 +1443,7 @@ export const CONTRACT_TYPES = {
   OriginalAssessment,
   Quiz,
   QuizAttempt,
+  QuizFindingDecisions,
   AISuggestion,
   ModeratorJudgement,
   SubmissionVerdict,

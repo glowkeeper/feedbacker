@@ -1376,6 +1376,13 @@
       ],
       "type": "object"
     },
+    "FindingDecision": {
+      "enum": [
+        "accepted",
+        "rejected"
+      ],
+      "type": "string"
+    },
     "GradeScale": {
       "additionalProperties": false,
       "properties": {
@@ -2778,6 +2785,55 @@
       ],
       "type": "object"
     },
+    "QuizFindingDecisions": {
+      "additionalProperties": false,
+      "properties": {
+        "decisions": {
+          "default": [],
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "decided_at": {
+                "$ref": "#/$defs/Timestamp"
+              },
+              "decision": {
+                "$ref": "#/$defs/FindingDecision"
+              },
+              "finding_id": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "finding_id",
+              "decision",
+              "decided_at"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "quiz_finding_decisions",
+          "default": "quiz_finding_decisions",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "quiz_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "quiz_id",
+        "decisions",
+        "provenance"
+      ],
+      "type": "object"
+    },
     "QuizGroup": {
       "additionalProperties": false,
       "properties": {
@@ -3709,6 +3765,9 @@
     },
     {
       "$ref": "#/$defs/QuizAttempt"
+    },
+    {
+      "$ref": "#/$defs/QuizFindingDecisions"
     },
     {
       "$ref": "#/$defs/AISuggestion"
