@@ -82,11 +82,7 @@ export async function importQuizReviews(ws: Workspace, sources: ByteSource[], op
   const { parsed, failed } = await readAll(pdfs);
   await useSubmissionIds(ws, parsed);
   const assembled = assembleQuiz(parsed, { quizId: "quiz", actor: ownerOf(ws), now: options.now });
-  await inTurn(ws, async () => {
-    await replaceRecords(ws, { folder: QUIZ_ATTEMPTS, records: new Map(assembled.attempts.map((a) => [`${a.submission_id}.json`, a])), index: { path: QUIZ, data: assembled.quiz } });
-    // Decisions and recommendations were made on the marks of the quiz that was there, so they don't carry over to another import.
-    for (const path of [QUIZ_FINDINGS, QUIZ_RECOMMENDATIONS]) if (await ws.exists(path)) await ws.fs.remove(path);
-  });
+  await replaceRecords(ws, { folder: QUIZ_ATTEMPTS, records: new Map(assembled.attempts.map((a) => [`${a.submission_id}.json`, a])), index: { path: QUIZ, data: assembled.quiz } });
   await ws.secure();
   return { ...assembled, failed };
 }
@@ -123,8 +119,14 @@ export async function loadRecommendations(ws: Workspace): Promise<QuizRecommenda
   return parsed.data;
 }
 
-/** Decisions and recommendations made on another quiz are not this quiz's. */
-const madeOn = <T extends { quiz_id: string }>(record: T | null, quiz: Quiz): T | null => (record && record.quiz_id === quiz.id ? record : null);
+const sameHashes = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((h, i) => h === [...b].sort()[i]);
+
+/**
+ * Decisions and recommendations belong to the marks they were made on: the quiz's input hashes are the reviews it was
+ * imported from. Importing different reviews leaves them behind, unused; importing the same ones again keeps them.
+ */
+const madeOn = <T extends { quiz_id: string; provenance: { input_hashes: string[] } }>(record: T | null, quiz: Quiz): T | null =>
+  record && record.quiz_id === quiz.id && sameHashes(record.provenance.input_hashes, quiz.provenance.input_hashes) ? record : null;
 
 /** The imported quiz, the checks on how it was marked, and the educator's decisions and recommendations so far. */
 export async function loadCheckedQuiz(ws: Workspace) {
@@ -168,7 +170,7 @@ async function recordDecision(ws: Workspace, findingId: string, decision: Findin
   const record = QuizFindingDecisions.parse({
     quiz_id: quiz.id,
     decisions: [...others, { finding_id: findingId, decision, decided_at: now.toISOString() }],
-    provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString() },
+    provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz.provenance.input_hashes },
   });
   await ws.writeJson(QUIZ_FINDINGS, record, { private: true });
   return record;
@@ -191,7 +193,7 @@ async function writeRecommendations(ws: Workspace, change: (current: Recommended
     quiz_id: quiz.id,
     corrections: next.corrections.map((c) => ({ ...c, reason: redact.text(c.reason.trim()) })),
     design_comments: redact.text(next.design_comments?.trim() || null),
-    provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString() },
+    provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz.provenance.input_hashes },
   });
   await redact.keep();
   await ws.writeJson(QUIZ_RECOMMENDATIONS, record, { private: true });

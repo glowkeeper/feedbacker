@@ -129,7 +129,7 @@ export function quizReportBlocks(input: ReportInput): SummaryBlock[] {
     {
       kind: "table",
       caption: "Marks on each question, for everyone and for each group that met it",
-      head: ["Question", "Students", "Answered", "Full marks", "Partial marks", "No marks", "Not marked"],
+      head: ["Question", "Group", "Responses", "Full marks", "Partial marks", "No marks", "Not marked"],
       rows: variance.map((v) => [questionLabel(questions.get(v.question_id)!), v.group ?? "All", String(v.students), String(v.full), String(v.partial), String(v.none), String(v.unmarked)]),
     },
     { kind: "heading", level: 2, text: "Recommended corrections" },

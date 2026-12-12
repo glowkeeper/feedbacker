@@ -122,10 +122,27 @@ test("a blank reason or a negative mark is refused clearly", async () => {
   await expect(recommendCorrection(ws, { ...input, proposed_mark: -1 })).rejects.toBeInstanceOf(WorkspaceError);
 });
 
-test("importing the quiz again clears the recommendations", async () => {
+test("recommendations belong to the marks they were made on: other reviews leave them behind, the same ones keep them", async () => {
   await setDesignComments(ws, "Comment.");
   await importQuizReviews(ws, sources(), { replace: true });
-  expect(await loadRecommendations(ws)).toBeNull();
+  expect((await loadCheckedQuiz(ws)).recommendations?.design_comments).toBe("Comment.");
+  await importQuizReviews(ws, sources().slice(0, 8), { replace: true });
+  expect((await loadCheckedQuiz(ws)).recommendations).toBeNull();
+});
+
+test("a failed export leaves the last one as it was", async () => {
+  const { paths } = await exportQuizReport(ws);
+  const before = await ws.fs.readBytes(paths[0]);
+  const real = ws.writeExport.bind(ws);
+  ws.writeExport = async (name, ext, content) => {
+    if (ext === "docx") throw new Error("disk full");
+    return real(name, ext, content);
+  };
+  await setDesignComments(ws, "Changed.");
+  await expect(exportQuizReport(ws)).rejects.toThrow("disk full");
+  ws.writeExport = real;
+  expect(await ws.fs.readBytes(paths[0])).toEqual(before);
+  expect(await ws.fs.readBytes(paths[1])).not.toBeNull();
 });
 
 test("the blocks can be built without a workspace", async () => {

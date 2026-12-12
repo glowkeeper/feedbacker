@@ -15,13 +15,16 @@ import { EXPORTS, type Workspace } from "./workspace.ts";
 
 /** Write exports together, all or nothing: if any write, or making them private, fails, none is left behind. Each is [name, extension, content]. */
 export async function writeExportsTogether(ws: Workspace, files: [string, string, string | Uint8Array][]): Promise<string[]> {
+  const where = ([name, ext]: [string, string, ...unknown[]]) => `${EXPORTS}/${name}.feedbacker-export.${ext}`;
+  // What an earlier export left, so that a failed one doesn't destroy the last usable export.
+  const before = await Promise.all(files.map(async (f) => [where(f), await ws.fs.readBytes(where(f))] as const));
   const paths: string[] = [];
   try {
     for (const [name, ext, content] of files) paths.push(await ws.writeExport(name, ext, content));
     await ws.secure();
   } catch (err) {
-    // Every name, not only those written: a write that failed part-way may have left a file.
-    for (const [name, ext] of files) await ws.fs.remove(`${EXPORTS}/${name}.feedbacker-export.${ext}`).catch(() => {});
+    // Every file, not only those written: a write that failed part-way may have left one.
+    for (const [path, bytes] of before) await (bytes ? ws.fs.writeBytes(path, bytes) : ws.fs.remove(path)).catch(() => {});
     await ws.secure().catch(() => {});
     throw err;
   }
