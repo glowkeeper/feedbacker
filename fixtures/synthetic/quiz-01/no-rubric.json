@@ -1,0 +1,12 @@
+{
+  "kind": "quiz_no_rubric",
+  "quiz_id": "quiz",
+  "note": "Marked from the key and the marker's own sense of each answer.",
+  "provenance": {
+    "source": "manual entry",
+    "transformation": "recorded",
+    "actor": { "kind": "moderator", "label": "moderator" },
+    "timestamp": "2026-01-03T09:00:00+00:00",
+    "input_hashes": []
+  }
+}

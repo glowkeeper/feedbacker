@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, expect, test } from "vitest";
 import { fakeAnthropic, type Reply } from "../../proxy/test/fakeAnthropic.ts";
 import {
-  bytesSource, checkImportedQuiz, decideFinding, exportQuizReport, toMarkdown, EQUAL_CREDIT_PROMPT_VERSION, EqualCreditError, IdentifiersFound, importQuizReviews, loadCheckedQuiz, loadQuizAttempts, planEqualCredit,
+  bytesSource, checkImportedQuiz, decideFinding, exportQuizReport, toMarkdown, EQUAL_CREDIT_PROMPT_VERSION, QuizAskError, IdentifiersFound, importQuizReviews, loadCheckedQuiz, loadQuizAttempts, planEqualCredit,
   quizAttemptPath, runEqualCredit, updateRules, WorkspaceError, type Workspace,
 } from "../src/core/index.ts";
 import { newWorkspace } from "./proxyHarness.ts";
@@ -130,7 +130,7 @@ test("an answer the rules were told to leave alone but that looks like an identi
 test("what is sent is checked against what was confirmed", async () => {
   const plan = await planEqualCredit(ws, client);
   await updateRules(ws, { redact: { carotene: "TERM" } }); // the anonymisation now changes an answer
-  await expect(runEqualCredit(ws, plan, { proxy: client })).rejects.toBeInstanceOf(EqualCreditError);
+  await expect(runEqualCredit(ws, plan, { proxy: client })).rejects.toBeInstanceOf(QuizAskError);
   expect(sent).toEqual([]);
 });
 

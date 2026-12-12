@@ -296,7 +296,7 @@ describe("a verdict suggestion request (ADR 0011): the moderation of one submiss
   });
 });
 
-describe("a quiz equal-credit request (ADR 0017): one question and its answers are sent only there, alone", () => {
+describe("a quiz request (ADR 0017): one question and its answers are sent only there, alone", () => {
   const QUESTION = "Question: Name the pigment that makes most leaves look green.\nThe key: chlorophyll\nMarks: 5\n\nAnswers:\nA1: chlorophyll\nA2: chlorophyl";
   const quiz = (text = QUESTION, approved: string | null = sha256Text(text)) => ({ kind: "quiz", heading: "ONE QUESTION AND ITS ANSWERS", text, approved_sha256: approved });
   const equal = (blocks: unknown[], version = "quiz-equal-credit-v1") => readRequest({ prompt: { version, instructions: "Judge equal credit." }, blocks });
@@ -308,10 +308,18 @@ describe("a quiz equal-credit request (ADR 0017): one question and its answers a
     expect((proxy.provider as FakeProvider).calls[0].blocks).toEqual([`ONE QUESTION AND ITS ANSWERS\n\n${QUESTION}`]);
   });
 
+  test("a suggested-scheme request is sent the same one block, and no other", async () => {
+    const scheme = (blocks: unknown[]) => equal(blocks, "quiz-scheme-v1");
+    expect((await read(scheme([quiz()]))).res.status).toBe(200);
+    const refused = await read(scheme([rubric, quiz()]));
+    expect(refused.res.status).toBe(422);
+    expect(refused.json.error.message).toContain("a quiz request's block must be");
+  });
+
   test.each([
-    ["a rubric with it", equal([rubric, quiz()]), "a quiz equal-credit request's block must be"],
-    ["a submission with it", equal([quiz(), sub]), "a quiz equal-credit request's block must be"],
-    ["the question in a reading", readRequest({ blocks: [rubric, quiz()] }), "a quiz question may be sent only in a quiz equal-credit request"],
+    ["a rubric with it", equal([rubric, quiz()]), "a quiz request's block must be"],
+    ["a submission with it", equal([quiz(), sub]), "a quiz request's block must be"],
+    ["the question in a reading", readRequest({ blocks: [rubric, quiz()] }), "a quiz question may be sent only in a quiz request"],
     ["the question without an approval", equal([quiz(QUESTION, null)]), "the quiz block has no approval hash"],
     ["a question that isn't what was approved", equal([quiz(QUESTION, sha256Text("other"))]), "the quiz text does not match its approval hash"],
   ])("refuses %s", async (_, body, why) => {
