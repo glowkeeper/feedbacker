@@ -92,3 +92,6 @@ export function roundTo(x: number, digits: number): number {
 
 /** Round to a whole number, a half going up. */
 export const roundInt = (x: number): number => roundTo(x, 0);
+
+/** The first `n` characters of `text`, with an ellipsis where it was cut, for a message or a heading. */
+export const clip = (text: string, n: number): string => (text.length > n ? `${text.slice(0, n)}…` : text);

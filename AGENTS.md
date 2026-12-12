@@ -66,6 +66,28 @@ Feedbacker is a personal tool first with an institutional route kept open, and n
 - Maintain accessibility from the first interface onward: interfaces and generated documents meet WCAG 2.2 AA (see `docs/ARCHITECTURE.md`).
 - Update documentation when architecture, data handling, governance, or educator responsibilities change.
 
+## Writing code
+
+Keep it simple, keep it short, and make it obvious enough that a child could have written it.
+
+- **A function does one thing,** and can be taken in at a glance. Past about 40 lines, look again (a prompt, not a hard limit). Name it for what it does, so the code that calls it reads as a list of steps.
+- **Little nesting.** Return early; move what is inside a loop into a function of its own.
+- **Rules as data.** A schema or a table, not a run of `if`s: adding a case should be adding a line. Where the order things happen in is the point, plain steps in that order.
+- **Data is checked once, by its schema** (`ui/src/core/models.ts`). Every object is a `z.strictObject`, so a misspelt field is reported, not ignored; a new field goes into its schema before data can use it. A rule that compares things is a short function with a name, and a message says which thing, which field and what it needs.
+- **No unexplained numbers.** A reader should know what a number is, and its unit, without hunting. A value used more than once, or that means something, has a name; a tuned value has a comment saying why it is that value. A fact stated elsewhere is read from there, not retyped. A fixed set of choices is a string union; values that belong together have named fields, not positions. Fine as they are: 0, 1, halving, squares, and CSS.
+- **Plain beats clever.** Two clear lines are better than one dense one.
+- **Don't copy a long-winded style** because a file already has it.
+
+## Checking a change
+
+Run what the change touches, and say what you ran and what you could not:
+
+- `npx tsc --noEmit`, `npm test` (vitest) and `npm run check:svelte`, from `ui/`; `npm test` in `proxy/` for the proxy;
+- `npm run contract:check`, `conformance:check` and `prompts:check` when models or prompts change (regenerate with `npm run contract`, `conformance` and `prompts`);
+- `npm run check:browser` and `check:site` once before a pull request, for anything that changes the app or the site (and say so); while iterating, run only `tsc`, the tests that apply, and a rebuild.
+
+**Review before presenting.** Once the tests and checks pass, run `/code-review` on the branch (at its default effort) and fix what is real before presenting the change. It reads the diff as a reviewer would, which is a different job from testing your own work. Then run `/simplify`, which looks for reuse and simpler code (see *Writing code*) and applies the fixes, and run the tests again. Say what each found and what you did about it. This is so the Copilot reviews, which cost the maintainer time, find as little as possible.
+
 ## Board-driven work
 
 The [project board](https://github.com/users/glowkeeper/projects/22) drives delivery; `docs/project-workflow.md` defines its statuses, fields, and issue structure.
@@ -92,4 +114,4 @@ Keep work in progress to one issue by default. Do not move consequential work fr
 
 ## Definition of done
 
-A change is complete when the requested behaviour works, relevant checks pass, documentation is accurate, and educator control, provenance, privacy, accessibility, and auditability have not regressed. Report checks that were run and any checks that could not be run.
+A change is complete when the requested behaviour works, relevant checks pass, the change has been code-reviewed and simplified, documentation is accurate, and educator control, provenance, privacy, accessibility, and auditability have not regressed. Report checks that were run and any checks that could not be run.
