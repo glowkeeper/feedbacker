@@ -37,8 +37,14 @@
     refresh().catch((err) => (problems = problemsOf(err)));
   });
 
-  /** Corrections can be made on an accepted finding, and any already made can be taken back from the finding even if it is no longer accepted. */
-  const editable = (f: FindingView) => f.decision === "accepted" || f.rows.some((r) => r.correction);
+  /** Corrections are made on an accepted finding; on any other, one left behind can only be taken back. */
+  const accepted = (f: FindingView) => f.decision === "accepted";
+  const showsCorrections = (f: FindingView) => accepted(f) || f.rows.some((r) => r.correction);
+
+  let current = $state(0); // the finding on screen
+  const move = (by: number) => {
+    if (view) current = Math.min(Math.max(current + by, 0), view.findings.length - 1);
+  };
 
   const everyDecided = $derived(view !== null && view.findings.every((f) => f.decision !== null));
 
@@ -147,17 +153,24 @@
         {#if !view.findings.length}
           <p>The checks found nothing to look at.</p>
         {/if}
-        {#each view.findings as f, i (f.id)}
-          <section class="criterion" aria-labelledby={`finding-${i}`}>
-            <h3 id={`finding-${i}`}>{f.question}</h3>
+        {#if view.findings.length}
+          <div class="actions">
+            <button type="button" aria-disabled={current === 0} onclick={() => move(-1)}>Previous finding</button>
+            <span aria-live="polite">Finding {current + 1} of {view.findings.length}</span>
+            <button type="button" aria-disabled={current === view.findings.length - 1} onclick={() => move(1)}>Next finding</button>
+          </div>
+        {/if}
+        {#each view.findings.slice(current, current + 1) as f (f.id)}
+          <section class="criterion" aria-labelledby="finding-heading">
+            <h3 id="finding-heading">{f.question}</h3>
             <p>{f.kind}. Decision: {f.decision ?? "not decided"}.</p>
             <TableRegion label={`The responses compared on ${f.question}`}>
               <table>
-                <caption>The responses compared, and the marks they earned out of {f.max_mark}{f.decision === "accepted" ? "; recommend a mark for any response that should have had another" : f.rows.some((r) => r.correction) ? "; this finding is not accepted, so its recommendations are left out of the report until you accept it or take them back" : ""}</caption>
+                <caption>The responses compared, and the marks they earned out of {f.max_mark}{accepted(f) ? "; recommend a mark for any response that should have had another" : f.rows.some((r) => r.correction) ? "; this finding is not accepted, so its recommendations are left out of the report until you accept it or take them back" : ""}</caption>
                 <thead>
                   <tr>
                     <th scope="col">Student</th><th scope="col">Answer</th><th scope="col">Mark</th>
-                    {#if editable(f)}<th scope="col">Proposed mark</th><th scope="col">Reason</th><th scope="col">Recommendation</th>{/if}
+                    {#if showsCorrections(f)}<th scope="col">Proposed mark</th><th scope="col">Reason</th><th scope="col">Recommendation</th>{/if}
                   </tr>
                 </thead>
                 <tbody>
@@ -165,13 +178,18 @@
                     {@const k = key(r.submission_id, f.question_id)}
                     <tr>
                       <th scope="row">{r.submission_id}</th><td>{r.answer}</td><td>{r.mark}</td>
-                      {#if editable(f) && drafts[k]}
+                      {#if accepted(f) && drafts[k]}
                         <td><input type="text" inputmode="decimal" size="5" aria-label={`Proposed mark for ${r.submission_id}`} bind:value={drafts[k].mark} /></td>
                         <td><input type="text" aria-label={`Reason for ${r.submission_id}`} bind:value={drafts[k].reason} /></td>
                         <td>
                           <button type="button" aria-label={`${r.correction ? "Change recommendation" : "Recommend this mark"} for ${r.submission_id}`} aria-disabled={busy} onclick={() => recommend(f, r.submission_id)}>{r.correction ? "Change recommendation" : "Recommend this mark"}</button>
                           {#if r.correction}<button type="button" aria-label={`Take it back: the recommendation for ${r.submission_id}`} aria-disabled={busy} onclick={() => takeBack(f, r.submission_id)}>Take it back</button>{/if}
                         </td>
+                      {:else if r.correction}
+                        <td>{r.correction.proposed_mark}</td><td>{r.correction.reason}</td>
+                        <td><button type="button" aria-label={`Take it back: the recommendation for ${r.submission_id}`} aria-disabled={busy} onclick={() => takeBack(f, r.submission_id)}>Take it back</button></td>
+                      {:else if showsCorrections(f)}
+                        <td></td><td></td><td></td>
                       {/if}
                     </tr>
                   {/each}

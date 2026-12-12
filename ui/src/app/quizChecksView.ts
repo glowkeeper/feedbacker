@@ -43,6 +43,10 @@ export async function quizChecksView(ws: Workspace): Promise<QuizChecksView> {
   const { quiz, attempts, checks, decisions, recommendations } = await loadCheckedQuiz(ws);
   const questions = new Map(quiz.questions.map((q) => [q.id, q]));
   const corrections = new Map((recommendations?.corrections ?? []).map((c) => [responseKey(c.submission_id, c.question_id), c]));
+  // A correction belongs to a response, and stands while any accepted finding holds that response. So a finding shows the corrections
+  // on its responses only if it is accepted, or if no accepted finding holds them (left behind by a rejection, only to be taken back).
+  const held = new Set(checks.findings.filter((f) => decisions.get(f.id) === "accepted").flatMap((f) => f.compared.map((c) => responseKey(c.submission_id, f.question_id))));
+  const shownOn = (f: { id: string }, key: string) => decisions.get(f.id) === "accepted" || !held.has(key);
   return {
     title: quiz.title,
     variance: quizVariance(quiz, attempts).map((v) => ({ ...v, question: questionLabel(questions.get(v.question_id)!) })),
@@ -54,7 +58,10 @@ export async function quizChecksView(ws: Workspace): Promise<QuizChecksView> {
       kind: FINDING_KIND[f.kind],
       max_mark: f.max_mark,
       decision: decisions.get(f.id) ?? null,
-      rows: f.compared.map((c) => ({ submission_id: c.submission_id, answer: c.response, mark: c.mark, correction: corrections.get(responseKey(c.submission_id, f.question_id)) ?? null })),
+      rows: f.compared.map((c) => {
+        const key = responseKey(c.submission_id, f.question_id);
+        return { submission_id: c.submission_id, answer: c.response, mark: c.mark, correction: shownOn(f, key) ? (corrections.get(key) ?? null) : null };
+      }),
     })),
     corrections: corrections.size,
     designComments: recommendations?.design_comments ?? "",

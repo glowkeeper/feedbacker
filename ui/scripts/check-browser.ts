@@ -785,6 +785,9 @@ try {
     const variance = await page.getByRole("region", { name: "Marks on each question" }).innerText();
     const tableShown = variance.includes("Name the pigment") && variance.includes("Partial marks");
     const accept = page.getByRole("button", { name: /^Accept this finding, on Q2: / }).first();
+    // One finding shows at a time: move on until the one on Q2 is there.
+    const paged = (await page.getByText(/^Finding 1 of \d+$/).count()) === 1;
+    for (let n = 0; n < 12 && (await accept.count()) === 0; n++) await press("Next finding");
     await accept.focus();
     await page.keyboard.press("Enter");
     const accepted = await shown(page.getByText(/Accepted the finding on Q2/).first());
@@ -800,9 +803,9 @@ try {
     const commented = await shown(page.getByText("Saved your comments on the design of the quiz."));
     await press("Export the report");
     const exported = await shown(page.getByText(/Exported the report: .*quiz-report/));
-    if (!(tableShown && accepted && pressed && recommended && commented && exported)) appNotes.push(`quiz checks parts: ${JSON.stringify({ tableShown, accepted, pressed, recommended, commented, exported })}`);
+    if (!(tableShown && paged && accepted && pressed && recommended && commented && exported)) appNotes.push(`quiz checks parts: ${JSON.stringify({ tableShown, paged, accepted, pressed, recommended, commented, exported })}`);
     await audit("Quiz checks");
-    return tableShown && accepted && pressed && recommended && commented && exported;
+    return tableShown && paged && accepted && pressed && recommended && commented && exported;
   });
 
   // Before anything is approved, a plan says there is nothing to read, with no estimate to confirm; closing it moves focus to the heading.
