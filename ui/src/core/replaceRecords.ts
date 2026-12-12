@@ -19,8 +19,8 @@ const inFolder = (folder: string, name: string) => `${folder}/${name}`;
 
 async function readJsonFiles(ws: Workspace, folder: string): Promise<Map<string, unknown>> {
   const found = new Map<string, unknown>();
-  const entries = await ws.fs.list(folder).catch(() => []);
-  for (const e of entries) if (e.kind === "file" && e.name.endsWith(".json")) found.set(e.name, await ws.readJson(inFolder(folder, e.name)));
+  if (!(await ws.exists(folder))) return found; // no folder is no records; a folder that can't be listed is an error
+  for (const e of await ws.fs.list(folder)) if (e.kind === "file" && e.name.endsWith(".json")) found.set(e.name, await ws.readJson(inFolder(folder, e.name)));
   return found;
 }
 

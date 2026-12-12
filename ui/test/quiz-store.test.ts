@@ -79,3 +79,15 @@ test("the overview says whether a quiz is imported", async () => {
   await importQuizReviews(ws, sources());
   expect((await loadOverview(ws)).quiz).toMatchObject({ imported: "done", attempts: 12, questions: 8 });
 });
+
+test("a folder that can't be listed stops a replacement; it isn't taken for an empty one", async () => {
+  await importQuizReviews(ws, sources());
+  const before = JSON.stringify(await loadQuizAttempts(ws));
+  const real = ws.fs.list.bind(ws.fs);
+  ws.fs.list = async () => {
+    throw new Error("permission denied");
+  };
+  await expect(importQuizReviews(ws, sources().slice(0, 3), { replace: true })).rejects.toThrow("permission denied");
+  ws.fs.list = real;
+  expect(JSON.stringify(await loadQuizAttempts(ws))).toBe(before);
+});

@@ -505,38 +505,59 @@ const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
 
 const same = (a: string, b: string) => fold(a) === fold(b);
 
-/** For each word of `a`, whether it is in a longest run of words that `a` and `b` share, in order. */
-function sharedWith(a: string[], b: string[]): boolean[] {
+/** For each word of `a`, where it is in `b` in a longest run of words they share, in order; null where it is not. */
+function align(a: string[], b: string[]): (number | null)[] {
   const run = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) run[i][j] = same(a[i], b[j]) ? run[i + 1][j + 1] + 1 : Math.max(run[i + 1][j], run[i][j + 1]);
-  const shared = a.map(() => false);
+  const at: (number | null)[] = a.map(() => null);
   for (let i = 0, j = 0; i < a.length && j < b.length; ) {
-    if (same(a[i], b[j])) shared[i++] = (j++, true);
+    if (same(a[i], b[j])) at[i++] = j++;
     else if (run[i + 1][j] >= run[i][j + 1]) i++;
     else j++;
   }
-  return shared;
+  return at;
+}
+
+/** Where a response's words first run in a question's wording, as the positions of its words. */
+function responseAt(words: string[], response: string | null): Set<number> {
+  const typed = response ? wordsOf(response) : [];
+  const start = typed.length ? words.findIndex((_, i) => typed.every((t, k) => words[i + k] !== undefined && same(words[i + k], t))) : -1;
+  return new Set(start < 0 ? [] : typed.map((_, k) => start + k));
+}
+
+interface Inline {
+  question: ParsedQuestion;
+  attempt: string;
 }
 
 /**
  * A question with the student's own answer in its wording (a gap to fill, an answer typed into a sentence) reads
  * differently for each student, so the questions that are the same except for those words are found by comparing
- * them across the cohort: the question is the words they all have, with a blank where they differ.
+ * them across the cohort: the question is the words they all have, with a blank where they differ, and where any
+ * student's own answer is, even if every student gave the same one. A cohort's attempt has each question once, so
+ * two questions of one attempt are never the same question.
  */
 function withoutAnswers(attempts: ParsedAttempt[]): ParsedAttempt[] {
-  const clusters: { type: QuestionType; first: string[]; members: ParsedQuestion[] }[] = [];
-  for (const q of attempts.flatMap((a) => a.questions).filter((q) => q.inline)) {
-    const words = wordsOf(q.text);
-    const same = clusters.find((c) => c.type === q.type && sharedWith(c.first, words).filter(Boolean).length / Math.max(c.first.length, words.length) >= SAME_QUESTION);
-    if (same) same.members.push(q);
-    else clusters.push({ type: q.type, first: words, members: [q] });
+  const clusters: { type: QuestionType; first: string[]; members: Inline[] }[] = [];
+  for (const a of attempts) {
+    for (const question of a.questions.filter((q) => q.inline)) {
+      const words = wordsOf(question.text);
+      const alike = (c: (typeof clusters)[number]) => align(c.first, words).filter((i) => i !== null).length / Math.max(c.first.length, words.length) >= SAME_QUESTION;
+      const found = clusters.find((c) => c.type === question.type && !c.members.some((m) => m.attempt === a.submission_id) && alike(c));
+      if (found) found.members.push({ question, attempt: a.submission_id });
+      else clusters.push({ type: question.type, first: words, members: [{ question, attempt: a.submission_id }] });
+    }
   }
   const template = new Map<ParsedQuestion, string>();
   for (const { first, members } of clusters) {
     const keep = first.map(() => true);
-    for (const m of members) sharedWith(first, wordsOf(m.text)).forEach((shared, i) => (keep[i] &&= shared));
+    for (const { question } of members) {
+      const words = wordsOf(question.text);
+      const typed = responseAt(words, question.response);
+      align(first, words).forEach((at, i) => (keep[i] &&= at !== null && !typed.has(at)));
+    }
     const text = first.reduce((out: string[], word, i) => (keep[i] ? [...out, word] : out.at(-1) === BLANK ? out : [...out, BLANK]), []).join(" ");
-    for (const m of members) template.set(m, text);
+    for (const { question } of members) template.set(question, text);
   }
   return attempts.map((a) => ({ ...a, questions: a.questions.map((q) => ({ ...q, text: template.get(q) ?? q.text })) }));
 }

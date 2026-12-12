@@ -27,7 +27,8 @@ export interface QuizImportResult {
 
 /** The attempt files in the workspace, by file name. */
 async function attemptFiles(ws: Workspace): Promise<string[]> {
-  const entries = await ws.fs.list(QUIZ_ATTEMPTS).catch(() => []);
+  if (!(await ws.exists(QUIZ_ATTEMPTS))) return [];
+  const entries = await ws.fs.list(QUIZ_ATTEMPTS);
   return entries.filter((e) => e.kind === "file" && e.name.endsWith(".json")).map((e) => e.name);
 }
 
