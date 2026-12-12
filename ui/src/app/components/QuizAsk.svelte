@@ -1,4 +1,4 @@
-<script lang="ts" generics="A extends QuizAsk, Made">
+<script lang="ts" generics="P extends QuizPlan<QuizAsk>, Made">
   /**
    * Asking the AI one thing about a quiz, in the three moves every request has: plan what would be sent, check it, confirm and send. The plan shows each
    * question's request exactly as it would be sent, with a worst-case cost; nothing is sent until it is confirmed, and an identifier found is listed and
@@ -33,8 +33,8 @@
     what: string;
     /** What is sent and what comes back, in a sentence. */
     sends: string;
-    plan: (options: { model: string; capUsd: number }) => Promise<QuizPlan<A>>;
-    run: (plan: QuizPlan<A>) => Promise<QuizRun<Made>>;
+    plan: (options: { model: string; capUsd: number }) => Promise<P>;
+    run: (plan: P) => Promise<QuizRun<Made>>;
     /** After a run kept something: the screen reads what is recorded again. */
     onKept: () => void | Promise<void>;
     /** Why asking can't be done yet, if it can't. */
@@ -51,7 +51,7 @@
   let problems: string[] = $state([]);
   let message: Message | null = $state(null);
   let sending: string | null = $state(null);
-  let plan: QuizPlan<A> | null = $state(null);
+  let plan: P | null = $state(null);
   let result: QuizRun<Made> | null = $state(null);
   let found: IdentifierMatch[] = $state([]);
   let planHeading: HTMLHeadingElement | undefined = $state();

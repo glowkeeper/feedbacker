@@ -117,6 +117,12 @@ function standInEqualCredit(request: ReadingRequest) {
 /** A stand-in's answer to a quiz question's scheme. */
 const standInScheme = (request: ReadingRequest) => standInAnswer(request, { scheme: "Full marks for the key; part marks for an answer that names part of it (a fictional scheme).", evidence: ["key", "marks_given"], not_clear: "" });
 
+/** A stand-in's proposed mark for one answer to a quiz question: none, with a reason. */
+const standInMark = (request: ReadingRequest) => standInAnswer(request, { mark: 0, reason: "It does not name the key (a fictional judgement).", evidence: ["key"] });
+
+/** A stand-in's feedback for a student: one item, on the first question. */
+const standInQuizFeedback = (request: ReadingRequest) => standInAnswer(request, { items: [{ question: "Q1", feedback: "Think about which pigment is the main one in leaves." }] });
+
 /** A stand-in batch: it has ended by the second time it is checked. */
 const batch = { requests: [] as ReadingRequest[], checks: 0, cancelled: false };
 const batchProgress = () => {
@@ -164,7 +170,11 @@ const readStandIn = (request: Parameters<AppProxy["read"]>[1]) =>
       ? standInEqualCredit(request)
       : request.prompt.version.startsWith("quiz-scheme-")
         ? standInScheme(request)
-        : request.prompt.version.startsWith("overall-comment-")
+        : request.prompt.version.startsWith("quiz-mark-")
+          ? standInMark(request)
+          : request.prompt.version.startsWith("quiz-feedback-")
+            ? standInQuizFeedback(request)
+            : request.prompt.version.startsWith("overall-comment-")
       ? standInOverall(request)
       : request.prompt.version.startsWith("verdict-comment-")
         ? standInVerdict(request)

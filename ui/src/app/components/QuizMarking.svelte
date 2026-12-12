@@ -1,0 +1,193 @@
+<script lang="ts">
+  import { acceptProposal, planMarkProposals, runMarkProposals, type MarkPlan, type Workspace } from "../../core/index.ts";
+  import { FormProblem, parseMark, problemsOf } from "../forms.ts";
+  import { asDone } from "../messages.ts";
+  import type { AppProxy } from "../platform.ts";
+  import { markAnswer, quizMarkingView, unmarkAnswer, type AnswerGroup, type QuestionMarking, type QuizMarkingView } from "../quizMarkingView.ts";
+  import type { StepState } from "../steps.ts";
+  import Problems from "./Problems.svelte";
+  import QuizAsk from "./QuizAsk.svelte";
+  import Status from "./Status.svelte";
+  import StepScreen from "./StepScreen.svelte";
+  import TableRegion from "./TableRegion.svelte";
+  import Waiting from "./Waiting.svelte";
+
+  let { workspace, proxy, step, onChanged }: { workspace: Workspace; proxy: AppProxy; step: StepState | undefined; onChanged: () => void | Promise<void> } = $props();
+
+  let view = $state<QuizMarkingView | null>(null);
+  let busy = $state(false);
+  let problems: string[] = $state([]);
+  let message: string | null = $state(null);
+  let current = $state(0); // the question on screen
+  let drafts: Record<string, { mark: string; comment: string }> = $state({}); // each answer's mark and comment, as typed
+  const stored: Record<string, string> = {}; // each answer's mark and comment as last recorded: a box is replaced only when these change, never while it holds the educator's edits
+  let screen: StepScreen;
+
+  const keyOf = (q: QuestionMarking, g: AnswerGroup) => `${q.question_id}/${g.normal}`;
+
+  async function refresh() {
+    view = await quizMarkingView(workspace);
+    for (const q of view.questions) {
+      for (const g of q.groups) {
+        const k = keyOf(q, g);
+        const recorded = g.own === null ? "" : `${g.own}|${g.comment}`;
+        if (stored[k] === recorded && drafts[k]) continue;
+        stored[k] = recorded;
+        drafts[k] = g.own !== null ? { mark: String(g.own), comment: g.comment } : { mark: "", comment: "" };
+      }
+    }
+    current = Math.min(current, Math.max(view.questions.length - 1, 0));
+  }
+
+  $effect(() => {
+    refresh().catch((err) => (problems = problemsOf(err)));
+  });
+
+  const everyMarked = $derived(view !== null && view.questions.every((q) => q.marked === q.responses));
+
+  /** What has changed is read again, and the steps with it. */
+  const kept = async () => void (await Promise.all([onChanged(), refresh()]));
+
+  /** Do something that changes what is recorded, then read the workspace again; one thing at a time. */
+  async function run(what: () => Promise<string>) {
+    if (busy) return; // buttons stay enabled while busy, so focus isn't lost from them
+    busy = true;
+    problems = [];
+    message = null;
+    try {
+      const done = await what();
+      await kept();
+      message = done; // announced once everything is updated
+    } catch (err) {
+      problems = problemsOf(err);
+    } finally {
+      busy = false;
+    }
+  }
+
+  const students = (n: number) => `${n} student${n === 1 ? "" : "s"}`;
+
+  const mark = (q: QuestionMarking, g: AnswerGroup, n: number) =>
+    run(async () => {
+      const draft = drafts[keyOf(q, g)];
+      const given = parseMark(draft.mark, `your mark for answer ${n}`);
+      if (given === null) throw new FormProblem([`give your mark for answer ${n}`]);
+      await markAnswer(workspace, q.question_id, g.students, given, draft.comment.trim() || null);
+      return `Marked ${students(g.students.length)} ${given} out of ${q.max_mark} on ${q.question}, answer ${n}. The original marker's marks are not changed.`;
+    });
+
+  const takeBack = (q: QuestionMarking, g: AnswerGroup, n: number) =>
+    run(async () => {
+      await unmarkAnswer(workspace, q.question_id, g.students);
+      drafts[keyOf(q, g)] = { mark: "", comment: "" };
+      return `Took back your marks on ${q.question}, answer ${n}.`;
+    });
+
+  const accept = (q: QuestionMarking, g: AnswerGroup, n: number) =>
+    run(async () => {
+      const marked = await acceptProposal(workspace, g.proposal!.id);
+      return marked
+        ? `Marked ${students(marked)} ${g.proposal!.proposed_mark} out of ${q.max_mark} on ${q.question}, answer ${n}, as the AI proposed. Responses you had already marked were not changed.`
+        : `Every response with this answer was already marked by you, so nothing was changed.`;
+    });
+
+  const move = (by: number) => {
+    if (view) current = Math.min(Math.max(current + by, 0), view.questions.length - 1);
+  };
+</script>
+
+<StepScreen bind:this={screen} title="Marking the quiz" {step} optional recorded={view !== null && view.questions.some((q) => q.marked)} complete={everyMarked} change="Mark more">
+  {#snippet how()}
+    <p>
+      You mark the quiz one question at a time. Students who gave the same answer are one row, so one mark covers them all. The marks the original marker gave are shown beside
+      yours and are never changed; yours are kept apart. The AI can propose a mark for each different answer to a question that has a key or a scheme: a proposal is never a mark,
+      and accepting one marks only the responses you haven't marked yourself. For each proposal you see exactly what would be sent (the question, its key, the scheme and one
+      anonymised answer; no other answer and no mark), and nothing is sent until you confirm.
+    </p>
+  {/snippet}
+  {#snippet messages()}
+    <Status message={asDone(message)} />
+    <Problems {problems} />
+  {/snippet}
+  {#snippet record()}
+    {@const v = view!}
+    {@const marked = v.questions.reduce((n, q) => n + q.marked, 0)}
+    {@const total = v.questions.reduce((n, q) => n + q.responses, 0)}
+    <dl class="steps">
+      <dt>Quiz</dt><dd>{v.title}</dd>
+      <dt>Responses you have marked</dt><dd class={everyMarked ? "done" : "attention"}>{marked} of {total}</dd>
+    </dl>
+  {/snippet}
+  {#snippet work()}
+    {#if view}
+      <section aria-labelledby="propose-heading">
+        <h2 id="propose-heading">Marks the AI proposes</h2>
+        <QuizAsk
+          id="propose"
+          {workspace}
+          {proxy}
+          what="mark proposals"
+          sends="For each different answer to a question with a key or a scheme: the question's wording, its key and scheme, and that one answer, anonymised. No other answer, no marks, no student's ID."
+          blocked={view.canPropose ? null : "No short-answer, gap-to-fill or essay question has a key or a scheme to propose a mark against."}
+          plan={(o) => planMarkProposals(workspace, proxy, o)}
+          run={(p: MarkPlan) => runMarkProposals(workspace, p, { proxy })}
+          onKept={kept}
+        />
+      </section>
+
+      <section aria-labelledby="marks-heading">
+        <h2 id="marks-heading">Your marks</h2>
+        <div class="actions">
+          <button type="button" aria-disabled={current === 0} onclick={() => move(-1)}>Previous question</button>
+          <span aria-live="polite">Question {current + 1} of {view.questions.length}</span>
+          <button type="button" aria-disabled={current === view.questions.length - 1} onclick={() => move(1)}>Next question</button>
+        </div>
+        {#each view.questions.slice(current, current + 1) as q (q.question_id)}
+          <section class="criterion" aria-labelledby="question-heading">
+            <h3 id="question-heading">{q.question}</h3>
+            <p>Worth {q.max_mark}. You have marked {q.marked} of {q.responses} responses.</p>
+            <TableRegion label={`Answers to ${q.question}`}>
+              <table>
+                <caption>The different answers, how many students gave each, the mark the original marker gave, the AI's proposal if there is one, and your mark</caption>
+                <thead>
+                  <tr><th scope="col">Answer</th><th scope="col">Students</th><th scope="col">Original marker</th><th scope="col">The AI's proposal</th><th scope="col">Your mark</th><th scope="col">Your comment</th><th scope="col">Actions</th></tr>
+                </thead>
+                <tbody>
+                  {#each q.groups as g, i (g.normal)}
+                    {@const n = i + 1}
+                    {@const draft = drafts[keyOf(q, g)]}
+                    <tr>
+                      <th scope="row">{n}. {g.answer}</th>
+                      <td>{g.students.length}</td>
+                      <td>{g.original}</td>
+                      <td>
+                        {#if g.proposal}
+                          {g.proposal.proposed_mark} of {q.max_mark}. {g.proposal.reason}
+                        {:else}
+                          None
+                        {/if}
+                      </td>
+                      <td>
+                        {#if draft}<input type="text" inputmode="decimal" size="5" aria-label={`Your mark for answer ${n}`} bind:value={draft.mark} />{/if}
+                        {#if g.marked && g.marked < g.students.length}<p class="hint">You have marked {g.marked} of {g.students.length}.</p>{/if}
+                      </td>
+                      <td>{#if draft}<input type="text" aria-label={`Your comment for answer ${n}`} bind:value={draft.comment} />{/if}</td>
+                      <td>
+                        <button type="button" aria-disabled={busy} onclick={() => mark(q, g, n)}>Mark answer {n} ({students(g.students.length)})</button>
+                        {#if g.proposal}<button type="button" aria-disabled={busy} onclick={() => accept(q, g, n)}>Accept the proposal for answer {n}</button>{/if}
+                        {#if g.marked}<button type="button" aria-disabled={busy} onclick={() => takeBack(q, g, n)}>Take back my marks for answer {n}</button>{/if}
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </TableRegion>
+          </section>
+        {/each}
+      </section>
+    {/if}
+  {/snippet}
+  {#snippet actions()}
+    <Waiting active={busy} text="Working…" />
+  {/snippet}
+</StepScreen>

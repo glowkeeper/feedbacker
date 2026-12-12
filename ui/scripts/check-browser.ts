@@ -364,6 +364,8 @@ try {
     Quiz: "Online quiz",
     "Quiz checks": "Checks on the quiz's marking",
     "Quiz and the AI": "Asking the AI about the quiz",
+    "Quiz marking": "Marking the quiz",
+    "Quiz feedback": "Feedback on the quiz",
     Anonymisation: "Anonymisation",
     "Original marking": "Original marking",
     "AI reading": "AI reading",
@@ -827,6 +829,50 @@ try {
     if (!(schemesBlocked && said && sentShown && kept && accepted)) appNotes.push(`quiz and the AI parts: ${JSON.stringify({ schemesBlocked, said, sentShown, kept, accepted })}`);
     await audit("Quiz and the AI");
     return schemesBlocked && said && sentShown && kept && accepted;
+  });
+
+  // Marking the quiz: an answer marked for everyone who gave it, the AI's proposals planned and confirmed, one accepted; then feedback drafted and approved; the checks over my own marks.
+  await step("Quiz marking");
+  const quizMarkingOk = await expectStep("quiz marking", async () => {
+    await page.getByLabel("Your mark for answer 1").fill("3");
+    const markButton = page.getByRole("button", { name: /^Mark answer 1 \(/ });
+    await markButton.focus();
+    await page.keyboard.press("Enter");
+    const marked = await shown(page.getByText(/^Marked \d+ students? 3 out of /));
+    await press("Plan mark proposals");
+    await page.getByRole("heading", { name: "Check what will be sent: mark proposals" }).waitFor({ timeout: 15_000 });
+    await press("Confirm and send");
+    const proposed = await shown(page.getByRole("heading", { name: "What came back" }).first());
+    const accept = page.getByRole("button", { name: /^Accept the proposal for answer / }).first();
+    await accept.focus();
+    await page.keyboard.press("Enter");
+    const accepted = await shown(page.getByText(/as the AI proposed|already marked by you/));
+    if (!(marked && proposed && accepted)) appNotes.push(`quiz marking parts: ${JSON.stringify({ marked, proposed, accepted })}`);
+    await audit("Quiz marking");
+    return marked && proposed && accepted;
+  });
+  await step("Quiz feedback");
+  const quizFeedbackOk = await expectStep("quiz feedback", async () => {
+    await press("Plan feedback drafts");
+    await page.getByRole("heading", { name: "Check what will be sent: feedback drafts" }).waitFor({ timeout: 15_000 });
+    await press("Confirm and send");
+    const drafted = await shown(page.getByRole("heading", { name: "What came back" }).first());
+    const approveAll = page.getByRole("button", { name: "Approve every draft on this question" });
+    await approveAll.focus();
+    await page.keyboard.press("Enter");
+    const approved = await shown(page.getByText(/^Approved \d+ drafts? on /));
+    await disclose("Write the sheets again"); // every draft is approved, so the actions are folded away
+    const sheets = (await page.getByRole("button", { name: "Export the student sheets" }).count()) === 1;
+    if (!(drafted && approved && sheets)) appNotes.push(`quiz feedback parts: ${JSON.stringify({ drafted, approved, sheets })}`);
+    await audit("Quiz feedback");
+    return drafted && approved && sheets;
+  });
+  await step("Quiz checks");
+  const ownChecksOk = await expectStep("quiz checks over my marks", async () => {
+    await page.getByRole("radio", { name: "My own marks" }).check();
+    const said = await shown(page.getByText(/These are the same checks, over the marks you gave on Quiz marking/));
+    await page.getByRole("radio", { name: "The original marker's marks" }).check();
+    return said;
   });
 
   // Before anything is approved, a plan says there is nothing to read, with no estimate to confirm; closing it moves focus to the heading.
@@ -1569,7 +1615,7 @@ try {
     await page.getByRole("heading", { name: "Marking overview" }).waitFor({ timeout: 15_000 });
     const typed = (await page.locator(".workspace-head").innerText()).startsWith("Marking workspace mark-check");
     const steps = await page.getByRole("navigation", { name: "Marking steps" }).getByRole("button").allInnerTexts();
-    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Quiz", "Quiz checks", "Quiz and the AI", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
+    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Quiz", "Quiz checks", "Quiz and the AI", "Quiz marking", "Quiz feedback", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
     await audit("Marking overview");
     await press("Details");
     await page.getByRole("heading", { name: "The assessment" }).waitFor({ timeout: 15_000 });
@@ -2848,11 +2894,11 @@ try {
   console.log(`${pressBudgetOk ? "PASS" : "FAIL"} the fastest paths stay within their press budgets: a student marked, written up and approved in ${BUDGET.student.marking + BUDGET.student.feedback + BUDGET.student.approval} presses, and a cohort's marks taken, drafts recorded and feedback approved in ${BUDGET.cohort.take + BUDGET.cohort.record + BUDGET.cohort.approve}, whatever its size`);
 
   const focusOk = unfocused.length === 0;
-  const appOk = chooserFocused && emptyOk && documentOk && requestOk && originalsOk && rubricOk && briefOk && quizOk && quizChecksOk && quizAiOk && anonymisedOk && nothingOk && reviewOk && markingOk && comparedOk && readingOk && lateRuleOk && batchOk && lockedOk && judgedOk && blindOk && overviewOk && exportOk && deleteOk && markingWorkspaceOk && moduleOk && identifiersOk && manyOk && narrowOk && setOk && feedbackSetOk && figuresOk && nextOk && wordsOk && takeOk && sharedGapOk && draftsOk && focusOk;
+  const appOk = chooserFocused && emptyOk && documentOk && requestOk && originalsOk && rubricOk && briefOk && quizOk && quizChecksOk && quizAiOk && quizMarkingOk && quizFeedbackOk && ownChecksOk && anonymisedOk && nothingOk && reviewOk && markingOk && comparedOk && readingOk && lateRuleOk && batchOk && lockedOk && judgedOk && blindOk && overviewOk && exportOk && deleteOk && markingWorkspaceOk && moduleOk && identifiersOk && manyOk && narrowOk && setOk && feedbackSetOk && figuresOk && nextOk && wordsOk && takeOk && sharedGapOk && draftsOk && focusOk;
   if (!appOk) failures++;
   console.log(`${appOk ? "PASS" : "FAIL"} the app sets up a moderation from the keyboard: request, originals, a previewed grid rubric, the brief, anonymisation with review (real values only on request) and approval, the original marking (import, check, confirm, enter by hand) and the AI reading (plan, confirm, send), refused for a text a later rule covers until it is anonymised and approved again, and read again as a batch (sent, left, checked and collected); then reviews one submission openly, records a judgement, adapts the AI draft into its comment, compares it and records a verdict, and another blind (hidden until every criterion is judged, then revealed and revised); the overview shows each step and the agreement across the sample; then the moderation is completed, approved and exported, with a re-identified copy on confirmation; and finally the workspace is deleted, only once its exports are listed and ticked as kept and its name is typed; a module is made, its assessments added, its request document read once and its brief held once, and its marks shown at three levels; focus moves to each step's heading`);
   if (!appOk) console.log(`    agreement: ${JSON.stringify(agreed)} ${JSON.stringify(byCriterion)}`);
-  if (!appOk) console.log(`    steps: ${JSON.stringify({ chooserFocused, emptyOk, documentOk, requestOk, originalsOk, rubricOk, briefOk, quizOk, quizChecksOk, quizAiOk, anonymisedOk, nothingOk, reviewOk, markingOk, comparedOk, readingOk, lateRuleOk, batchOk, lockedOk, judgedOk, blindOk, overviewOk, exportOk, deleteOk, moduleOk, identifiersOk, manyOk, narrowOk, setOk, feedbackSetOk, figuresOk, nextOk, wordsOk, takeOk, sharedGapOk, draftsOk, unfocused })}\n    ${appNotes.join("\n    ")}\n    rows: ${JSON.stringify(rows)}`);
+  if (!appOk) console.log(`    steps: ${JSON.stringify({ chooserFocused, emptyOk, documentOk, requestOk, originalsOk, rubricOk, briefOk, quizOk, quizChecksOk, quizAiOk, quizMarkingOk, quizFeedbackOk, ownChecksOk, anonymisedOk, nothingOk, reviewOk, markingOk, comparedOk, readingOk, lateRuleOk, batchOk, lockedOk, judgedOk, blindOk, overviewOk, exportOk, deleteOk, moduleOk, identifiersOk, manyOk, narrowOk, setOk, feedbackSetOk, figuresOk, nextOk, wordsOk, takeOk, sharedGapOk, draftsOk, unfocused })}\n    ${appNotes.join("\n    ")}\n    rows: ${JSON.stringify(rows)}`);
 
   // If the proxy stops answering after a screen has rendered, focus moves to the error's heading.
   await page.goto(`http://127.0.0.1:${port}/app.html?health=fail`);

@@ -402,37 +402,62 @@ async function dropFeedbackOn(ws: Workspace, quiz: Quiz, responses: Set<string>)
   await ws.writeJson(QUIZ_FEEDBACK, QuizFeedback.parse({ ...record, items: record.items.filter((i) => !responses.has(`${i.submission_id}/${i.question_id}`)) }), { private: true });
 }
 
-/** Record the educator's mark on a response, replacing an earlier one. The mark imported with the attempt is not changed. */
-export function markResponse(ws: Workspace, input: { submission_id: string; question_id: string; mark: number; comment?: string | null; from_proposal?: string | null }, now: Date = new Date()): Promise<QuizMarks> {
+interface MarkInput {
+  submission_id: string;
+  question_id: string;
+  mark: number;
+  comment?: string | null;
+  from_proposal?: string | null;
+}
+
+/**
+ * Record the educator's marks on responses, each replacing an earlier one, all or none, in one write. The marks
+ * imported with the attempts are not changed.
+ */
+export function markResponses(ws: Workspace, inputs: MarkInput[], now: Date = new Date()): Promise<QuizMarks> {
   return inTurn(ws, async () => {
     const quiz = await loadQuiz(ws);
     if (!quiz) throw new WorkspaceError("import the quiz before marking it");
-    await checkedMark(ws, quiz, input.submission_id, input.question_id, input.mark);
+    for (const input of inputs) await checkedMark(ws, quiz, input.submission_id, input.question_id, input.mark);
     const redact = await redactor(ws);
-    const comment = input.comment?.trim() || null;
-    const mark = { submission_id: input.submission_id, question_id: input.question_id, mark: input.mark, comment: redact.text(comment), from_proposal: input.from_proposal ?? null, marked_at: now.toISOString() };
-    if (comment) await redact.keep();
-    const before = await educatorMarks(ws, quiz);
-    const others = before.filter((m) => m.submission_id !== mark.submission_id || m.question_id !== mark.question_id);
-    const changed = before.some((m) => m.submission_id === mark.submission_id && m.question_id === mark.question_id && m.mark !== mark.mark);
-    const record = await writeMarks(ws, quiz, [...others, EducatorMark.parse(mark)], now);
-    if (changed) await dropFeedbackOn(ws, quiz, new Set([`${mark.submission_id}/${mark.question_id}`]));
+    const marks = new Map((await educatorMarks(ws, quiz)).map((m) => [`${m.submission_id}/${m.question_id}`, m]));
+    const changed = new Set<string>();
+    let commented = false;
+    for (const input of inputs) {
+      const comment = input.comment?.trim() || null;
+      commented ||= comment !== null;
+      const mark = EducatorMark.parse({ submission_id: input.submission_id, question_id: input.question_id, mark: input.mark, comment: redact.text(comment), from_proposal: input.from_proposal ?? null, marked_at: now.toISOString() });
+      const key = `${mark.submission_id}/${mark.question_id}`;
+      const old = marks.get(key);
+      if (old && (old.mark !== mark.mark || (old.comment ?? null) !== (mark.comment ?? null))) changed.add(key); // feedback is written from the mark and the comment, so a change to either takes it back
+      marks.set(key, mark);
+    }
+    if (commented) await redact.keep();
+    const record = await writeMarks(ws, quiz, [...marks.values()], now);
+    if (changed.size) await dropFeedbackOn(ws, quiz, changed);
     return record;
   });
 }
 
-/** Take back the educator's mark on a response; nothing happens if there is none. */
-export function unmarkResponse(ws: Workspace, submissionId: string, questionId: string, now: Date = new Date()): Promise<void> {
+/** Record the educator's mark on a response, replacing an earlier one. The mark imported with the attempt is not changed. */
+export const markResponse = (ws: Workspace, input: MarkInput, now: Date = new Date()): Promise<QuizMarks> => markResponses(ws, [input], now);
+
+/** Take back the educator's marks on one question from these students; nothing happens for a student with none. */
+export function unmarkResponses(ws: Workspace, submissionIds: string[], questionId: string, now: Date = new Date()): Promise<void> {
   return inTurn(ws, async () => {
     const quiz = await loadQuiz(ws);
     if (!quiz) return;
+    const taken = new Set(submissionIds.map((id) => `${id}/${questionId}`));
     const marks = await educatorMarks(ws, quiz);
-    const kept = marks.filter((m) => m.submission_id !== submissionId || m.question_id !== questionId);
+    const kept = marks.filter((m) => !taken.has(`${m.submission_id}/${m.question_id}`));
     if (kept.length === marks.length) return;
     await writeMarks(ws, quiz, kept, now);
-    await dropFeedbackOn(ws, quiz, new Set([`${submissionId}/${questionId}`]));
+    await dropFeedbackOn(ws, quiz, taken);
   });
 }
+
+/** Take back the educator's mark on a response; nothing happens if there is none. */
+export const unmarkResponse = (ws: Workspace, submissionId: string, questionId: string, now: Date = new Date()): Promise<void> => unmarkResponses(ws, [submissionId], questionId, now);
 
 /** Keep the AI's proposed marks, each in place of an earlier one for the same answer. */
 export function keepProposals(ws: Workspace, quiz: Quiz, proposals: MarkProposal[], when: Date): Promise<void> {
