@@ -10,7 +10,7 @@ import { isExternalId, newKeyEntry } from "./request.ts";
 import { replaceRecords } from "./replaceRecords.ts";
 import { assembleQuiz, QuizImportError, readAttemptReview, type ParsedAttempt, type QuizImportWarning } from "./quizImport.ts";
 import { acceptedResponses, checkQuizMarking, type QuizMarkingChecks } from "./quizChecks.ts";
-import { FindingDecision, Quiz, QuizAttempt, QuizCorrection, QuizFindingDecisions, QuizRecommendations } from "./models.ts";
+import { AnswerEquivalence, FindingDecision, Quiz, QuizAttempt, QuizCorrection, QuizEquivalences, QuizFindingDecisions, QuizRecommendations } from "./models.ts";
 import { redactor } from "./anonymise.ts";
 import { withEntries, WorkspaceError, type KeyEntry, type Workspace } from "./workspace.ts";
 import type { ByteSource } from "./zip.ts";
@@ -19,6 +19,9 @@ export const QUIZ = "quiz.json";
 export const QUIZ_ATTEMPTS = "quiz-attempts";
 export const QUIZ_FINDINGS = "quiz-findings.json";
 export const QUIZ_RECOMMENDATIONS = "quiz-recommendations.json";
+export const QUIZ_EQUIVALENCES = "quiz-equivalences.json";
+/** The record of each call made about the quiz's answers, and what came back. */
+export const QUIZ_CALLS = "quiz-calls";
 export const quizAttemptPath = (submissionId: string) => `${QUIZ_ATTEMPTS}/${submissionId}.json`;
 
 export interface QuizImportResult {
@@ -119,6 +122,14 @@ export async function loadRecommendations(ws: Workspace): Promise<QuizRecommenda
   return parsed.data;
 }
 
+/** The AI's suggestions of equal credit, or none while there are none. */
+export async function loadEquivalences(ws: Workspace): Promise<QuizEquivalences | null> {
+  if (!(await ws.exists(QUIZ_EQUIVALENCES))) return null;
+  const parsed = QuizEquivalences.safeParse(await ws.readJson(QUIZ_EQUIVALENCES));
+  if (!parsed.success) throw new WorkspaceError(`${QUIZ_EQUIVALENCES} is not a valid record of the AI's suggestions on the quiz's answers`);
+  return parsed.data;
+}
+
 const sameHashes = (a: string[], b: string[]) => a.length === b.length && [...a].sort().every((h, i) => h === [...b].sort()[i]);
 
 /**
@@ -141,6 +152,7 @@ export async function loadCheckedQuiz(ws: Workspace) {
     decided,
     decisions: new Map(decided.map((d): [string, FindingDecision] => [d.finding_id, d.decision])),
     recommendations: madeOn(await loadRecommendations(ws), quiz),
+    equivalences: madeOn(await loadEquivalences(ws), quiz)?.suggestions ?? [],
   };
 }
 
@@ -164,8 +176,9 @@ function inTurn<T>(ws: Workspace, run: () => Promise<T>): Promise<T> {
 }
 
 async function recordDecision(ws: Workspace, findingId: string, decision: FindingDecision, now: Date): Promise<QuizFindingDecisions> {
-  const { quiz, checks, decided } = await loadCheckedQuiz(ws);
-  if (!checks.findings.some((f) => f.id === findingId)) throw new WorkspaceError(`the checks make no finding '${findingId}'`);
+  const { quiz, checks, decided, equivalences } = await loadCheckedQuiz(ws);
+  const known = [...checks.findings.map((f) => f.id), ...equivalences.map((e) => e.id)];
+  if (!known.includes(findingId)) throw new WorkspaceError(`the checks and the AI's suggestions make no finding '${findingId}'`);
   const others = decided.filter((d) => d.finding_id !== findingId);
   const record = QuizFindingDecisions.parse({
     quiz_id: quiz.id,
@@ -228,4 +241,17 @@ export function setDesignComments(ws: Workspace, comments: string | null, now: D
 /** Take back the recommendation on a student's response; nothing happens if there is none. */
 export function removeCorrection(ws: Workspace, submissionId: string, questionId: string, now: Date = new Date()): Promise<QuizRecommendations> {
   return inTurn(ws, () => writeRecommendations(ws, (r) => ({ ...r, corrections: without(r.corrections, submissionId, questionId) }), now));
+}
+
+/** Keep the AI's suggestions for one question in place of its earlier ones, and no other question's. */
+export function keepSuggestions(ws: Workspace, quiz: Quiz, questionId: string, suggestions: AnswerEquivalence[], when: Date): Promise<void> {
+  return inTurn(ws, async () => {
+    const before = madeOn(await loadEquivalences(ws), quiz)?.suggestions ?? [];
+    const record = QuizEquivalences.parse({
+      quiz_id: quiz.id,
+      suggestions: [...before.filter((s) => s.question_id !== questionId), ...suggestions],
+      provenance: { source: "model calls", transformation: "generated", actor: ownerOf(ws), timestamp: when.toISOString(), input_hashes: quiz.provenance.input_hashes },
+    });
+    await ws.writeJson(QUIZ_EQUIVALENCES, record, { private: true });
+  });
 }

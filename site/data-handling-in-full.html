@@ -331,13 +331,13 @@ and requires a per-session token that it gives the app at start-up.</li>
 <li>It forwards only requests that carry the fields those rules permit, and the
 educator&#39;s marks, comments and guide only in a drafting request, their
 feedback only in a suggestion request, and the educator&#39;s judgements only in
-a verdict or overall-comment suggestion request. It also runs leak checks for identifier patterns and refuses
+a verdict or overall-comment suggestion request, and a quiz question&#39;s wording, key and anonymised answers only in an equal-credit request. It also runs leak checks for identifier patterns and refuses
 anything that fails them. These checks are a backstop; the app&#39;s approval
 gate is the control. The proxy says only the kind and the count, never the
 text, so that what it refuses can&#39;t be carried by its refusals or its logs.
 The app runs the same patterns itself before it plans a reading,
-proposals, drafted feedback, a suggested edit, a suggested verdict or a
-suggested overall comment, and shows the educator, on their own screen
+proposals, drafted feedback, a suggested edit, a suggested verdict, a
+suggested overall comment or a question of a quiz, and shows the educator, on their own screen
 only, exactly what matched and where (never sent, never logged). A match in
 a submission, the brief or the sample (its note) can be added to the anonymisation rules; one in
 the rubric, the guide or the educator&#39;s own marking or feedback is changed

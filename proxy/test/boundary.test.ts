@@ -296,6 +296,46 @@ describe("a verdict suggestion request (ADR 0011): the moderation of one submiss
   });
 });
 
+describe("a quiz equal-credit request (ADR 0017): one question and its answers are sent only there, alone", () => {
+  const QUESTION = "Question: Name the pigment that makes most leaves look green.\nThe key: chlorophyll\nMarks: 5\n\nAnswers:\nA1: chlorophyll\nA2: chlorophyl";
+  const quiz = (text = QUESTION, approved: string | null = sha256Text(text)) => ({ kind: "quiz", heading: "ONE QUESTION AND ITS ANSWERS", text, approved_sha256: approved });
+  const equal = (blocks: unknown[], version = "quiz-equal-credit-v1") => readRequest({ prompt: { version, instructions: "Judge equal credit." }, blocks });
+  const [rubric, , sub] = readRequest().blocks as any[];
+
+  test("is sent the question and its answers alone", async () => {
+    const { res, proxy } = await read(equal([quiz()]));
+    expect(res.status).toBe(200);
+    expect((proxy.provider as FakeProvider).calls[0].blocks).toEqual([`ONE QUESTION AND ITS ANSWERS\n\n${QUESTION}`]);
+  });
+
+  test.each([
+    ["a rubric with it", equal([rubric, quiz()]), "a quiz equal-credit request's block must be"],
+    ["a submission with it", equal([quiz(), sub]), "a quiz equal-credit request's block must be"],
+    ["the question in a reading", readRequest({ blocks: [rubric, quiz()] }), "a quiz question may be sent only in a quiz equal-credit request"],
+    ["the question without an approval", equal([quiz(QUESTION, null)]), "the quiz block has no approval hash"],
+    ["a question that isn't what was approved", equal([quiz(QUESTION, sha256Text("other"))]), "the quiz text does not match its approval hash"],
+  ])("refuses %s", async (_, body, why) => {
+    const { res, json, proxy } = await read(body);
+    expect(res.status).toBe(422);
+    expect(json.error.message).toContain(why);
+    expect((proxy.provider as FakeProvider).calls).toEqual([]);
+  });
+
+  test("refuses a figure sent with a question", async () => {
+    const withFigure = { ...quiz(`${QUESTION}\n[FIGURE_1]`), figures_not_sent: ["[FIGURE_1]"] };
+    const { res, json, proxy } = await read(equal([withFigure]));
+    expect(res.status).toBe(422);
+    expect(json.error.message).toContain("figures may be sent only with a submission");
+    expect((proxy.provider as FakeProvider).calls).toEqual([]);
+  });
+
+  test("refuses a direct identifier in an answer", async () => {
+    const { res, json } = await read(equal([quiz(`${QUESTION}\nA3: mail me at j.pike@example.com`)]));
+    expect(res.status).toBe(422);
+    expect(JSON.stringify(json.error)).toContain("email");
+  });
+});
+
 describe("an overall-comment suggestion request (ADR 0011): the sample's verdicts are sent alone", () => {
   const VERDICTS = "How the sample was chosen: Target 25% of the 6 who submitted (2), rounded up\n\nSubmission sub-001 [STUDENT_A]:\nThe original marker's overall mark: 82 out of 100\nVerdict: generous\nThe moderator's comment: Marked too high.";
   const block = (kind: string, heading: string, text: string, approved: string | null = sha256Text(text)) => ({ kind, heading, text, approved_sha256: approved });

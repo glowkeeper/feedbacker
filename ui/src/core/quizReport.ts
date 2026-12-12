@@ -12,7 +12,7 @@
 import { acceptedResponses, type QuizFinding } from "./quizChecks.ts";
 import { writeExportsTogether } from "./exports.ts";
 import { writeDocx } from "./docxWriter.ts";
-import type { FindingDecision, Quiz, QuizAttempt, QuizQuestion, QuizRecommendations } from "./models.ts";
+import type { AnswerEquivalence, EquivalenceEvidence, FindingDecision, Quiz, QuizAttempt, QuizQuestion, QuizRecommendations } from "./models.ts";
 import { formatNumber } from "./strings.ts";
 import { toMarkdown, type SummaryBlock } from "./summary.ts";
 import { loadCheckedQuiz } from "./quizStore.ts";
@@ -101,6 +101,7 @@ interface ReportInput {
   quiz: Quiz;
   attempts: QuizAttempt[];
   findings: QuizFinding[];
+  equivalences: AnswerEquivalence[];
   decisions: Map<string, FindingDecision>;
   recommendations: QuizRecommendations | null;
 }
@@ -114,9 +115,16 @@ function findingRows(questions: Map<string, QuizQuestion>, findings: QuizFinding
   return findings.map((f) => [questionLabel(questions.get(f.question_id)!), KIND[f.kind], String(f.compared.length), decisions.get(f.id) ?? "not decided"]);
 }
 
+/** What the AI says it relied on, in words. */
+const EVIDENCE: Record<EquivalenceEvidence, string> = { key: "the key", question_wording: "the question's wording", scheme: "the scheme", answer_wording: "the answers' wording" };
+
+function equivalenceRows(questions: Map<string, QuizQuestion>, equivalences: AnswerEquivalence[], decisions: Map<string, FindingDecision>): string[][] {
+  return equivalences.map((e) => [questionLabel(questions.get(e.question_id)!), e.answers.map((a) => (a.normal === null ? `the key (${a.sent})` : a.sent)).join("; "), e.reason, e.evidence.map((x) => EVIDENCE[x]).join(", "), decisions.get(e.id) ?? "not decided"]);
+}
+
 /** The report's outline. Throws if a recommended correction is not on an accepted finding. */
 export function quizReportBlocks(input: ReportInput): SummaryBlock[] {
-  const { quiz, attempts, findings, decisions, recommendations } = input;
+  const { quiz, attempts, findings, equivalences, decisions, recommendations } = input;
   const corrections = correctionRows(quiz, attempts, recommendations, acceptedResponses(findings, decisions));
   const comments = recommendations?.design_comments?.trim();
   const variance = quizVariance(quiz, attempts);
@@ -140,6 +148,10 @@ export function quizReportBlocks(input: ReportInput): SummaryBlock[] {
     findings.length
       ? { kind: "table", caption: "Findings, and the educator's decision on each", head: ["Question", "Finding", "Answers compared", "Decision"], rows: findingRows(questions, findings, decisions) }
       : { kind: "paragraph", lines: [["The checks found nothing to look at."]] },
+    { kind: "heading", level: 2, text: "What the AI suggested about answers" },
+    equivalences.length
+      ? { kind: "table", caption: "Different answers the AI suggested may deserve the same credit, and the educator's decision on each", head: ["Question", "Answers compared", "Reason", "Relied on", "Decision"], rows: equivalenceRows(questions, equivalences, decisions) }
+      : { kind: "paragraph", lines: [["No suggestions from the AI are recorded."]] },
     { kind: "heading", level: 2, text: "What this report leaves out" },
     { kind: "list", items: EXCLUSIONS },
     { kind: "heading", level: 2, text: "The moderator's comments on the design of the quiz" },
@@ -149,8 +161,8 @@ export function quizReportBlocks(input: ReportInput): SummaryBlock[] {
 
 /** Export the report as Markdown and Word into `exports/`, both or neither. */
 export async function exportQuizReport(ws: Workspace): Promise<{ paths: string[]; blocks: SummaryBlock[] }> {
-  const { quiz, attempts, checks, decisions, recommendations } = await loadCheckedQuiz(ws);
-  const blocks = quizReportBlocks({ quiz, attempts, findings: checks.findings, decisions, recommendations });
+  const { quiz, attempts, checks, equivalences, decisions, recommendations } = await loadCheckedQuiz(ws);
+  const blocks = quizReportBlocks({ quiz, attempts, findings: checks.findings, equivalences, decisions, recommendations });
   const title = blocks[0].kind === "heading" ? blocks[0].text : quiz.title;
   const paths = await writeExportsTogether(ws, [
     ["quiz-report", "md", toMarkdown(blocks)],

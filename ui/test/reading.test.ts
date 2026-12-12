@@ -202,7 +202,7 @@ test("suggestions record provenance, and quotes are verified", async () => {
   expect(s.evidence.map((e) => e.verified)).toEqual([true, false]);
   const call = s.call;
   expect([call.prompt_version, call.model_reported]).toEqual(["reading-v4", "claude-sonnet-5"]);
-  expect(call.approval_id.startsWith("appr-sub-001-")).toBe(true);
+  expect(call.approval_id!.startsWith("appr-sub-001-")).toBe(true);
   expect(call.brief_approval_id!.startsWith("appr-brief-")).toBe(true);
   expect(call.brief_sha256).toBeTruthy();
   expect([call.usage.input_tokens, call.fallback_from]).toEqual([5000, null]);

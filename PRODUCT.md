@@ -335,7 +335,14 @@ cannot be removed.
    verdicts, marks and the moderator's comments on them, alone ([ADR
    0011](docs/decisions/0011-suggesting-a-comment-for-a-verdict.md),
    2026-10-27): the moderator's and the AI's own judgements, not a student's
-   text, each shown in full before it is sent.
+   text, each shown in full before it is sent. **Asking whether different
+   quiz answers deserve equal credit**, when the educator asks, is sent one
+   question at a time: its wording, its key, how partial credit is given, what
+   it is worth, and the distinct answers students gave to it, anonymised, with
+   no marks, no student's ID, no count of who gave which, and nothing else ([ADR
+   0017](docs/decisions/0017-marking-and-moderating-online-quizzes.md)): the
+   key is sent because the judgement needs it, and each request is shown in
+   full before it is sent.
 3. **What the AI is never sent:**
    - original files or their metadata;
    - the pseudonym key;

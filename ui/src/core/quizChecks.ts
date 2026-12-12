@@ -73,7 +73,7 @@ const optionsOf = (q: QuizQuestion, answer: string): string[] => {
 };
 
 /** An answer in a form that is the same for the same answer: its options, sorted, so that the order they were picked in doesn't matter. */
-const normalAnswer = (q: QuizQuestion, answer: string): string => optionsOf(q, answer).sort().join("; ");
+export const normalAnswer = (q: QuizQuestion, answer: string): string => optionsOf(q, answer).sort().join("; ");
 
 function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
   const groups = new Map<string, T[]>();

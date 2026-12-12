@@ -1,0 +1,46 @@
+{
+  "kind": "quiz_equivalences",
+  "quiz_id": "quiz",
+  "suggestions": [
+    {
+      "id": "equivalence:q01:chlorophyl|key",
+      "question_id": "q01",
+      "answers": [
+        { "ref": "KEY", "normal": null, "sent": "chlorophyll" },
+        { "ref": "A2", "normal": "chlorophyl", "sent": "chlorophyl" }
+      ],
+      "reason": "'chlorophyl' is a misspelling of 'chlorophyll'.",
+      "evidence": ["key", "answer_wording"],
+      "call": {
+        "provider": "anthropic",
+        "model_requested": "claude-sonnet-5",
+        "model_reported": "claude-sonnet-5",
+        "request_id": "req_synthetic",
+        "prompt_version": "quiz-equal-credit-v1",
+        "rubric_version": null,
+        "approval_id": null,
+        "approved_text_sha256": null,
+        "request_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+        "response_sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+        "stop_reason": "end_turn",
+        "usage": { "input_tokens": 120, "output_tokens": 40 },
+        "produced_by": "live",
+        "timestamp": "2026-01-03T09:00:00+00:00"
+      },
+      "provenance": {
+        "source": "model call req_synthetic",
+        "transformation": "generated",
+        "actor": { "kind": "model", "label": "claude-sonnet-5" },
+        "timestamp": "2026-01-03T09:00:00+00:00",
+        "input_hashes": ["0000000000000000000000000000000000000000000000000000000000000003"]
+      }
+    }
+  ],
+  "provenance": {
+    "source": "model calls",
+    "transformation": "generated",
+    "actor": { "kind": "moderator", "label": "moderator" },
+    "timestamp": "2026-01-03T09:00:00+00:00",
+    "input_hashes": []
+  }
+}

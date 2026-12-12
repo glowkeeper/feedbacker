@@ -69,13 +69,14 @@ export interface IdentifierMatch {
 
 
 /** Where a match can be put right by the anonymisation rules: the texts anonymisation makes. A rubric isn't one; it is corrected and imported again. */
-export const redactableWhere = (where: string): boolean => ["submission", "brief", "text", "sample"].includes(where);
+export const redactableWhere = (where: string): boolean => ["submission", "brief", "text", "sample", "quiz"].includes(where);
 
 /** For a match that the rules can't put right: what to do about it, in a sentence for the screen, and a clause for the message. */
 const ELSEWHERE: Record<string, { note: string; clause: string }> = {
   rubric: { note: "A match in the rubric can't be redacted here, because the rubric is not anonymised: correct it, and import the rubric again.", clause: "a rubric is corrected and imported again" },
   marking: { note: "A match in your marking can't be redacted here: change that comment, and record it again.", clause: "your marking is changed and recorded again" },
   feedback: { note: "A match in your feedback can't be redacted here: change it, and record it again.", clause: "your feedback is changed and recorded again" },
+  question: { note: "A match in a quiz question's wording, key or scheme can't be redacted here, because it is the quiz's own: correct it in the source, and import the quiz again.", clause: "the quiz is corrected and imported again" },
   guide: { note: "A match in the feedback guide can't be redacted here: change it, and save the guide again.", clause: "the guide is changed and saved again" },
 };
 

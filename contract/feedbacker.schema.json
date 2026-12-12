@@ -240,6 +240,77 @@
       ],
       "type": "object"
     },
+    "AnswerEquivalence": {
+      "additionalProperties": false,
+      "properties": {
+        "answers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "normal": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ref": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "sent": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ref",
+              "normal",
+              "sent"
+            ],
+            "type": "object"
+          },
+          "minItems": 2,
+          "type": "array"
+        },
+        "call": {
+          "$ref": "#/$defs/ModelCall"
+        },
+        "evidence": {
+          "description": "What the AI says it relied on.",
+          "items": {
+            "$ref": "#/$defs/EquivalenceEvidence"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "id": {
+          "description": "Stable for the same answers to the same question, so a decision stays with it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "question_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "question_id",
+        "answers",
+        "reason",
+        "evidence",
+        "call",
+        "provenance"
+      ],
+      "type": "object"
+    },
     "Approval": {
       "additionalProperties": false,
       "properties": {
@@ -942,6 +1013,15 @@
         "provenance"
       ],
       "type": "object"
+    },
+    "EquivalenceEvidence": {
+      "enum": [
+        "key",
+        "question_wording",
+        "scheme",
+        "answer_wording"
+      ],
+      "type": "string"
     },
     "EvidenceQuote": {
       "additionalProperties": false,
@@ -1739,12 +1819,28 @@
       "additionalProperties": false,
       "properties": {
         "approval_id": {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "approved_text_sha256": {
-          "pattern": "^[0-9a-f]{64}$",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "brief_approval_id": {
           "anyOf": [
@@ -1855,8 +1951,17 @@
           "default": null
         },
         "rubric_version": {
-          "minLength": 1,
-          "type": "string"
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The rubric the call was made against: null for a call that has none (a quiz's)."
         },
         "stop_reason": {
           "default": null,
@@ -2825,6 +2930,37 @@
         "question_id",
         "proposed_mark",
         "reason"
+      ],
+      "type": "object"
+    },
+    "QuizEquivalences": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "quiz_equivalences",
+          "default": "quiz_equivalences",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "quiz_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "suggestions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AnswerEquivalence"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "quiz_id",
+        "suggestions",
+        "provenance"
       ],
       "type": "object"
     },
@@ -3854,6 +3990,9 @@
     },
     {
       "$ref": "#/$defs/QuizRecommendations"
+    },
+    {
+      "$ref": "#/$defs/QuizEquivalences"
     },
     {
       "$ref": "#/$defs/AISuggestion"
