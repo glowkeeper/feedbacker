@@ -129,6 +129,28 @@
   const named = $derived(preview ? weightsInNames(preview.criteria) : new Map<string, number>());
 </script>
 
+  {#snippet importing()}
+    <form onsubmit={submit}>
+      <fieldset class="group">
+        <legend>The file</legend>
+        <label for="rubric-file">Rubric file (csv, json, xlsx or docx; for an image, see below)</label>
+        <input id="rubric-file" type="file" accept=".csv,.json,.xlsx,.docx" onchange={(e) => (file = (e.currentTarget as HTMLInputElement).files?.[0] ?? null)} required />
+        <label for="rubric-sheet">Spreadsheet sheet (optional; otherwise the first)</label>
+        <input id="rubric-sheet" type="text" bind:value={sheet} />
+      </fieldset>
+      <fieldset class="group">
+        <legend>About the rubric</legend>
+        <label for="rubric-title">Title (optional; otherwise from the file)</label>
+        <input id="rubric-title" type="text" bind:value={title} />
+        <label for="rubric-version">Version</label>
+        <input id="rubric-version" type="text" bind:value={version} />
+      </fieldset>
+      <label class="check"><input type="checkbox" bind:checked={replace} /> Replace the rubric already imported</label>
+      <button type="submit" aria-disabled={busy}>Read the rubric</button>
+    </form>
+    <RubricFromImage {workspace} {proxy} exists={saved !== null} onSaved={async () => { await onChanged(); await read(); await screen.shown(); }} />
+  {/snippet}
+
 <StepScreen bind:this={screen} title="Source rubric" {step} recorded={saved !== null} change="Import the rubric again">
   {#snippet how()}
     <p>
@@ -260,26 +282,5 @@
   {#snippet actions()}
     {#if quizKind}<NoRubric {workspace} {onChanged} />{/if}
     {#if quizKind}<details><summary>The quiz had a rubric: import it</summary>{@render importing()}</details>{:else}{@render importing()}{/if}
-  {/snippet}
-  {#snippet importing()}
-    <form onsubmit={submit}>
-      <fieldset class="group">
-        <legend>The file</legend>
-        <label for="rubric-file">Rubric file (csv, json, xlsx or docx; for an image, see below)</label>
-        <input id="rubric-file" type="file" accept=".csv,.json,.xlsx,.docx" onchange={(e) => (file = (e.currentTarget as HTMLInputElement).files?.[0] ?? null)} required />
-        <label for="rubric-sheet">Spreadsheet sheet (optional; otherwise the first)</label>
-        <input id="rubric-sheet" type="text" bind:value={sheet} />
-      </fieldset>
-      <fieldset class="group">
-        <legend>About the rubric</legend>
-        <label for="rubric-title">Title (optional; otherwise from the file)</label>
-        <input id="rubric-title" type="text" bind:value={title} />
-        <label for="rubric-version">Version</label>
-        <input id="rubric-version" type="text" bind:value={version} />
-      </fieldset>
-      <label class="check"><input type="checkbox" bind:checked={replace} /> Replace the rubric already imported</label>
-      <button type="submit" aria-disabled={busy}>Read the rubric</button>
-    </form>
-    <RubricFromImage {workspace} {proxy} exists={saved !== null} onSaved={async () => { await onChanged(); await read(); await screen.shown(); }} />
   {/snippet}
 </StepScreen>
