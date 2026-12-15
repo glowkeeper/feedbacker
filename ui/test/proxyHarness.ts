@@ -1,8 +1,9 @@
 /** The real proxy, in-process, reached through the core's HTTP client (for tests and scripts). */
 
-import { mkdtempSync, realpathSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { afterAll } from "vitest";
 import { createApp } from "../../proxy/src/app.ts";
 import { Batches } from "../../proxy/src/batches.ts";
 import { EgressLog } from "../../proxy/src/egress.ts";
@@ -11,7 +12,17 @@ import { Runs } from "../../proxy/src/runs.ts";
 import { Workspaces } from "../../proxy/src/workspaces.ts";
 import { HttpProxyClient } from "../src/core/index.ts";
 
-export const tempDir = () => realpathSync(mkdtempSync(join(tmpdir(), "ws-test-")));
+const tempDirs: string[] = [];
+afterAll(() => {
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+/** A new temporary folder, removed when the test file finishes. */
+export const tempDir = () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "ws-test-")));
+  tempDirs.push(dir);
+  return dir;
+};
 
 export function realProxy(options: { provider?: Provider | null } = {}) {
   const data = tempDir();
