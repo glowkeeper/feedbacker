@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, expect, test } from "vitest";
 import { fakeAnthropic, type Reply } from "../../proxy/test/fakeAnthropic.ts";
 import {
-  approveQuizFigures, approveQuizText, bytesSource, encodePng, importQuizReviews, loadQuiz, planMarkProposals, planQuizFeedback, quizPictures, runMarkProposals, markResponse, loadQuizAttempts,
+  approveQuizFigures, approveQuizText, figureDescriptions, bytesSource, encodePng, importQuizReviews, loadQuiz, planMarkProposals, planQuizFeedback, quizPictures, runMarkProposals, markResponse, loadQuizAttempts,
   sha256Bytes, QUIZ_FIGURES, QUIZ_MARK_PROMPT_VERSION, WorkspaceError, type Workspace,
 } from "../src/core/index.ts";
 import { newWorkspace } from "./proxyHarness.ts";
@@ -67,6 +67,38 @@ test("an approved picture goes with the request about its question, after its pl
   const record = (await ws.readJson(`quiz-calls/${recorded[0].name}`)) as any;
   expect(record.figures).toEqual({ sent: [{ placeholder: "[FIGURE_1]", sha256: hash }], not_sent: [] });
   expect(JSON.stringify(record)).not.toContain(Buffer.from(picture).toString("base64"));
+});
+
+test("a call's record names a picture that was withheld by its hash, not only its placeholder", async () => {
+  const plan = await planMarkProposals(ws, client);
+  const ask = plan.asks.find((a) => a.question_id === questionId)!;
+  replies.push(...plan.asks.map(() => proposes()));
+  await runMarkProposals(ws, plan, { proxy: client });
+  const name = (await ws.fs.list("quiz-calls")).find((e) => e.kind === "file" && e.name.startsWith(`${ask.key}--`))!.name;
+  expect(((await ws.readJson(`quiz-calls/${name}`)) as any).figures).toEqual({ sent: [], not_sent: [{ placeholder: "[FIGURE_1]", sha256: hash }] });
+});
+
+test("an approval belongs to its quiz: the same picture in a quiz imported from other files needs a fresh sign-off", async () => {
+  await approveQuizFigures(ws, [hash]);
+  expect((await askFor()).request.blocks[0].figures).toHaveLength(1);
+  const quiz = (await loadQuiz(ws))!;
+  quiz.provenance.input_hashes = ["f".repeat(64)];
+  await ws.writeJson("quiz.json", quiz, { private: true });
+  await approveQuizText(ws);
+  const [block] = (await askFor()).request.blocks;
+  expect(block.figures ?? []).toEqual([]);
+  expect(block.figures_not_sent).toEqual(["[FIGURE_1]"]);
+});
+
+test("what the educator says a picture shows is kept with the approval, is never sent, and belongs to the same quiz", async () => {
+  await approveQuizFigures(ws, [hash], { [hash]: "  A tree of folders.  " });
+  expect((await figureDescriptions(ws)).get(hash)).toBe("A tree of folders.");
+  expect(JSON.stringify((await askFor()).request)).not.toContain("A tree of folders");
+});
+
+test("the approval is in the published contract, so the schema accepts what the app writes", async () => {
+  const schema = JSON.parse(readFileSync(new URL("../../contract/feedbacker.schema.json", import.meta.url), "utf8"));
+  expect(JSON.stringify(schema.oneOf)).toContain("QuizFigureApproval");
 });
 
 test("the educator can leave a picture out again, and then it is not sent", async () => {

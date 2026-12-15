@@ -10,7 +10,7 @@ import { ownerOf } from "./assessment.ts";
 import { base64, type SentFigure } from "./boundary.ts";
 import { sha256Bytes } from "./extract.ts";
 import { QuizFigureApproval, type Quiz, type QuizQuestion } from "./models.ts";
-import { inTurn, loadQuiz, loadQuizFigure, QUIZ_FIGURE_APPROVAL } from "./quizStore.ts";
+import { inTurn, loadQuiz, loadQuizFigure, madeOn, QUIZ_FIGURE_APPROVAL } from "./quizStore.ts";
 import { WorkspaceError, type Workspace } from "./workspace.ts";
 
 /** What a question's pictures come to for one request: those sent, each after its placeholder, and those left out. */
@@ -23,12 +23,24 @@ export interface QuestionFigures {
 /** A question's pictures are named by their place in it, as a submission's are: [FIGURE_1], [FIGURE_2]. */
 export const placeholderOf = (index: number) => `[FIGURE_${index + 1}]`;
 
-/** The hashes of the pictures the educator approved for sending. */
-export async function approvedFigureHashes(ws: Workspace): Promise<Set<string>> {
-  if (!(await ws.exists(QUIZ_FIGURE_APPROVAL))) return new Set();
+/** The educator's approval of pictures for this quiz; none if it was made for another (a quiz imported again from other files needs a fresh sign-off). */
+export async function loadFigureApproval(ws: Workspace, quiz: Quiz): Promise<QuizFigureApproval | null> {
+  if (!(await ws.exists(QUIZ_FIGURE_APPROVAL))) return null;
   const parsed = QuizFigureApproval.safeParse(await ws.readJson(QUIZ_FIGURE_APPROVAL));
   if (!parsed.success) throw new WorkspaceError(`${QUIZ_FIGURE_APPROVAL} is not a valid record of the approved pictures`);
-  return new Set(parsed.data.figures);
+  return madeOn(parsed.data, quiz);
+}
+
+/** The hashes of the pictures the educator approved for sending. */
+export async function approvedFigureHashes(ws: Workspace, quiz: Quiz): Promise<Set<string>> {
+  return new Set((await loadFigureApproval(ws, quiz))?.figures ?? []);
+}
+
+/** What the educator said each picture shows, by hash. */
+export async function figureDescriptions(ws: Workspace): Promise<Map<string, string>> {
+  const quiz = await loadQuiz(ws);
+  const approval = quiz ? await loadFigureApproval(ws, quiz) : null;
+  return new Map((approval?.descriptions ?? []).filter((d) => d.text.trim()).map((d) => [d.sha256, d.text.trim()]));
 }
 
 /** Every distinct picture in the quiz, by hash, with its size and the questions that show it. */
@@ -44,8 +56,11 @@ export function quizPictures(quiz: Quiz): { sha256: string; width: number; heigh
   return [...found.values()];
 }
 
-/** Approve exactly these pictures for sending, in place of any approved before. Each must be one the quiz shows. */
-export function approveQuizFigures(ws: Workspace, sha256s: string[], now: Date = new Date()): Promise<QuizFigureApproval> {
+/**
+ * Approve exactly these pictures for sending, in place of any approved before. Each must be one the quiz shows. What the educator says
+ * each shows is kept with them, for the screens that show the pictures; it is never sent.
+ */
+export function approveQuizFigures(ws: Workspace, sha256s: string[], descriptions: Record<string, string> = {}, now: Date = new Date()): Promise<QuizFigureApproval> {
   return inTurn(ws, async () => {
     const quiz = await loadQuiz(ws);
     if (!quiz) throw new WorkspaceError("import the quiz before approving its pictures");
@@ -53,6 +68,8 @@ export function approveQuizFigures(ws: Workspace, sha256s: string[], now: Date =
     const unknown = sha256s.filter((h) => !shown.has(h));
     if (unknown.length) throw new WorkspaceError("a picture to approve isn't in the quiz");
     const record = QuizFigureApproval.parse({
+      quiz_id: quiz.id,
+      descriptions: Object.entries(descriptions).filter(([h, text]) => shown.has(h) && text.trim()).map(([sha256, text]) => ({ sha256, text: text.trim() })).sort((a, b) => a.sha256.localeCompare(b.sha256)),
       figures: [...new Set(sha256s)].sort(),
       provenance: { source: "manual entry", transformation: "approved", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz.provenance.input_hashes },
     });
@@ -66,7 +83,7 @@ export function approveQuizFigures(ws: Workspace, sha256s: string[], now: Date =
  * the AI accepts. Refused if an approved picture's image is missing or changed, since its approval no longer holds.
  */
 export async function questionFigures(ws: Workspace, quiz: Quiz): Promise<Map<string, QuestionFigures>> {
-  const approved = await approvedFigureHashes(ws);
+  const approved = await approvedFigureHashes(ws, quiz);
   const out = new Map<string, QuestionFigures>();
   const bytesOf = new Map<string, string>();
   for (const q of quiz.questions) {
@@ -100,3 +117,6 @@ export const figureLines = (figures: QuestionFigures | undefined): string[] =>
 export const figureFields = (figures: QuestionFigures | undefined) => (figures && (figures.sent.length || figures.notSent.length) ? { figures: figures.sent, figures_not_sent: figures.notSent } : {});
 
 
+
+/** The hash of the picture a placeholder stands for in a question, so a call's record can say which picture was withheld, not only that one was. */
+export const figureHashOf = (quiz: Quiz, questionId: string, placeholder: string): string | null => quiz.questions.find((q) => q.id === questionId)?.figures[Number(/^\[FIGURE_(\d+)\]$/.exec(placeholder)?.[1]) - 1]?.sha256 ?? null;

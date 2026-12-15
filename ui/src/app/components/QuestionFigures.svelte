@@ -1,9 +1,13 @@
 <script lang="ts">
-  import { loadQuizFigure, type QuizFigure, type Workspace } from "../../core/index.ts";
+  import { figureDescriptions, loadQuizFigure, type QuizFigure, type Workspace } from "../../core/index.ts";
 
   let { workspace, figures }: { workspace: Workspace; figures: QuizFigure[] } = $props();
 
   let urls: string[] = $state([]);
+  let described = $state<Map<string, string>>(new Map()); // what the educator says each picture shows
+  $effect(() => {
+    figureDescriptions(workspace).then((d) => (described = d), () => {});
+  });
 
   // The pictures are read from the workspace; the addresses made for them are given back when they are no longer shown.
   $effect(() => {
@@ -29,7 +33,8 @@
 </script>
 
 {#each urls as url, i (url)}
+  {@const said = described.get(figures[i]?.sha256 ?? "")}
   <figure class="question-figure">
-    <img src={url} alt={`Picture ${i + 1} of ${urls.length} in the question. The source gives no description of it, so it is not described here: see the original attempt review.`} />
+    <img src={url} alt={said ? `Picture ${i + 1} of ${urls.length} in the question, as you described it: ${said}` : `Picture ${i + 1} of ${urls.length} in the question. The source gives no description of it, so it is not described here: see the original attempt review, or describe it on the Anonymisation step.`} />
   </figure>
 {/each}

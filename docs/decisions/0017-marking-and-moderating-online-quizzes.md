@@ -42,7 +42,9 @@ Sending is bound by these rules, which apply 0007's governance to a question's p
 - A picture goes only with a request about marking its question: whether answers deserve equal credit, a suggested scheme, or a proposed mark. It never goes with feedback to a student, nor with anything else.
 - It is sent as the image that was kept, unchanged, after a placeholder in the question's wording, and only if the image still matches the hash approved; otherwise the request is refused.
 - The proxy accepts an image with a quiz request only for those kinds of request, and only if it hashes to the approval it is sent under. The egress log records each picture's hash, never its content.
-- The plan shows which pictures each request carries, and each call's record lists those sent and those not, by placeholder and hash.
+- The approval belongs to the quiz it was made for: a quiz imported again from other files needs a fresh sign-off, even for the same picture.
+- The attempt reviews give no description of a picture, so the educator can write one. It is the picture's description on the screens that show it, stays in the workspace, and is never sent.
+- The plan shows which pictures each request carries, and each call's record lists those sent and those withheld, each by placeholder and hash.
 - A picture beyond the AI's limits (its format, size, or the request's) isn't resized or dropped for the educator: the plan says which to leave out, and nothing is sent until they do.
 - The AI's instructions are unchanged. A picture is introduced by a line in the question's own text, so the educator reads exactly what the AI is told about it.
 

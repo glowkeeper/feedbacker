@@ -13,7 +13,7 @@ import { failedCall } from "./drafting.ts";
 import { IdentifiersFound, type IdentifierMatch } from "./identifiers.ts";
 import type { EducatorMark, ModelCall, Quiz, QuizAttempt, QuizFeedbackItem, QuizQuestion } from "./models.ts";
 import { quizTextState } from "./quizAnonymisation.ts";
-import { figureFields, type QuestionFigures, questionFigures } from "./quizFigures.ts";
+import { figureFields, figureHashOf, type QuestionFigures, questionFigures } from "./quizFigures.ts";
 import { educatorMarks, feedbackOf, loadQuiz, loadQuizAttempts, QUIZ_CALLS, withAdoptedSchemes } from "./quizStore.ts";
 import { callRecord, type CallInputs, DEFAULT_CAP_USD, DEFAULT_MODEL, estimate, figureLimitProblems, freePath, priceOf, type ProxyResponse, ReadingError, type ReadingProxy, type ReadingRequest, requestKey, stampOf } from "./reading.ts";
 import { formatNumber, roundTo } from "./strings.ts";
@@ -64,6 +64,8 @@ export interface QuizAsk {
   key: string;
   /** Says what the request is about, to the educator: "question 3". */
   label: string;
+  /** The question a request is about, where it is about one: its pictures are named by their place in it. */
+  question_id?: string;
   /** The distinct answers beyond the most the AI is sent, left out. */
   left_out: number;
   /** Exactly what is sent. */
@@ -167,10 +169,10 @@ export async function planAsks<A extends QuizAsk, Made>(ws: Workspace, proxy: Re
 }
 
 /** What came back from a call, whatever it was, kept beside the quiz, with the raw response apart from it. */
-async function recordCall(ws: Workspace, key: string, call: ModelCall, response: ProxyResponse | null, outcome: string, when: Date, request: ReadingRequest) {
+async function recordCall(ws: Workspace, key: string, call: ModelCall, response: ProxyResponse | null, outcome: string, when: Date, request: ReadingRequest, quiz: Quiz, questionId: string | undefined) {
   const record = await freePath(ws, `${QUIZ_CALLS}/${key}--${stampOf(when)}`);
   // Which pictures went with the request, by placeholder and hash (never the image), and which did not.
-  const figures = { sent: request.blocks.flatMap((b) => b.figures ?? []).map((f) => ({ placeholder: f.placeholder, sha256: f.approved_sha256 })), not_sent: request.blocks.flatMap((b) => b.figures_not_sent ?? []) };
+  const figures = { sent: request.blocks.flatMap((b) => b.figures ?? []).map((f) => ({ placeholder: f.placeholder, sha256: f.approved_sha256 })), not_sent: request.blocks.flatMap((b) => b.figures_not_sent ?? []).map((placeholder) => ({ placeholder, sha256: questionId ? figureHashOf(quiz, questionId, placeholder) : null })) };
   try {
     await ws.writeJson(record, { outcome, figures, call }, { private: true });
     if (response) await ws.writeJson(record.replace(`${QUIZ_CALLS}/`, `${QUIZ_CALLS}/raw/`), JSON.parse(response.raw_json), { private: true });
@@ -187,7 +189,7 @@ async function askOne<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: 
     response = kind.parse(await proxy.read(runId, ask.request));
   } catch (err) {
     if (err instanceof ProviderError) {
-      if (err.requestSha256) await recordCall(ws, ask.key, failedCall(inputs, plan.model, null, err, now(), "live"), null, "provider_error", now(), ask.request);
+      if (err.requestSha256) await recordCall(ws, ask.key, failedCall(inputs, plan.model, null, err, now(), "live"), null, "provider_error", now(), ask.request, quiz, ask.question_id);
       throw new QuizAskError(err.message);
     }
     if (err instanceof ProxyRefusal || err instanceof WorkspaceError) throw new QuizAskError(err.message);
@@ -195,7 +197,7 @@ async function askOne<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: 
   }
   const when = now();
   const call = callRecord(response, inputs, plan.model, null, when);
-  await recordCall(ws, ask.key, call, response, response.outcome, when, ask.request);
+  await recordCall(ws, ask.key, call, response, response.outcome, when, ask.request, quiz, ask.question_id);
   run.spentUsd = roundTo(run.spentUsd + response.cost_usd, 6);
   if (response.outcome !== "complete") throw new QuizAskError(`nothing usable came back (${response.outcome}); ask again`); // the call and its cost are kept
   run.suggestions.push(...(await kind.keep(ws, quiz, ask, response, call, when, run.warnings)));
