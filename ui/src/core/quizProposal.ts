@@ -14,7 +14,8 @@ import * as z from "zod";
 import { identifierMatches } from "./identifiers.ts";
 import { MarkProposal, type ModelCall, type Quiz, type QuizQuestion, type QuestionType, ProposalEvidence } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { type AskInput, modelCallProvenance, mostGiven, planAsks, QuizAskError, noWebAddresses, questionLines, runAsks, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun } from "./quizAsk.ts";
+import { figureLines, type QuestionFigures } from "./quizFigures.ts";
+import { type AskInput, modelCallProvenance, mostGiven, planAsks, QuizAskError, noWebAddresses, questionLines, quizBlock, runAsks, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun } from "./quizAsk.ts";
 import { normalAnswer } from "./quizChecks.ts";
 import { keepProposals } from "./quizStore.ts";
 import { type ProxyResponse, type ReadingProxy, type ReadingRequest } from "./reading.ts";
@@ -53,8 +54,8 @@ export type MarkRun = QuizRun<MarkProposal>;
 
 const proposalId = (questionId: string, normal: string) => `proposal:${questionId}:${normal}`;
 
-const questionText = (q: QuizQuestion) =>
-  [...questionLines(q), `The key: ${noWebAddresses(q.key?.trim() || "(not given)")}`, `How partial credit is given: ${noWebAddresses(q.scheme?.trim() || "(not given)")}`, "", "The answer:"].join("\n");
+const questionText = (q: QuizQuestion, figures: QuestionFigures | undefined) =>
+  [...questionLines(q), ...figureLines(figures), `The key: ${noWebAddresses(q.key?.trim() || "(not given)")}`, `How partial credit is given: ${noWebAddresses(q.scheme?.trim() || "(not given)")}`, "", "The answer:"].join("\n");
 
 /** The distinct answers to a question, by how they are compared, with an example of each and how many gave it. An answer whose every response the educator has marked is left out: a proposal for it would mark nothing. */
 function distinctAnswers(q: QuizQuestion, input: AskInput) {
@@ -74,7 +75,7 @@ function distinctAnswers(q: QuizQuestion, input: AskInput) {
 
 function asksFor(q: QuizQuestion, input: AskInput, redact: (text: string) => string, model: string): MarkAsk[] {
   const { kept, left_out } = mostGiven(distinctAnswers(q, input));
-  const question_text = questionText(q);
+  const question_text = questionText(q, input.figures.get(q.id));
   return kept.map(([normal, d], i) => {
     const sent = redact(d.text);
     const text = `${question_text}\n${sent}`;
@@ -82,7 +83,7 @@ function asksFor(q: QuizQuestion, input: AskInput, redact: (text: string) => str
       model,
       max_output_tokens: MAX_OUTPUT_TOKENS,
       prompt: { version: QUIZ_MARK_PROMPT_VERSION, instructions: PROMPTS[QUIZ_MARK_PROMPT_VERSION] },
-      blocks: [{ kind: "quiz", heading: `QUESTION ${q.number}, AND ONE ANSWER TO IT`, text, approved_sha256: sha256Text(text) }],
+      blocks: [quizBlock(`QUESTION ${q.number}, AND ONE ANSWER TO IT`, text, input.figures.get(q.id))],
       output_schema: OUTPUT_SCHEMA,
     };
     return { key: `${q.id}-answer-${i + 1}`, label: `question ${q.number}, answer ${i + 1}`, left_out: i === 0 ? left_out : 0, question_id: q.id, question_number: q.number, max_mark: q.max_mark, normal, sent, question_text, text, request };
@@ -133,6 +134,7 @@ async function keep(ws: Workspace, quiz: Quiz, ask: MarkAsk, response: ProxyResp
 const kind: QuizAskKind<MarkAsk, MarkProposal> = {
   promptVersion: QUIZ_MARK_PROMPT_VERSION,
   usesAdoptedSchemes: true,
+  usesFigures: true,
   nothingToAsk: "no short-answer, gap-to-fill or essay question has both an answer and a key or a scheme, so there is nothing to propose a mark against",
   build: buildAsks,
   identifiers: identifiersIn,

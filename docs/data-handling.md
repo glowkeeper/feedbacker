@@ -265,7 +265,7 @@ leaves the machine**:
 - It forwards only requests that carry the fields those rules permit, and the
   educator's marks, comments and guide only in a drafting request, their
   feedback only in a suggestion request, and the moderator's judgements only in
-  a verdict or overall-comment suggestion request, and a quiz question's wording, key and anonymised answers only in a quiz request (equal credit; a suggested scheme, which also carries the marker's marks and anonymised comments on those answers; a proposed mark, which carries one answer and no mark; or feedback, which carries one student's answers with the marks and anonymised comments the educator gave them). It also runs leak checks for identifier patterns and refuses
+  a verdict or overall-comment suggestion request, and a quiz question's wording, key and anonymised answers (and, with a request about marking it, the pictures the educator approved) only in a quiz request (equal credit; a suggested scheme, which also carries the marker's marks and anonymised comments on those answers; a proposed mark, which carries one answer and no mark; or feedback, which carries one student's answers with the marks and anonymised comments the educator gave them). It also runs leak checks for identifier patterns and refuses
   anything that fails them. These checks are a backstop; the app's approval
   gate is the control. The proxy says only the kind and the count, never the
   text, so that what it refuses can't be carried by its refusals or its logs.
@@ -279,8 +279,13 @@ leaves the machine**:
   so.
 - A quiz's pictures (a diagram in a question) are taken from the attempt
   reviews and kept in the workspace, once each by hash, as `quiz-figures/<hash>.png`.
-  They are shown to the educator on their own screen and are never sent to the
-  AI. A web address in a question's wording or key is sent as "[web address]",
+  They are shown to the educator on their own screen. A picture is sent to the
+  AI only if the educator ticked it on the Anonymisation step (nothing is ticked
+  until they do), only with a request about marking its question (equal credit,
+  a scheme, a proposed mark), never with feedback to a student, and only if the
+  image still matches the hash approved ([ADR 0017](decisions/0017-marking-and-moderating-online-quizzes.md)).
+  Each call's record lists the pictures sent, by hash; the egress log records the
+  hash, never the image. A web address in a question's wording or key is sent as "[web address]",
   so the check before every request has nothing to refuse, and the plan shows
   exactly that text.
 - Before anything about a quiz's answers goes to the AI, the educator approves

@@ -25,6 +25,7 @@ export const QUIZ_RECOMMENDATIONS = "quiz-recommendations.json";
 export const QUIZ_EQUIVALENCES = "quiz-equivalences.json";
 export const QUIZ_NO_RUBRIC = "quiz-no-rubric.json";
 export const QUIZ_TEXT_APPROVAL = "quiz-text-approval.json";
+export const QUIZ_FIGURE_APPROVAL = "quiz-figure-approval.json";
 export const QUIZ_SCHEMES = "quiz-schemes.json";
 export const QUIZ_MARKS = "quiz-marks.json";
 export const QUIZ_PROPOSALS = "quiz-proposals.json";
@@ -140,7 +141,7 @@ const sameHashes = (a: string[], b: string[]) => a.length === b.length && [...a]
  * Decisions and recommendations belong to the marks they were made on: the quiz's input hashes are the reviews it was
  * imported from. Importing different reviews leaves them behind, unused; importing the same ones again keeps them.
  */
-const madeOn = <T extends { quiz_id: string; provenance: { input_hashes: string[] } }>(record: T | null, quiz: Quiz): T | null =>
+export const madeOn = <T extends { quiz_id: string; provenance: { input_hashes: string[] } }>(record: T | null, quiz: Quiz): T | null =>
   record && record.quiz_id === quiz.id && sameHashes(record.provenance.input_hashes, quiz.provenance.input_hashes) ? record : null;
 
 /** The imported quiz, the checks on how it was marked, and the educator's decisions and recommendations so far. */

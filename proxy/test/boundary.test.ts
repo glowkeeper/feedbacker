@@ -329,12 +329,37 @@ describe("a quiz request (ADR 0017): one question and its answers are sent only 
     expect((proxy.provider as FakeProvider).calls).toEqual([]);
   });
 
-  test("refuses a figure sent with a question", async () => {
-    const withFigure = { ...quiz(`${QUESTION}\n[FIGURE_1]`), figures_not_sent: ["[FIGURE_1]"] };
-    const { res, json, proxy } = await read(equal([withFigure]));
-    expect(res.status).toBe(422);
-    expect(json.error.message).toContain("figures may be sent only with a submission");
-    expect((proxy.provider as FakeProvider).calls).toEqual([]);
+  describe("a question's approved picture (ADR 0017)", () => {
+    const IMAGE = Buffer.from("\x89PNG fictional question diagram bytes"); // only hashed and sent here, never decoded
+    const diagram = (extra: Record<string, unknown> = {}) => ({ placeholder: "[FIGURE_1]", media_type: "image/png", data: IMAGE.toString("base64"), approved_sha256: createHash("sha256").update(IMAGE).digest("hex"), ...extra });
+    const TEXT = `${QUESTION}\nA picture the question shows, sent here: [FIGURE_1]`;
+    const picture = (extra: Record<string, unknown> = {}, text = TEXT) => ({ ...quiz(text), figures: [diagram()], ...extra });
+
+    test.each(["quiz-equal-credit-v1", "quiz-scheme-v1", "quiz-mark-v1"])("goes with a %s request, after its placeholder, and only its hash is logged", async (version) => {
+      const { res, proxy } = await read(equal([picture()], version));
+      expect(res.status).toBe(200);
+      const [entry] = proxy.egress.entries();
+      expect(entry.figures).toEqual([diagram().approved_sha256]);
+      expect(proxy.egressText()).not.toContain(IMAGE.toString("base64"));
+    });
+
+    test.each([
+      ["a picture sent with feedback to a student", equal([picture()], "quiz-feedback-v1"), "figures may be sent only with a submission"],
+      ["an image that isn't what was approved", equal([picture({ figures: [diagram({ data: Buffer.from("changed").toString("base64") })] })]), "the image of [FIGURE_1] does not match its approval hash"],
+      ["a placeholder that isn't in the question's text", equal([picture({}, QUESTION)]), "[FIGURE_1] is not in the question's text exactly once"],
+      ["a picture given twice", equal([picture({ figures_not_sent: ["[FIGURE_1]"] })]), "a figure is given twice"],
+    ])("refuses %s", async (_, body, why) => {
+      const { res, json, proxy } = await read(body);
+      expect(res.status).toBe(422);
+      expect(json.error.message).toContain(why);
+      expect((proxy.provider as FakeProvider).calls).toEqual([]);
+    });
+
+    test("a picture not sent is marked where it was", async () => {
+      const { res, proxy } = await read(equal([{ ...quiz(`${QUESTION}\nA picture the question shows: [FIGURE_1]`), figures_not_sent: ["[FIGURE_1]"] }]));
+      expect(res.status).toBe(200);
+      expect((proxy.provider as FakeProvider).calls[0].blocks[0]).toContain("[FIGURE_1] (figure not sent)");
+    });
   });
 
   test("refuses a direct identifier in an answer", async () => {

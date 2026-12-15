@@ -331,7 +331,7 @@ and requires a per-session token that it gives the app at start-up.</li>
 <li>It forwards only requests that carry the fields those rules permit, and the
 educator&#39;s marks, comments and guide only in a drafting request, their
 feedback only in a suggestion request, and the educator&#39;s judgements only in
-a verdict or overall-comment suggestion request, and a quiz question&#39;s wording, key and anonymised answers only in a quiz request (equal credit; a suggested scheme, which also carries the marker&#39;s marks and anonymised comments on those answers; a proposed mark, which carries one answer and no mark; or feedback, which carries one student&#39;s answers with the marks and anonymised comments the educator gave them). It also runs leak checks for identifier patterns and refuses
+a verdict or overall-comment suggestion request, and a quiz question&#39;s wording, key and anonymised answers (and, with a request about marking it, the pictures the educator approved) only in a quiz request (equal credit; a suggested scheme, which also carries the marker&#39;s marks and anonymised comments on those answers; a proposed mark, which carries one answer and no mark; or feedback, which carries one student&#39;s answers with the marks and anonymised comments the educator gave them). It also runs leak checks for identifier patterns and refuses
 anything that fails them. These checks are a backstop; the app&#39;s approval
 gate is the control. The proxy says only the kind and the count, never the
 text, so that what it refuses can&#39;t be carried by its refusals or its logs.
@@ -345,8 +345,13 @@ where it was written, because the rules don&#39;t reach it, and the screen says
 so.</li>
 <li>A quiz&#39;s pictures (a diagram in a question) are taken from the attempt
 reviews and kept in the workspace, once each by hash, as <code>quiz-figures/&lt;hash&gt;.png</code>.
-They are shown to the educator on their own screen and are never sent to the
-AI. A web address in a question&#39;s wording or key is sent as &quot;[web address]&quot;,
+They are shown to the educator on their own screen. A picture is sent to the
+AI only if the educator ticked it on the Anonymisation step (nothing is ticked
+until they do), only with a request about marking its question (equal credit,
+a scheme, a proposed mark), never with feedback to a student, and only if the
+image still matches the hash approved.
+Each call&#39;s record lists the pictures sent, by hash; the egress log records the
+hash, never the image. A web address in a question&#39;s wording or key is sent as &quot;[web address]&quot;,
 so the check before every request has nothing to refuse, and the plan shows
 exactly that text.</li>
 <li>Before anything about a quiz&#39;s answers goes to the AI, the educator approves

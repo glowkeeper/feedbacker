@@ -13,9 +13,11 @@ import { failedCall } from "./drafting.ts";
 import { IdentifiersFound, type IdentifierMatch } from "./identifiers.ts";
 import type { EducatorMark, ModelCall, Quiz, QuizAttempt, QuizFeedbackItem, QuizQuestion } from "./models.ts";
 import { quizTextState } from "./quizAnonymisation.ts";
+import { figureFields, figureHashOf, type QuestionFigures, questionFigures } from "./quizFigures.ts";
 import { educatorMarks, feedbackOf, loadQuiz, loadQuizAttempts, QUIZ_CALLS, withAdoptedSchemes } from "./quizStore.ts";
-import { callRecord, type CallInputs, DEFAULT_CAP_USD, DEFAULT_MODEL, estimate, freePath, priceOf, type ProxyResponse, ReadingError, type ReadingProxy, type ReadingRequest, requestKey, stampOf } from "./reading.ts";
+import { callRecord, type CallInputs, DEFAULT_CAP_USD, DEFAULT_MODEL, estimate, figureLimitProblems, freePath, priceOf, type ProxyResponse, ReadingError, type ReadingProxy, type ReadingRequest, requestKey, stampOf } from "./reading.ts";
 import { formatNumber, roundTo } from "./strings.ts";
+import { sha256Text } from "./text.ts";
 import { ProviderError, ProxyRefusal, WorkspaceError, type Workspace } from "./workspace.ts";
 
 /** The most distinct answers sent for one question: more than this is more than anyone reads, and costs more. */
@@ -36,6 +38,9 @@ export function mostGiven<T extends { count: number }>(distinct: Iterable<[strin
 export const noWebAddresses = (text: string): string => text.replace(/\b(?:https?:\/\/|www\.)[^\s<>"']+/giu, "[web address]");
 
 export const questionLines = (q: QuizQuestion): string[] => [`Question ${q.number}, worth ${formatNumber(q.max_mark)} marks.`, `The question: ${noWebAddresses(q.text.replace(/\s+/gu, " ").trim())}`];
+
+/** The block a request about a question is: its text, as approved, with the question's pictures the educator approved (ADR 0017), after their placeholders. */
+export const quizBlock = (heading: string, text: string, figures: QuestionFigures | undefined) => ({ kind: "quiz" as const, heading, text, approved_sha256: sha256Text(text), ...figureFields(figures) });
 
 /** Where something the AI made came from: the call, the request it answered, and when. */
 export const modelCallProvenance = (call: ModelCall, request: ReadingRequest, when: Date) => ({
@@ -59,6 +64,8 @@ export interface QuizAsk {
   key: string;
   /** Says what the request is about, to the educator: "question 3". */
   label: string;
+  /** The question a request is about, where it is about one: its pictures are named by their place in it. */
+  question_id?: string;
   /** The distinct answers beyond the most the AI is sent, left out. */
   left_out: number;
   /** Exactly what is sent. */
@@ -89,6 +96,8 @@ export interface AskInput {
   attempts: QuizAttempt[];
   marks: EducatorMark[];
   feedback: QuizFeedbackItem[];
+  /** Each question's pictures as they may be sent with a request about it; empty for a kind of request that is never sent them. */
+  figures: Map<string, QuestionFigures>;
 }
 
 /** What is particular to one kind of request. */
@@ -98,6 +107,8 @@ export interface QuizAskKind<A extends QuizAsk, Made> {
   precondition?(ws: Workspace): Promise<void>;
   /** Whether a scheme the educator adopted is sent as the question's own. */
   usesAdoptedSchemes: boolean;
+  /** Whether the question's pictures the educator approved go with the request: about a question's marking, not feedback to a student (ADR 0017). */
+  usesFigures: boolean;
   /** Said when no question has anything to ask. */
   nothingToAsk: string;
   /** Every question's request as it would be sent, the answers made anonymous by `redact`. */
@@ -120,7 +131,8 @@ async function loadedQuiz(ws: Workspace, kind: { usesAdoptedSchemes: boolean }):
 /** Every question's request as it would be sent now, and the anonymiser that made them, which keeps what it made. */
 async function currentAsks<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: QuizAskKind<A, Made>, model: string) {
   const redact = await redactor(ws);
-  const input = { quiz, attempts: await loadQuizAttempts(ws), marks: await educatorMarks(ws, quiz), feedback: await feedbackOf(ws, quiz) };
+  const figures = kind.usesFigures ? await questionFigures(ws, quiz) : new Map<string, QuestionFigures>();
+  const input = { quiz, attempts: await loadQuizAttempts(ws), marks: await educatorMarks(ws, quiz), feedback: await feedbackOf(ws, quiz), figures };
   const asks = kind.build(input, (t) => redact.text(t) ?? "", model);
   const found = asks.flatMap((a) => kind.identifiers(a));
   if (found.length) throw new IdentifiersFound(found); // listed on the screen, never sent
@@ -149,15 +161,20 @@ export async function planAsks<A extends QuizAsk, Made>(ws: Workspace, proxy: Re
   }
   const { asks } = await currentAsks(ws, await loadedQuiz(ws, kind), kind, model);
   if (!asks.length) throw new QuizAskError(kind.nothingToAsk);
+  // A picture beyond what the AI accepts isn't resized or dropped for the educator: they leave it out, or change what is approved.
+  const tooMuch = asks.flatMap((a) => figureLimitProblems(a.request).map((p) => `${a.label}: ${p}`));
+  if (tooMuch.length) throw new QuizAskError(`${tooMuch.join("; ")}. Leave those pictures out of what you approve, on the Anonymisation step`);
   const cost = asks.reduce((total, a) => total + estimate(prices, a.request)[2], 0);
   return { model, capUsd: options.capUsd ?? DEFAULT_CAP_USD, provider, asks, cost };
 }
 
 /** What came back from a call, whatever it was, kept beside the quiz, with the raw response apart from it. */
-async function recordCall(ws: Workspace, key: string, call: ModelCall, response: ProxyResponse | null, outcome: string, when: Date) {
+async function recordCall(ws: Workspace, key: string, call: ModelCall, response: ProxyResponse | null, outcome: string, when: Date, request: ReadingRequest, quiz: Quiz, questionId: string | undefined) {
   const record = await freePath(ws, `${QUIZ_CALLS}/${key}--${stampOf(when)}`);
+  // Which pictures went with the request, by placeholder and hash (never the image), and which did not.
+  const figures = { sent: request.blocks.flatMap((b) => b.figures ?? []).map((f) => ({ placeholder: f.placeholder, sha256: f.approved_sha256 })), not_sent: request.blocks.flatMap((b) => b.figures_not_sent ?? []).map((placeholder) => ({ placeholder, sha256: questionId ? figureHashOf(quiz, questionId, placeholder) : null })) };
   try {
-    await ws.writeJson(record, { outcome, call }, { private: true });
+    await ws.writeJson(record, { outcome, figures, call }, { private: true });
     if (response) await ws.writeJson(record.replace(`${QUIZ_CALLS}/`, `${QUIZ_CALLS}/raw/`), JSON.parse(response.raw_json), { private: true });
   } finally {
     await ws.secure().catch(() => {});
@@ -172,7 +189,7 @@ async function askOne<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: 
     response = kind.parse(await proxy.read(runId, ask.request));
   } catch (err) {
     if (err instanceof ProviderError) {
-      if (err.requestSha256) await recordCall(ws, ask.key, failedCall(inputs, plan.model, null, err, now(), "live"), null, "provider_error", now());
+      if (err.requestSha256) await recordCall(ws, ask.key, failedCall(inputs, plan.model, null, err, now(), "live"), null, "provider_error", now(), ask.request, quiz, ask.question_id);
       throw new QuizAskError(err.message);
     }
     if (err instanceof ProxyRefusal || err instanceof WorkspaceError) throw new QuizAskError(err.message);
@@ -180,7 +197,7 @@ async function askOne<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: 
   }
   const when = now();
   const call = callRecord(response, inputs, plan.model, null, when);
-  await recordCall(ws, ask.key, call, response, response.outcome, when);
+  await recordCall(ws, ask.key, call, response, response.outcome, when, ask.request, quiz, ask.question_id);
   run.spentUsd = roundTo(run.spentUsd + response.cost_usd, 6);
   if (response.outcome !== "complete") throw new QuizAskError(`nothing usable came back (${response.outcome}); ask again`); // the call and its cost are kept
   run.suggestions.push(...(await kind.keep(ws, quiz, ask, response, call, when, run.warnings)));

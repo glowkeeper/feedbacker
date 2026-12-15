@@ -4,7 +4,7 @@
    * question's request exactly as it would be sent, with a worst-case cost; nothing is sent until it is confirmed, and an identifier found is listed and
    * never sent. What the run kept, why it stopped if it did, and what it spent are said afterwards.
    */
-  import { DEFAULT_CAP_USD, DEFAULT_MODEL, type ProxyHealth, type QuizAsk, type QuizPlan, type QuizRun, IdentifiersFound, type IdentifierMatch, type Workspace } from "../../core/index.ts";
+  import { DEFAULT_CAP_USD, sentFigures, DEFAULT_MODEL, type ProxyHealth, type QuizAsk, type QuizPlan, type QuizRun, IdentifiersFound, type IdentifierMatch, type Workspace } from "../../core/index.ts";
   import { parseMark, problemsOf } from "../forms.ts";
   import { asking, done, info, type Message } from "../messages.ts";
   import type { AppProxy } from "../platform.ts";
@@ -13,6 +13,12 @@
   import Status from "./Status.svelte";
   import TableRegion from "./TableRegion.svelte";
   import Waiting from "./Waiting.svelte";
+
+  /** The pictures a request carries, by hash (never the image), as the plan says them: the educator approved each on the Anonymisation step. */
+  const sentPictures = (ask: QuizAsk) => {
+    const sent = sentFigures(ask.request);
+    return sent.length ? sent.map((f) => `${f.placeholder} (${f.approved_sha256.slice(0, 8)}…)`).join(", ") : "None";
+  };
 
   let {
     id,
@@ -142,12 +148,13 @@
     <TableRegion label={`What would be sent: ${what}`}>
       <table>
         <caption>One request for each question, exactly as it would be sent, through the local proxy. Open a row to read it in full.</caption>
-        <thead><tr><th scope="col">Question</th><th scope="col">Left out</th><th scope="col">What is sent</th></tr></thead>
+        <thead><tr><th scope="col">Question</th><th scope="col">Left out</th><th scope="col">Pictures sent</th><th scope="col">What is sent</th></tr></thead>
         <tbody>
           {#each plan.asks as ask (ask.key)}
             <tr>
               <th scope="row">{ask.label}</th>
               <td>{ask.left_out ? `${ask.left_out} answers beyond the most given` : "Nothing"}</td>
+              <td>{sentPictures(ask)}</td>
               <td>
                 <details>
                   <summary>Show exactly what is sent for {ask.label}</summary>

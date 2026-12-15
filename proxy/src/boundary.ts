@@ -44,6 +44,9 @@ export const isOverallPrompt = (version: string) => /^overall-comment-v\d+$/.tes
 /** The instructions a quiz request is sent with, and only a quiz request: "quiz-equal-credit-v1", "quiz-scheme-v1", "quiz-mark-v1", "quiz-feedback-v1", … (ADR 0017). */
 export const isQuizPrompt = (version: string) => /^quiz-(?:equal-credit|scheme|mark|feedback)-v\d+$/.test(version);
 
+/** The instructions a quiz feedback request is sent with: "quiz-feedback-v1", … */
+export const isQuizFeedbackPrompt = (version: string) => /^quiz-feedback-v\d+$/.test(version);
+
 /** The instructions a rubric transcription request is sent with, and only that request: "rubric-transcription-v1", … */
 export const isTranscriptionPrompt = (version: string) => /^rubric-transcription-v\d+$/.test(version);
 
@@ -149,13 +152,16 @@ interface RequestShape {
   message: (kinds: string) => string;
   /** Whether a submission's figures may go with it (ADR 0007): in a reading or a proposal, not in drafting or suggesting an edit. */
   figures: boolean;
+  /** Instructions of this kind that never carry figures, although the kind does. */
+  notFor?: (version: string) => boolean;
 }
 
 const only = (allowed: string) => (kinds: string) => kinds === allowed;
 
 /** Each kind of request that has instructions of its own, and the one shape of blocks it may carry. */
 const REQUEST_SHAPES: RequestShape[] = [
-  { is: isQuizPrompt, allows: only("quiz"), message: (kinds) => `a quiz request's block must be one question and its answers alone (got ${kinds})`, figures: false },
+  // A question's approved pictures go with a request about its marking (equal credit, a scheme, a proposed mark), never with feedback to a student (ADR 0017).
+  { is: isQuizPrompt, allows: only("quiz"), message: (kinds) => `a quiz request's block must be one question and its answers alone (got ${kinds})`, figures: true, notFor: isQuizFeedbackPrompt },
   { is: isOverallPrompt, allows: only("marking"), message: (kinds) => `an overall-comment suggestion request's block must be the moderation's verdicts alone (got ${kinds})`, figures: true },
   { is: isVerdictPrompt, allows: only("rubric,marking"), message: (kinds) => `a verdict suggestion request's blocks must be a rubric, then the moderation of one submission (got ${kinds})`, figures: true },
   { is: isEditPrompt, allows: only("rubric,marking,feedback"), message: (kinds) => `a suggestion request's blocks must be a rubric, the educator's marking, then their feedback (got ${kinds})`, figures: false },
@@ -218,7 +224,7 @@ export function checkBoundary(request: ReadRequest): void {
     if (block.approved_sha256 !== null && sha256Text(block.text) !== block.approved_sha256) {
       throw new Refusal("boundary", `the ${block.kind} text does not match its approval hash`);
     }
-    checkFigures(block, shape.figures);
+    checkFigures(block, shape.figures && !shape.notFor?.(request.prompt.version));
   }
   checkSchemaSize(request);
 }
@@ -236,11 +242,11 @@ function checkSchemaSize(request: ReadRequest): void {
  */
 function checkFigures(block: Block, reading: boolean): void {
   if (!block.figures.length && !block.figures_not_sent.length) return;
-  if (block.kind !== "rubric_image" && (block.kind !== "submission" || !reading)) throw new Refusal("boundary", "figures may be sent only with a submission, in a reading or a proposal");
+  if (block.kind !== "rubric_image" && ((block.kind !== "submission" && block.kind !== "quiz") || !reading)) throw new Refusal("boundary", "figures may be sent only with a submission, in a reading or a proposal, or with a question, in a request about its marking");
   const placeholders = [...block.figures.map((f) => f.placeholder), ...block.figures_not_sent];
   if (new Set(placeholders).size !== placeholders.length) throw new Refusal("boundary", "a figure is given twice");
   for (const p of placeholders) {
-    if (block.text.split(p).length !== 2) throw new Refusal("boundary", `${p} is not in the ${block.kind === "rubric_image" ? "rubric image block" : "submission"}'s text exactly once`);
+    if (block.text.split(p).length !== 2) throw new Refusal("boundary", `${p} is not in the ${block.kind === "rubric_image" ? "rubric image block" : block.kind === "quiz" ? "question" : "submission"}'s text exactly once`);
   }
   for (const f of block.figures) {
     if (createHash("sha256").update(Buffer.from(f.data, "base64")).digest("hex") !== f.approved_sha256) {

@@ -134,6 +134,7 @@ function feedbackKind(keysReleased: boolean): QuizAskKind<FeedbackAsk, QuizFeedb
   return {
     promptVersion: QUIZ_FEEDBACK_PROMPT_VERSION,
     usesAdoptedSchemes: false,
+  usesFigures: false, // never to a student: a draft starts from the educator's marks and comments (ADR 0007)
     nothingToAsk: "no student has a question the educator marked below full marks that has no feedback the educator has taken hold of, so there is nothing to draft",
     build: (input, redact, model) => input.attempts.flatMap((a) => askFor(input, a.submission_id, keysReleased, redact, model) ?? []),
     identifiers: identifiersIn,
