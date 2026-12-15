@@ -97,6 +97,20 @@
       return `Approved ${waiting.length} draft${waiting.length === 1 ? "" : "s"} on ${q.question}.`;
     });
 
+  /** Every draft that isn't approved yet, on every question, in the words its box holds now. */
+  const approveEverything = () =>
+    run(async () => {
+      let n = 0;
+      for (const q of view!.questions) {
+        for (const r of q.rows) {
+          if (r.approved) continue;
+          await approveRow(q, r);
+          n++;
+        }
+      }
+      return n ? `Approved ${n} draft${n === 1 ? "" : "s"} on every question.` : "Every draft is already approved.";
+    });
+
   const exportSheets = (event: SubmitEvent) => {
     event.preventDefault();
     return run(async () => {
@@ -156,6 +170,11 @@
         {#if !view.questions.length}
           <p>There are no drafts yet.</p>
         {:else}
+          {#if view.approved < view.drafted}
+            <div class="actions">
+              <button type="button" aria-disabled={busy} onclick={approveEverything}>Approve every draft on every question ({view.drafted - view.approved} waiting)</button>
+            </div>
+          {/if}
           <div class="actions">
             <button type="button" aria-disabled={current === 0} onclick={() => move(-1)}>Previous question</button>
             <span aria-live="polite">Question {current + 1} of {view.questions.length}</span>
@@ -164,6 +183,7 @@
           {#each view.questions.slice(current, current + 1) as q (q.question_id)}
             <section class="criterion" aria-labelledby="feedback-question-heading">
               <h3 id="feedback-question-heading">{q.question}</h3>
+              {#if q.rows.some((r) => !r.approved)}<div class="actions"><button type="button" aria-disabled={busy} onclick={() => approveAll(q)}>Approve every draft on this question</button></div>{/if}
               <TableRegion label={`Drafts on ${q.question}`}>
                 <table>
                   <caption>The AI's drafts, with the student's answer and your mark out of {q.max_mark}; change the words if you like, then approve</caption>
@@ -188,7 +208,6 @@
                   </tbody>
                 </table>
               </TableRegion>
-              <div class="actions"><button type="button" aria-disabled={busy} onclick={() => approveAll(q)}>Approve every draft on this question</button></div>
             </section>
           {/each}
         {/if}
@@ -197,8 +216,8 @@
   {/snippet}
   {#snippet actions()}
     <form onsubmit={exportSheets}>
-      <p class="hint">A sheet for each student, as Markdown and Word, in this workspace's exports: each question they answered, their answer, the marks and your approved feedback. Never a key, and never a draft you haven't approved.</p>
-      <label class="check"><input type="checkbox" bind:checked={reidentified} /> Name the sheets by each student's external identifier (personal data, so confirm it each time)</label>
+      <p class="hint">One sheet for each student, covering all the questions they answered (not one per question), as Markdown and Word, in this workspace's exports: their answers, the marks and your approved feedback. Never a key, and never a draft you haven't approved. Exporting again replaces the earlier sheets, so do it again only after approving or changing feedback.</p>
+      <label class="check"><input type="checkbox" bind:checked={reidentified} /> Name the sheets with each student's real ID (e.g. A00050332) instead of sub-001: this is personal data, so it is confirmed each time</label>
       <button type="submit" aria-disabled={busy}>Export the student sheets</button>
     </form>
     <Waiting active={busy} text="Working…" />

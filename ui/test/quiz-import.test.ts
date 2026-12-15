@@ -148,6 +148,69 @@ describe("a cohort", () => {
     expect(quiz.questions.map((q) => q.text)).toEqual(["The ____ is the computing component that performs arithmetic and logical operations in the model."]);
   });
 
+  test("a question's pictures are kept once, however many attempts showed them", () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const figure = { bytes, sha256: "a".repeat(64), width: 10, height: 8 };
+    const question = (figures: (typeof figure)[]) => ({ position: 1, page: 2, text: "Look at the diagram. What is it?", inline: false, type: "short_answer" as const, options: [], key: "tree", response: "tree", state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [], figures });
+    const attempt = (id: string, figures: (typeof figure)[]): ParsedAttempt => ({
+      submission_id: id, attempt_ref: null, sha256: id.padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null,
+      raw_grade: null, reported_grade: 5, reported_max_grade: 5, questions: [question(figures)], warnings: [],
+    });
+    const { quiz, figureFiles } = assembleQuiz([attempt("a1", [figure]), attempt("a2", [figure]), attempt("a3", [figure])], { quizId: "q", actor });
+    expect(quiz.questions[0].figures).toEqual([{ sha256: "a".repeat(64), width: 10, height: 8 }]);
+    expect([...figureFiles.keys()]).toEqual(["a".repeat(64)]);
+  });
+
+  test("two questions with the same wording but different diagrams are two questions", () => {
+    const fig = (c: string) => ({ bytes: new Uint8Array([1]), sha256: c.repeat(64), width: 5, height: 5 });
+    const question = (figures: ReturnType<typeof fig>[]) => ({ position: 1, page: 2, text: "Look at the diagram. What is it?", inline: false, type: "short_answer" as const, options: [], key: "tree", response: "tree", state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [], figures });
+    const attempt = (id: string, figures: ReturnType<typeof fig>[]): ParsedAttempt => ({
+      submission_id: id, attempt_ref: null, sha256: id.padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null,
+      raw_grade: null, reported_grade: 5, reported_max_grade: 5, questions: [question(figures)], warnings: [],
+    });
+    const { quiz } = assembleQuiz([attempt("a1", [fig("a")]), attempt("a2", [fig("b")])], { quizId: "q", actor });
+    expect(quiz.questions).toHaveLength(2);
+    expect(quiz.questions.map((q) => q.figures[0].sha256).sort()).toEqual(["a".repeat(64), "b".repeat(64)]);
+  });
+
+  test("the blank is shown even when the first student to be read gave no answer", () => {
+    const question = (text: string, response: string | null) => ({ position: 1, page: 2, text, inline: true, type: "short_answer" as const, options: [], key: "ALU", response, state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [] });
+    const attempt = (id: string, text: string, response: string | null): ParsedAttempt => ({
+      submission_id: id, attempt_ref: null, sha256: id.padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null,
+      raw_grade: null, reported_grade: 5, reported_max_grade: 5, questions: [question(text, response)], warnings: [],
+    });
+    const rest = "is the computing component that performs arithmetic and logical operations in the Von Neumann model.";
+    const { quiz } = assembleQuiz([attempt("a1", `The ${rest}`, null), attempt("a2", `The ALU ${rest}`, "ALU"), attempt("a3", `The arithmetic ${rest}`, "arithmetic")], { quizId: "q", actor });
+    expect(quiz.questions.map((q) => q.text)).toEqual([`The ____ ${rest}`]);
+  });
+
+  test("a gap to fill is answered by gap, not by the history's list of words, and its key is read from the brackets", () => {
+    const text = (one: string, two: string) => `A computer ${one} is a group of computers that talk to each other through a physical connection and shared ${two} .`;
+    const attempt = (id: string, sentence: string, mark: number): ParsedAttempt => ({
+      submission_id: id, attempt_ref: null, sha256: id.length.toString(16).padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null,
+      raw_grade: null, reported_grade: mark, reported_max_grade: 5, warnings: [],
+      questions: [{
+        position: 1, page: 2, text: sentence.replace(/\s*\[[^\]]*\]\s*/g, " ").trim(), sentence, inline: true, type: "fill_blanks" as const, options: [], key: null,
+        response: "network communication", // the history gives the two words, in no order that says which gap each is in
+        state: "Partially correct", mark, raw_mark: `${mark} out of 5`, max_mark: 5, comment: null, history: [],
+      }],
+    });
+    const { quiz, attempts } = assembleQuiz(
+      [
+        attempt("swapped", text("communication [network]", "network [protocols]"), 0),
+        attempt("half", text("network", "communication [protocols]"), 2.5),
+        attempt("right", text("network", "protocols"), 5),
+      ],
+      { quizId: "q", actor },
+    );
+    expect(quiz.questions).toHaveLength(1);
+    expect(quiz.questions[0].key).toBe("network; protocols");
+    const response = (id: string) => attempts.find((a) => a.submission_id === id)!.responses[0].response;
+    expect(response("swapped")).toBe("communication; network");
+    expect(response("half")).toBe("network; communication");
+    expect(response("swapped")).not.toBe(response("half"));
+  });
+
   test("two questions of one attempt are never merged, however alike their wording", () => {
     const question = (position: number, text: string) => ({ position, page: 2, text, inline: true, type: "short_answer" as const, options: [], key: null, response: "x", state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [] });
     const one: ParsedAttempt = {

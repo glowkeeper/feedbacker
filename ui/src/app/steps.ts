@@ -6,21 +6,23 @@
  * is now, so a step that becomes unready locks again and says why.
  */
 
-import { loadAssessment, type AssessmentDetails, type RecordArea, type RecordProblem, type Workspace } from "../core/index.ts";
+import { loadAssessment, type AssessmentDetails, type AssessmentKind, type RecordArea, type RecordProblem, type Workspace } from "../core/index.ts";
 import { loadExportState } from "./exportStep.ts";
 import { loadOverview, type Overview, type Step } from "./overview.ts";
 
-export type StepId = "overview" | "request" | "assessment" | "cohort" | "rubric" | "brief" | "quiz" | "quizchecks" | "quizai" | "quizmarking" | "quizfeedback" | "originals" | "marking" | "anonymisation" | "reading" | "review" | "mark" | "feedback" | "export";
+export type StepId = "overview" | "request" | "assessment" | "cohort" | "rubric" | "brief" | "quiz" | "quizchecks" | "quizai" | "quizmarking" | "quizfeedback" | "quizreport" | "originals" | "marking" | "anonymisation" | "reading" | "review" | "mark" | "feedback" | "export";
 
 export interface StepDef {
   id: StepId;
   label: string; // its name in the navigation
   heading: string; // its screen's heading, which is also the page title (WCAG 2.4.2)
   optional?: boolean;
+  tab?: string; // its name in its group's row of tabs, where the group has one
 }
 
 /** A step on its own, or a named group of steps that belong together. */
-export type NavEntry = { step: StepDef } | { group: string; steps: StepDef[] };
+export type NavEntry = { step: StepDef } | { group: string; steps: StepDef[]; tabs?: boolean };
+// A group with `tabs` is one item in the navigation; choosing it opens a row of tabs, one per step, under the navigation.
 
 /** Moderation, in working order. The rubric comes before the submissions: importing the original marking maps the marker's criteria onto it. */
 export const MODERATION_STEPS: NavEntry[] = [
@@ -31,11 +33,18 @@ export const MODERATION_STEPS: NavEntry[] = [
     steps: [
       { id: "rubric", label: "Rubric", heading: "Source rubric" },
       { id: "brief", label: "Brief", heading: "Assessment brief", optional: true },
-      { id: "quiz", label: "Quiz", heading: "Online quiz", optional: true },
-      { id: "quizchecks", label: "Quiz checks", heading: "Checks on the quiz's marking", optional: true },
-      { id: "quizai", label: "Quiz and the AI", heading: "Asking the AI about the quiz", optional: true },
-      { id: "quizmarking", label: "Quiz marking", heading: "Marking the quiz", optional: true },
-      { id: "quizfeedback", label: "Quiz feedback", heading: "Feedback on the quiz", optional: true },
+    ],
+  },
+  {
+    group: "Quiz",
+    tabs: true,
+    steps: [
+      { id: "quiz", label: "Quiz", tab: "Import", heading: "Online quiz", optional: true },
+      { id: "quizchecks", label: "Quiz checks", tab: "Checks", heading: "Checks on the quiz's marking", optional: true },
+      { id: "quizai", label: "Quiz and the AI", tab: "The AI", heading: "Asking the AI about the quiz", optional: true },
+      { id: "quizmarking", label: "Quiz marking", tab: "Marking", heading: "Marking the quiz", optional: true },
+      { id: "quizfeedback", label: "Quiz feedback", tab: "Feedback", heading: "Feedback on the quiz", optional: true },
+      { id: "quizreport", label: "Quiz report", tab: "Report", heading: "The report on the quiz's marking", optional: true },
     ],
   },
   {
@@ -70,6 +79,8 @@ export interface StepState {
   status: Step | null; // null for a step with nothing to finish (the overview)
   reason: string | null; // why it has that status, in a few words, as its screen says it
   locked: Reason[] | null; // why it can't be opened yet; null when it can
+  required?: boolean; // required for this kind of assessment, though the step is optional for others
+  hidden?: boolean; // the kind of assessment doesn't use it, so the navigation leaves it out and progress doesn't count it
   next?: Next | null; // what to do now, in words that follow where the work has got to; none when there is nothing to say
 }
 
@@ -78,6 +89,7 @@ const WORDS: Record<Step, string> = { done: "Done", attention: "Needs attention"
 /** A step's status in a word, as the navigation and its screen both say it; null for a step with no status. */
 export function statusWord(state: StepState | undefined, optional = false): string | null {
   if (!state) return null;
+  if (state.required) optional = false;
   if (state.locked) return "Locked";
   if (state.status === null) return null;
   return state.status === "missing" && optional ? "Optional" : WORDS[state.status];
@@ -149,6 +161,15 @@ function quizAiState(o: Overview): StepState {
   return { status: suggestionsDecided === suggestions ? "done" : suggestionsDecided ? "attention" : "missing", reason: `${suggestionsDecided} of ${plural(suggestions, "suggestion", "suggestions")} of equal credit decided`, locked: null };
 }
 
+/** The quiz report: done once it is exported and still matches the workspace, so the quiz is not finished while its report is unwritten or out of date. */
+function quizReportStepState(o: Overview): StepState {
+  if (o.quiz.imported === "attention") return { status: "attention", reason: o.quiz.problem, locked: null };
+  if (o.quiz.imported !== "done") return { status: "missing", reason: null, locked: [{ text: "Import the quiz", goTo: "quiz" }] };
+  if (o.quizReport === "current") return { status: "done", reason: "exported, and up to date", locked: null };
+  if (o.quizReport === "stale") return { status: "attention", reason: "the exported report is out of date: the marks or decisions have changed since", locked: null };
+  return { status: "missing", reason: "not exported yet", locked: null };
+}
+
 /** Marking a quiz: it opens once a quiz is imported, and is done when every response has the educator's mark. */
 function quizMarkingState(o: Overview): StepState {
   const { imported, responses, marked } = o.quiz;
@@ -179,20 +200,25 @@ export function moderationStates(o: Overview, readiness: Readiness): Map<StepId,
   const brief: Step = o.brief.imported;
   const anonymised: Step[] = rows.map((r) => (r.approved === "done" ? "done" : r.anonymised === "done" ? "attention" : "missing"));
   if (o.brief.imported === "done") anonymised.push(o.brief.approved === "done" ? "done" : "attention");
+  // A quiz's answers and comments are one text, approved whole, before anything about them goes to the AI.
+  const quizText = o.kind === "quiz" && o.quiz.imported === "done" ? o.quizText : null;
+  if (quizText !== null) anonymised.push(quizText === "approved" ? "done" : "attention");
   const reviewed: Step[] = rows.map((r) => (r.judgedStep === "done" && r.verdict && !r.verdictStale ? "done" : r.judgedStep === "missing" && !r.verdict ? "missing" : "attention"));
   const toReview = reviewReasons(o);
   const toExport = toReview.length ? toReview : readiness.reasons.map((r) => ({ text: r.text, goTo: r.area ? AREA_STEP[r.area] : null }));
   const originals: Step = n ? across(rows.map((r) => r.original)) : "missing";
   const marking: Step = n ? across(rows.map((r) => r.marking)) : "missing";
-  const texts = n + (o.brief.imported === "done" ? 1 : 0);
-  const approvedTexts = count((r) => r.approved === "done") + (o.brief.approved === "done" ? 1 : 0);
-  return new Map<StepId, StepState>([
+  const noSample = o.request && !n ? "no sample: the whole cohort is checked" : "record the moderation request first"; // a request recorded with no sample has nothing for the steps that work on the sample
+  const texts = n + (o.brief.imported === "done" ? 1 : 0) + (quizText !== null ? 1 : 0);
+  const approvedTexts = count((r) => r.approved === "done") + (o.brief.approved === "done" ? 1 : 0) + (quizText === "approved" ? 1 : 0);
+  const quizTextWords = quizText === "approved" ? "the quiz's answers are approved" : quizText === "stale" ? "the quiz's answers changed since you approved them" : "the quiz's answers are not approved yet";
+  const states = new Map<StepId, StepState>([
     ["overview", open(null, null)],
     [
       "request",
       open(
         o.problem ? "attention" : o.request ? "done" : "missing",
-        o.problem ?? (o.request ? `${plural(n, "sampled submission", "sampled submissions")}${o.request.module ? `, ${o.request.module}` : ""}` : "no moderation request recorded yet"),
+        o.problem ?? (o.request ? `${n ? plural(n, "sampled submission", "sampled submissions") : "no sample: the whole cohort is checked"}${o.request.module ? `, ${o.request.module}` : ""}` : "no moderation request recorded yet"),
       ),
     ],
     [
@@ -211,6 +237,7 @@ export function moderationStates(o: Overview, readiness: Readiness): Map<StepId,
     ],
     ["quiz", quizState(o)],
     ["quizchecks", quizChecksState(o)],
+    ["quizreport", quizReportStepState(o)],
     ["quizai", quizAiState(o)],
     ["quizmarking", quizMarkingState(o)],
     ["quizfeedback", quizFeedbackState(o)],
@@ -218,7 +245,7 @@ export function moderationStates(o: Overview, readiness: Readiness): Map<StepId,
       "originals",
       open(
         originals,
-        !n ? "record the moderation request first" : (problemOf("original") ?? ofAll(count((r) => r.original === "done"), n, "sampled submissions", "imported")),
+        !n ? noSample : (problemOf("original") ?? ofAll(count((r) => r.original === "done"), n, "sampled submissions", "imported")),
       ),
     ],
     [
@@ -226,18 +253,34 @@ export function moderationStates(o: Overview, readiness: Readiness): Map<StepId,
       open(
         marking,
         !n
-          ? "record the moderation request first"
+          ? noSample
           : (problemOf("marking") ??
             `${ofAll(count((r) => r.markingImported), n, "sampled submissions", "imported")}; ${count((r) => r.marking === "done")} confirmed`),
       ),
     ],
     // The brief can be anonymised before the request is recorded, so the step counts whatever texts there are.
-    ["anonymisation", texts ? open(across(anonymised), ofAll(approvedTexts, texts, "texts", "approved")) : open("missing", "record the moderation request first")],
-    ["reading", open(n ? across(rows.map((r) => r.reading)) : "missing", !n ? "record the moderation request first" : ofAll(count((r) => r.reading === "done"), n, "sampled submissions", "read"))],
+    ["anonymisation", texts ? open(across(anonymised), quizText !== null ? `${quizTextWords}${o.brief.imported === "done" ? `; the brief is ${o.brief.approved === "done" ? "approved" : "not approved yet"}` : ""}` : ofAll(approvedTexts, texts, "texts", "approved")) : open("missing", noSample)],
+    ["reading", open(n ? across(rows.map((r) => r.reading)) : "missing", !n ? noSample : ofAll(count((r) => r.reading === "done"), n, "sampled submissions", "read"))],
     ["review", { status: n ? across(reviewed) : "missing", reason: n ? ofAll(reviewed.filter((s) => s === "done").length, n, "sampled submissions", "reviewed, with a current verdict") : null, locked: toReview.length ? toReview : null }],
     ["export", { status: readiness.current ? "done" : "missing", reason: readiness.current ? "approved, and nothing has changed since" : toExport.length ? "not ready to approve yet" : "nothing approved yet; everything is ready for you to approve", locked: toExport.length ? toExport : null }],
   ]);
+  // Until the request says what kind of assessment this is, every step shows; then only the kind's own.
+  // A quiz may have had no rubric: saying so settles the rubric step, with the reason as the step's own words.
+  if (o.kind === "quiz" && o.rubric === "missing") states.set("rubric", open(o.noRubric ? "done" : "missing", o.noRubric ? "no rubric was supplied for the quiz, and the report says so" : "no rubric saved; if the quiz had none, tick that no rubric was supplied"));
+  // For an online quiz, importing it and checking it are the work itself, not extras.
+  if (o.request?.kind === "quiz") for (const id of ["quiz", "quizchecks", "quizreport"] as StepId[]) states.set(id, { ...states.get(id)!, required: true });
+  if (o.request) for (const [id, state] of states) if (!KIND_STEPS[o.request.kind].has(id)) states.set(id, { ...state, hidden: true });
+  return states;
 }
+
+/** The steps each kind of assessment uses, of those a moderation workspace has: a new kind is a new entry here. */
+const QUIZ_STEPS: StepId[] = ["quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "quizreport"];
+const WRITTEN_STEPS: StepId[] = ["originals", "marking", "reading", "review", "export"];
+const SHARED_STEPS: StepId[] = ["overview", "request", "rubric", "brief", "anonymisation"];
+const KIND_STEPS: Record<AssessmentKind, Set<StepId>> = {
+  written: new Set([...SHARED_STEPS, ...WRITTEN_STEPS]),
+  quiz: new Set([...SHARED_STEPS, ...QUIZ_STEPS]),
+};
 
 /** A workspace type's navigation: its steps, what the navigation is called, and how each step's state is read from the workspace. */
 export interface Navigation {
@@ -268,11 +311,17 @@ export const MARKING_STEPS: NavEntry[] = [
       { id: "assessment", label: "Details", heading: "The assessment" },
       { id: "rubric", label: "Rubric", heading: "Source rubric" },
       { id: "brief", label: "Brief", heading: "Assessment brief", optional: true },
-      { id: "quiz", label: "Quiz", heading: "Online quiz", optional: true },
-      { id: "quizchecks", label: "Quiz checks", heading: "Checks on the quiz's marking", optional: true },
-      { id: "quizai", label: "Quiz and the AI", heading: "Asking the AI about the quiz", optional: true },
-      { id: "quizmarking", label: "Quiz marking", heading: "Marking the quiz", optional: true },
-      { id: "quizfeedback", label: "Quiz feedback", heading: "Feedback on the quiz", optional: true },
+    ],
+  },
+  {
+    group: "Quiz",
+    tabs: true,
+    steps: [
+      { id: "quiz", label: "Quiz", tab: "Import", heading: "Online quiz", optional: true },
+      { id: "quizchecks", label: "Quiz checks", tab: "Checks", heading: "Checks on the quiz's marking", optional: true },
+      { id: "quizai", label: "Quiz and the AI", tab: "The AI", heading: "Asking the AI about the quiz", optional: true },
+      { id: "quizmarking", label: "Quiz marking", tab: "Marking", heading: "Marking the quiz", optional: true },
+      { id: "quizfeedback", label: "Quiz feedback", tab: "Feedback", heading: "Feedback on the quiz", optional: true },
     ],
   },
   { step: { id: "cohort", label: "Submissions", heading: "The cohort's submissions" } },
@@ -334,7 +383,7 @@ export function markingStates(o: Overview, assessment: AssessmentDetails | null,
     : n
       ? open(across(rows.map((r) => r.original)), rows.find((r) => r.problems.original)?.problems.original ?? `${plural(imported, "submission", "submissions")} imported`)
       : open("missing", "no submissions imported yet");
-  const anonymisation = n || o.brief.imported === "done" ? shared.get("anonymisation")! : open("missing", "import the cohort's submissions first");
+  const anonymisation = n || o.brief.imported === "done" || o.quiz.imported === "done" ? shared.get("anonymisation")! : open("missing", "import the cohort's submissions first");
   const proposed = rows.filter((r) => r.reading === "done").length;
   const reading = n
     ? open(across(rows.map((r) => r.reading)), rows.find((r) => r.problems.reading)?.problems.reading ?? `${proposed} of ${n} submissions have proposals`)
@@ -365,7 +414,7 @@ export function markingStates(o: Overview, assessment: AssessmentDetails | null,
     locked: toMark.length ? toMark : null,
     next: markNext(n, fullyMarked, proposed),
   };
-  return new Map<StepId, StepState>([
+  const states = new Map<StepId, StepState>([
     ["overview", open(null, null)],
     ["assessment", open(assessmentProblem ? "attention" : assessment ? "done" : "missing", assessmentProblem ?? (assessment ? assessment.title : "no assessment recorded yet"))],
     ["rubric", shared.get("rubric")!],
@@ -382,7 +431,17 @@ export function markingStates(o: Overview, assessment: AssessmentDetails | null,
     ["feedback", feedback],
     ["export", exportState],
   ]);
+  // What is being marked decides the steps: a quiz is marked in its own tabs, so the cohort's written-work steps go, and the other way round.
+  if (o.kind === "quiz") for (const id of ["quiz", "quizmarking"] as StepId[]) states.set(id, { ...states.get(id)!, required: true });
+  if (o.kind) for (const [id, state] of states) if (!MARKING_KIND_STEPS[o.kind].has(id)) states.set(id, { ...state, hidden: true });
+  return states;
 }
+
+/** The steps each kind of assessment uses in a marking workspace: a new kind is a new entry here. */
+const MARKING_KIND_STEPS: Record<AssessmentKind, Set<StepId>> = {
+  written: new Set<StepId>(["overview", "assessment", "rubric", "brief", "cohort", "anonymisation", "reading", "mark", "feedback", "export"]),
+  quiz: new Set<StepId>(["overview", "assessment", "rubric", "brief", "quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "anonymisation"]),
+};
 
 export const MARKING: Navigation = {
   label: "Marking steps",
@@ -412,7 +471,7 @@ export interface Progress {
 
 /** A workspace's progress, from its steps' states: optional steps (and the overview) aren't counted. */
 export function progressOf(entries: NavEntry[], states: Map<StepId, StepState>): Progress {
-  const required = stepList(entries).filter((s) => s.id !== "overview" && !s.optional);
+  const required = stepList(entries).filter((s) => s.id !== "overview" && (!s.optional || states.get(s.id)?.required) && !states.get(s.id)?.hidden);
   const done = required.filter((s) => states.get(s.id)?.status === "done" && !states.get(s.id)?.locked).length;
   const first = required.find((s) => !(states.get(s.id)?.status === "done" && !states.get(s.id)?.locked));
   if (!first) return { done, total: required.length, next: null };

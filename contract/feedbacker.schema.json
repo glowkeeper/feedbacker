@@ -452,6 +452,11 @@
     "AssessmentDetails": {
       "additionalProperties": false,
       "properties": {
+        "assessment_kind": {
+          "$ref": "#/$defs/AssessmentKind",
+          "default": "written",
+          "description": "What is being marked, which decides the steps the workspace shows: written work against a rubric, or an online quiz marked by question."
+        },
         "kind": {
           "const": "assessment",
           "default": "assessment",
@@ -486,11 +491,19 @@
       "required": [
         "kind",
         "title",
+        "assessment_kind",
         "module",
         "programme",
         "provenance"
       ],
       "type": "object"
+    },
+    "AssessmentKind": {
+      "enum": [
+        "written",
+        "quiz"
+      ],
+      "type": "string"
     },
     "BandCount": {
       "additionalProperties": false,
@@ -2344,6 +2357,10 @@
     "ModerationRequest": {
       "additionalProperties": false,
       "properties": {
+        "assessment_kind": {
+          "$ref": "#/$defs/AssessmentKind",
+          "default": "written"
+        },
         "context": {
           "$ref": "#/$defs/ModerationContext"
         },
@@ -2359,13 +2376,13 @@
           "items": {
             "$ref": "#/$defs/SampledSubmission"
           },
-          "minItems": 1,
           "type": "array"
         }
       },
       "required": [
         "kind",
         "context",
+        "assessment_kind",
         "sample",
         "provenance"
       ],
@@ -3168,6 +3185,31 @@
       ],
       "type": "object"
     },
+    "QuizFigure": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sha256",
+        "width",
+        "height"
+      ],
+      "type": "object"
+    },
     "QuizFindingDecisions": {
       "additionalProperties": false,
       "properties": {
@@ -3286,8 +3328,17 @@
           "$ref": "#/$defs/Provenance"
         },
         "quiz_id": {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The quiz it was said of, if one was imported when it was said; without one, it is said of the assessment."
         }
       },
       "required": [
@@ -3343,6 +3394,14 @@
             }
           ],
           "default": null
+        },
+        "figures": {
+          "default": [],
+          "description": "The pictures the question shows, in order, as the source printed them; the wording may refer to them.",
+          "items": {
+            "$ref": "#/$defs/QuizFigure"
+          },
+          "type": "array"
         },
         "group_id": {
           "anyOf": [
@@ -3411,7 +3470,8 @@
         "text",
         "max_mark",
         "key",
-        "scheme"
+        "scheme",
+        "figures"
       ],
       "type": "object"
     },
@@ -3433,10 +3493,44 @@
             "null"
           ]
         },
+        "feedback_agreement": {
+          "anyOf": [
+            {
+              "enum": [
+                "yes",
+                "partly",
+                "no"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether the moderator is content with the quality of the original marker's feedback."
+        },
         "kind": {
           "const": "quiz_recommendations",
           "default": "quiz_recommendations",
           "type": "string"
+        },
+        "marks_agreement": {
+          "anyOf": [
+            {
+              "enum": [
+                "yes",
+                "broadly",
+                "no"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether the moderator agrees with the marks awarded."
         },
         "provenance": {
           "$ref": "#/$defs/Provenance"
@@ -3451,6 +3545,8 @@
         "quiz_id",
         "corrections",
         "design_comments",
+        "marks_agreement",
+        "feedback_agreement",
         "provenance"
       ],
       "type": "object"
@@ -3490,6 +3586,43 @@
         "quiz_id",
         "suggestions",
         "adopted",
+        "provenance"
+      ],
+      "type": "object"
+    },
+    "QuizTextApproval": {
+      "additionalProperties": false,
+      "properties": {
+        "approved_text_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "flagged": {
+          "description": "How many of them had something redacted, and so were for the educator to review.",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kind": {
+          "const": "quiz_text_approval",
+          "default": "quiz_text_approval",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "texts": {
+          "description": "How many pieces of text were approved.",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "approved_text_sha256",
+        "texts",
+        "flagged",
         "provenance"
       ],
       "type": "object"
@@ -4387,6 +4520,9 @@
     },
     {
       "$ref": "#/$defs/QuizNoRubric"
+    },
+    {
+      "$ref": "#/$defs/QuizTextApproval"
     },
     {
       "$ref": "#/$defs/QuizSchemes"

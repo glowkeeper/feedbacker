@@ -16,7 +16,7 @@ import * as z from "zod";
 import { identifierMatches } from "./identifiers.ts";
 import { type ModelCall, type QuestionType, type Quiz, QuizFeedbackItem, type QuizQuestion } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { type AskInput, planAsks, runAsks, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun } from "./quizAsk.ts";
+import { type AskInput, noWebAddresses, planAsks, runAsks, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun } from "./quizAsk.ts";
 import { normalAnswer } from "./quizChecks.ts";
 import { keepQuizFeedback } from "./quizStore.ts";
 import { type ProxyResponse, type ReadingProxy, type ReadingRequest } from "./reading.ts";
@@ -26,7 +26,8 @@ import type { Workspace } from "./workspace.ts";
 
 export const QUIZ_FEEDBACK_PROMPT_VERSION = "quiz-feedback-v1";
 /** A few sentences for each question the student lost marks on. */
-const MAX_OUTPUT_TOKENS = 3000;
+// The AI may think before it answers, and thinking counts against this cap: 2,000 once went entirely on thinking and left no answer. So it leaves room for both; the worst-case cost shown before anything is sent is worked out from it.
+const MAX_OUTPUT_TOKENS = 8000;
 
 const FeedbackOut = z.strictObject({ items: z.array(z.strictObject({ question: z.string(), feedback: z.string() })) });
 const OUTPUT_SCHEMA = {
@@ -75,7 +76,7 @@ function askFor(input: AskInput, submissionId: string, keysReleased: boolean, re
     const ref = `Q${i + 1}`;
     const answer = responses.find((r) => r.question_id === q.id)?.response?.trim() || "(no answer)";
     const comment = mark.comment?.trim();
-    const own = [`The question: ${q.text.replace(/\s+/gu, " ").trim()}`, `The key: ${q.key?.trim() || "(not given)"}`];
+    const own = [`The question: ${noWebAddresses(q.text.replace(/\s+/gu, " ").trim())}`, `The key: ${noWebAddresses(q.key?.trim() || "(not given)")}`];
     const theirs = [`The student's answer: ${redact(answer)}`, `Marks given: ${formatNumber(mark.mark)} of ${formatNumber(q.max_mark)}`, ...(comment ? [`The educator's comment: ${redact(comment)}`] : [])];
     fixed.push(...own);
     student.push(...theirs);

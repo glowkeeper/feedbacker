@@ -12,6 +12,7 @@
   let title = $state("");
   let module = $state("");
   let programme = $state("");
+  let kind: "written" | "quiz" = $state("written"); // what is being marked
   let recorded = $state<AssessmentDetails | null>(null);
   let readProblem: string | null = $state(null);
   let busy = $state(false);
@@ -28,7 +29,7 @@
     try {
       recorded = await loadAssessment(workspace);
       readProblem = null;
-      if (recorded) ({ title, module, programme } = { title: recorded.title, module: recorded.module ?? "", programme: recorded.programme ?? "" });
+      if (recorded) ({ title, module, programme, kind } = { title: recorded.title, module: recorded.module ?? "", programme: recorded.programme ?? "", kind: recorded.assessment_kind });
     } catch (err) {
       recorded = null;
       readProblem = err instanceof Error ? err.message : String(err);
@@ -42,7 +43,7 @@
     problems = [];
     message = null;
     try {
-      const saved = await recordAssessment(workspace, { title, module, programme });
+      const saved = await recordAssessment(workspace, { title, module, programme, kind });
       await onChanged(); // the status is read again, so it changes with what is recorded
       await read();
       // Everything changes together: the message and what is recorded appear, and focus moves to it.
@@ -72,6 +73,7 @@
     {@const a = recorded!}
     <dl class="steps">
       <dt>Title</dt><dd>{a.title}</dd>
+      <dt>Kind of assessment</dt><dd>{a.assessment_kind === "quiz" ? "An online quiz" : "Written work"}</dd>
       <dt>Module</dt><dd class={a.module ? "" : "missing"}>{a.module ?? "Not recorded"}</dd>
       <dt>Programme</dt><dd class={a.programme ? "" : "missing"}>{a.programme ?? "Not recorded"}</dd>
     </dl>
@@ -80,6 +82,12 @@
     <form onsubmit={submit}>
       <label for="assessment-title">Title</label>
       <input id="assessment-title" type="text" bind:value={title} required />
+      <label for="assessment-kind">Kind of assessment</label>
+      <select id="assessment-kind" bind:value={kind}>
+        <option value="written">Written work, marked against a rubric</option>
+        <option value="quiz">An online quiz, marked question by question</option>
+      </select>
+      <p class="hint">This decides which steps the workspace shows. Written work is marked submission by submission; a quiz is marked by question, answer by answer.</p>
       <fieldset class="group">
         <legend>Where it belongs (optional)</legend>
         <label for="assessment-module">Module (optional)</label>

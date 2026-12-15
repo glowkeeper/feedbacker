@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { decideFinding, exportQuizReport, recommendCorrection, removeCorrection, setDesignComments, type FindingDecision, type Workspace } from "../../core/index.ts";
+  import { decideFinding, recommendCorrection, removeCorrection, setDesignComments, type FindingDecision, type Workspace } from "../../core/index.ts";
   import { FormProblem, parseMark, problemsOf } from "../forms.ts";
   import { asDone } from "../messages.ts";
   import { quizChecksView, responseKey as key, type FindingView, type QuizChecksView } from "../quizChecksView.ts";
   import type { StepState } from "../steps.ts";
   import Problems from "./Problems.svelte";
+  import QuestionFigures from "./QuestionFigures.svelte";
   import Status from "./Status.svelte";
   import StepScreen from "./StepScreen.svelte";
   import TableRegion from "./TableRegion.svelte";
@@ -101,18 +102,9 @@
     });
   };
 
-  const exportReport = (event: SubmitEvent) => {
-    event.preventDefault();
-    return run(async () => {
-      const { paths } = await exportQuizReport(workspace);
-      return `Exported the report: ${paths.join(" and ")}.`;
-    }).then(() => {
-      if (!problems.length) return screen.shown();
-    });
-  };
 </script>
 
-<StepScreen bind:this={screen} title="Checks on the quiz's marking" {step} optional recorded={view !== null} complete={everyDecided} change="Export the report again">
+<StepScreen bind:this={screen} title="Checks on the quiz's marking" {step} optional recorded={view !== null} complete={everyDecided}>
   {#snippet how()}
     <p>
       The checks look across the whole cohort, question by question, at the marks the original marker gave. They find equal answers that earned different marks, and answers that
@@ -187,6 +179,9 @@
         {#each view.findings.slice(current, current + 1) as f (f.id)}
           <section class="criterion" aria-labelledby="finding-heading">
             <h3 id="finding-heading">{f.question}</h3>
+            <p class="question-text">{f.text}</p>
+            <QuestionFigures {workspace} figures={f.figures} />
+            {#if f.key}<p>Key: {f.key}</p>{/if}
             <p>{f.kind}.{own ? "" : ` Decision: ${f.decision ?? "not decided"}.`}</p>
             <TableRegion label={`The responses compared on ${f.question}`}>
               <table>
@@ -220,6 +215,7 @@
                 </tbody>
               </table>
             </TableRegion>
+            {#if !own}<p class="hint">Accept if this is a real inconsistency: it goes in the report, and you can recommend a mark for each response. Reject if there is a good reason for the difference. Neither changes any mark.</p>{/if}
             {#if !own}<div class="actions">
               <button type="button" aria-label={`Accept this finding, on Q${f.question_number}: ${f.kind}`} aria-pressed={f.decision === "accepted"} aria-disabled={busy} onclick={() => decide(f, "accepted")}>Accept this finding</button>
               <button type="button" aria-label={`Reject this finding, on Q${f.question_number}: ${f.kind}`} aria-pressed={f.decision === "rejected"} aria-disabled={busy} onclick={() => decide(f, "rejected")}>Reject this finding</button>
@@ -241,10 +237,6 @@
     {/if}
   {/snippet}
   {#snippet actions()}
-    {#if !own}<form onsubmit={exportReport}>
-      <p class="hint">The report is written as Markdown and Word into this workspace's exports, with how marks fell, your recommendations, what the checks found and your comments. It names students by submission ID only.</p>
-      <button type="submit" aria-disabled={busy}>Export the report</button>
-    </form>{/if}
     <Waiting active={busy} text="Working…" />
   {/snippet}
 </StepScreen>

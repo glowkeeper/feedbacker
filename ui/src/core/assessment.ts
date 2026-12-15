@@ -4,7 +4,7 @@
  * it identifies a student.
  */
 
-import { AssessmentDetails, type Actor } from "./models.ts";
+import { AssessmentDetails, type Actor, type AssessmentKind } from "./models.ts";
 import { MODERATOR } from "./request.ts";
 import { WorkspaceError, type Workspace } from "./workspace.ts";
 
@@ -19,13 +19,14 @@ const blankToNull = (value: string | null | undefined) => (value ? value.trim() 
 /** Record the assessment's details, replacing any already recorded. The title is required. */
 export async function recordAssessment(
   ws: Workspace,
-  details: { title: string; module?: string | null; programme?: string | null },
+  details: { title: string; module?: string | null; programme?: string | null; kind?: AssessmentKind },
   now: Date = new Date(),
 ): Promise<AssessmentDetails> {
   const title = details.title.trim();
   if (!title) throw new WorkspaceError("give the assessment's title");
   const record = AssessmentDetails.parse({
     title,
+    assessment_kind: details.kind ?? "written",
     module: blankToNull(details.module),
     programme: blankToNull(details.programme),
     provenance: { source: "manual entry", transformation: "recorded", actor: EDUCATOR, timestamp: now.toISOString() },

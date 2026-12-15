@@ -3,8 +3,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, expect, test } from "vitest";
 import { fakeAnthropic, type Reply } from "../../proxy/test/fakeAnthropic.ts";
-import {
-  acceptProposal, approveQuizFeedback, bytesSource, checkOwnMarking, exportQuizStudentFiles, keepQuizFeedback, loadCheckedQuiz, normalAnswer, studentSheetBlocks, toMarkdown, editQuizFeedback, importQuizReviews, loadMarks, loadProposals, loadQuizAttempts, loadQuizFeedback, markResponse, planMarkProposals, planQuizFeedback,
+import { approveQuizText,
+  acceptAllProposals, acceptProposal, approveQuizFeedback, bytesSource, checkOwnMarking, exportQuizStudentFiles, keepQuizFeedback, loadCheckedQuiz, normalAnswer, studentSheetBlocks, toMarkdown, editQuizFeedback, importQuizReviews, loadMarks, loadProposals, loadQuizAttempts, loadQuizFeedback, markResponse, planMarkProposals, planQuizFeedback,
   QUIZ_FEEDBACK_PROMPT_VERSION, QUIZ_MARK_PROMPT_VERSION, runMarkProposals, runQuizFeedback, unmarkResponse, WorkspaceError, type Workspace,
 } from "../src/core/index.ts";
 import { newWorkspace } from "./proxyHarness.ts";
@@ -28,6 +28,7 @@ beforeEach(async () => {
   sent = fake.sent;
   ({ ws, client } = await newWorkspace("marking-1", { provider: fake.provider }));
   await importQuizReviews(ws, sources());
+  await approveQuizText(ws); // nothing about the answers is sent until their anonymised text is approved
 });
 
 const responseTo = async (questionId: string) => (await loadQuizAttempts(ws)).flatMap((a) => a.responses.filter((r) => r.question_id === questionId && r.response?.trim()).map((r) => ({ id: a.submission_id, answer: r.response!.trim() })));
@@ -106,6 +107,23 @@ test("a proposal is kept as one and is nobody's mark until accepted, and then on
   expect(marks.filter((m) => m.from_proposal === proposal.id).map((m) => m.submission_id).sort()).toEqual(everyone.slice(1).sort());
 });
 
+test("every proposed mark can be accepted at once, and a mark already given is not replaced", async () => {
+  const plan = await planMarkProposals(ws, client);
+  replies.push(...plan.asks.map(() => proposes(5)));
+  const { suggestions } = await runMarkProposals(ws, plan, { proxy: client });
+  const first = suggestions[0];
+  const attempts = await loadQuizAttempts(ws);
+  const question = (await loadCheckedQuiz(ws)).quiz.questions.find((q) => q.id === first.question_id)!;
+  const holder = attempts.find((a) => a.responses.some((r) => r.question_id === first.question_id && r.response?.trim() && normalAnswer(question, r.response) === first.normal))!;
+  await markResponse(ws, { submission_id: holder.submission_id, question_id: first.question_id, mark: 1 });
+  const done = await acceptAllProposals(ws);
+  expect(done.responses).toBeGreaterThan(0);
+  const marks = (await loadMarks(ws))!.marks;
+  expect(marks.find((m) => m.submission_id === holder.submission_id && m.question_id === first.question_id)).toMatchObject({ mark: 1, from_proposal: null });
+  expect(marks.filter((m) => m.from_proposal !== null).every((m) => m.mark === 5)).toBe(true);
+  expect(await acceptAllProposals(ws)).toEqual({ answers: 0, responses: 0 });
+});
+
 test("a reply with no reason is not trusted", async () => {
   const plan = await planMarkProposals(ws, client);
   replies.push(says({ mark: 1, reason: " ", evidence: ["key"] }));
@@ -119,6 +137,7 @@ test("a reply with no reason is not trusted", async () => {
 async function markedDown() {
   const [first] = await responseTo("q01");
   await markResponse(ws, { submission_id: first.id, question_id: "q01", mark: 0, comment: "Named the wrong pigment." });
+  await approveQuizText(ws); // the educator's comment is text that would be sent
   return first;
 }
 
@@ -168,7 +187,7 @@ test("a plan confirmed, then changed by a mark, is refused and nothing is sent",
   const first = await markedDown();
   const plan = await planQuizFeedback(ws, client);
   await markResponse(ws, { submission_id: first.id, question_id: "q01", mark: 1 });
-  await expect(runQuizFeedback(ws, plan, { proxy: client })).rejects.toThrow(/changed after you confirmed/);
+  await expect(runQuizFeedback(ws, plan, { proxy: client })).rejects.toThrow(/changed/); // the mark took its comment with it, so the approved text no longer stands; either way nothing is sent
   expect(sent).toEqual([]);
 });
 

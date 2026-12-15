@@ -1,8 +1,6 @@
 <script lang="ts">
   import {
     adoptScheme,
-    chooseNoRubric,
-    clearNoRubric,
     decideFinding,
     dropScheme,
     planEqualCredit,
@@ -14,24 +12,27 @@
     type SchemePlan,
     type Workspace,
   } from "../../core/index.ts";
+  import { getContext } from "svelte";
   import { problemsOf } from "../forms.ts";
   import { asDone } from "../messages.ts";
   import type { AppProxy } from "../platform.ts";
   import { quizAiView, type QuizAiView } from "../quizAiView.ts";
-  import type { StepState } from "../steps.ts";
+  import type { StepId, StepState } from "../steps.ts";
   import Problems from "./Problems.svelte";
+  import QuestionFigures from "./QuestionFigures.svelte";
+  import NoRubric from "./NoRubric.svelte";
   import QuizAsk from "./QuizAsk.svelte";
   import Status from "./Status.svelte";
   import StepScreen from "./StepScreen.svelte";
   import Waiting from "./Waiting.svelte";
 
+  const goTo = getContext<((id: StepId) => void) | undefined>("go-to-step");
   let { workspace, proxy, step, onChanged }: { workspace: Workspace; proxy: AppProxy; step: StepState | undefined; onChanged: () => void | Promise<void> } = $props();
 
   let view = $state<QuizAiView | null>(null);
   let busy = $state(false);
   let problems: string[] = $state([]);
   let message: string | null = $state(null);
-  let note = $state(""); // the educator's words on how the quiz was marked, as typed
   let drafts: Record<string, string> = $state({}); // each question's scheme, as the educator has it (the AI's words, or their own)
   const suggested: Record<string, string> = {}; // the AI's words each draft started from: a draft is replaced only when the AI suggests something else, never while it holds the educator's edits
   let current = $state(0); // the suggestion of equal credit on screen
@@ -72,20 +73,6 @@
       busy = false;
     }
   }
-
-  const sayNoRubric = (event: SubmitEvent) => {
-    event.preventDefault();
-    return run(async () => {
-      await chooseNoRubric(workspace, note.trim() || null);
-      note = "";
-      return "Recorded that no rubric was supplied for this quiz.";
-    });
-  };
-  const withdrawNoRubric = () =>
-    run(async () => {
-      await clearNoRubric(workspace);
-      return "Took back the statement that no rubric was supplied.";
-    });
 
   const decide = (id: string, question: string, decision: FindingDecision) =>
     run(async () => {
@@ -134,22 +121,19 @@
   {/snippet}
   {#snippet work()}
     {#if view}
-      <section aria-labelledby="norubric-heading">
-        <h2 id="norubric-heading">No rubric supplied</h2>
-        {#if view.noRubric}
-          <p>You said that no rubric was supplied for this quiz: it was marked from its key alone, or from the marker's own sense of it. The report says so.</p>
-          {#if view.noRubric.note}<p>Your note: {view.noRubric.note}</p>{/if}
-          <div class="actions"><button type="button" aria-disabled={busy} onclick={withdrawNoRubric}>Take back: no rubric was supplied</button></div>
-        {:else if view.rubricSupplied}
-          <p>A rubric is held for this assessment, so it can't be said that none was supplied.</p>
-        {:else}
-          <form onsubmit={sayNoRubric}>
-            <label for="norubric-note">If the quiz had no rubric, say so, and how it was marked if you know (optional). It goes in the report in your words, anonymised.</label>
-            <textarea id="norubric-note" rows="3" bind:value={note}></textarea>
-            <button type="submit" aria-disabled={busy}>Say that no rubric was supplied</button>
-          </form>
-        {/if}
-      </section>
+      {#if view.textApproval !== "approved"}
+        <section aria-labelledby="text-approval-heading">
+          <h2 id="text-approval-heading">Approve the quiz's anonymised text first</h2>
+          <p>
+            {view.textApproval === "stale"
+              ? "The quiz's answers, the anonymisation rules or the pseudonym key have changed since you approved its anonymised text."
+              : "Nothing about the quiz's answers is sent to the AI until you have approved their anonymised text."}
+            Planning any of the questions below will refuse until you have.
+          </p>
+          {#if goTo}<div class="actions"><button type="button" onclick={() => goTo("anonymisation")}>Go to Anonymisation</button></div>{/if}
+        </section>
+      {/if}
+      <NoRubric {workspace} onChanged={kept} />
 
       <section aria-labelledby="equal-heading">
         <h2 id="equal-heading">Different answers that may deserve equal credit</h2>
@@ -172,6 +156,9 @@
           </div>
           <section class="criterion" aria-labelledby="equal-suggestion-heading">
             <h3 id="equal-suggestion-heading">{e.question}</h3>
+            <p class="question-text">{e.text}</p>
+            <QuestionFigures {workspace} figures={e.figures} />
+            {#if e.key}<p>Key: {e.key}</p>{/if}
             <p>The AI suggests these answers deserve the same credit:</p>
             <ul>{#each e.answers as a, i (i)}<li>{a}</li>{/each}</ul>
             <p>Its reason: {e.reason}</p>
@@ -200,6 +187,9 @@
         {#each view.schemes as s (s.question_id)}
           <section class="criterion" aria-labelledby={`scheme-${s.question_id}`}>
             <h3 id={`scheme-${s.question_id}`}>{s.question}</h3>
+            <p class="question-text">{s.text}</p>
+            <QuestionFigures {workspace} figures={s.figures} />
+            {#if s.key}<p>Key: {s.key}</p>{/if}
             <p>The AI's suggestion, worked back from the marks and comments the marker gave. It is not what the marker used.</p>
             <p>It relied on: {s.relied_on}. What it says the marks and comments don't make clear: {s.not_clear}.</p>
             <label for={`scheme-text-${s.question_id}`}>The scheme, in your words if you change it</label>

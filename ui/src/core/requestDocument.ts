@@ -223,7 +223,12 @@ function contextFrom(tables: string[][][], flags: string[]): Pick<RequestFinding
   const value = (pattern: RegExp, what: string): string | null => {
     const row = rows.find((cells) => pattern.test(cells[0]));
     if (!row) return null;
-    const values = [...new Set(row.slice(1).filter(Boolean))];
+    // A value that is only the label again (a blank form's "Module Title and Code") is the form's wording, not an answer.
+    const values = [...new Set(row.slice(1).filter(Boolean))].filter((v) => !pattern.test(v));
+    if (!values.length && row.slice(1).some(Boolean)) {
+      flags.push(`the ${what} row only repeats its own label, as a blank form does, so it wasn't read`);
+      return null;
+    }
     if (values.length > 1) {
       flags.push(`the ${what} row gives more than one value, so it wasn't read`);
       return null;

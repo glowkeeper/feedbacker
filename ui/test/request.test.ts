@@ -105,6 +105,16 @@ test("an empty sample is rejected", async () => {
   expect(await problemsOf(recordRequest(ws, []))).toContain("the sample is empty");
 });
 
+test("an online quiz is recorded with no sample, and written work still needs one", async () => {
+  const { ws } = await newWorkspace();
+  const request = await recordRequest(ws, [], { kind: "quiz", cohort_size: 56 });
+  expect(request.assessment_kind).toBe("quiz");
+  expect(request.sample).toEqual([]);
+  expect(await loadRequest(ws)).toEqual(request);
+  expect(await problemsOf(recordRequest(ws, [{ external_id: "S1", band: null }], { kind: "quiz", replace: true }))).toContain("an online quiz is checked whole, so it has no sample to list");
+  expect(await problemsOf(recordRequest(ws, [], { replace: true }))).toContain("the sample is empty");
+});
+
 test("inconsistent counts are rejected", async () => {
   const { ws } = await newWorkspace();
   expect((await problemsOf(recordRequest(ws, SAMPLE, { cohort_size: 2 }))).join()).toContain("smaller than the sample");
