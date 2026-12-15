@@ -1,8 +1,9 @@
 /** A proxy wired to temporary folders and a fake provider, and requests as the app sends them. */
 
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { afterAll } from "vitest";
 import { createApp } from "../src/app.ts";
 import { sha256Text } from "../src/boundary.ts";
 import { Batches } from "../src/batches.ts";
@@ -18,7 +19,17 @@ export const TOKEN = "test-session-token-0123456789abcdef";
 /** Tests read JSON responses loosely; the proxy's own code never does. */
 export type JsonResponse = Omit<Response, "json"> & { json(): Promise<any> };
 
-export const tempDir = (prefix = "proxy-test-") => mkdtempSync(join(tmpdir(), prefix));
+const tempDirs: string[] = [];
+afterAll(() => {
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+/** A new temporary folder, removed when the test file finishes. */
+export const tempDir = (prefix = "proxy-test-") => {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+};
 
 export class FakeProvider implements Provider {
   readonly name = "fake";
