@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QuizFiguresApproval from "./QuizFiguresApproval.svelte";
   import QuizTextApproval from "./QuizTextApproval.svelte";
   import { tick } from "svelte";
   import TableRegion from "./TableRegion.svelte";
@@ -564,6 +565,7 @@
   {/snippet}
   {#snippet actions()}
     <QuizTextApproval {workspace} {onChanged} stamp={JSON.stringify([rules, records])} />
+    <QuizFiguresApproval {workspace} {onChanged} stamp={JSON.stringify([rules, records])} />
     <details class="step-form" bind:open={rulesOpen}>
       <summary bind:this={rulesSummary}>Add to the rules</summary>
       <form onsubmit={addRules}>

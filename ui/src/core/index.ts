@@ -66,6 +66,7 @@ export * from "./guide.ts";
 export * from "./markingExport.ts";
 export * from "./feedbackChecks.ts";
 export * from "./quizAnonymisation.ts";
+export * from "./quizFigures.ts";
 export * from "./quizAsk.ts";
 export * from "./quizChecks.ts";
 export * from "./quizEquivalence.ts";

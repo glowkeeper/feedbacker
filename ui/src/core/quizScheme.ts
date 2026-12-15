@@ -19,7 +19,8 @@ import * as z from "zod";
 import { identifierMatches } from "./identifiers.ts";
 import { type ModelCall, type Quiz, type QuizAttempt, type QuizQuestion, SchemeEvidence, SuggestedScheme } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { type AskInput, modelCallProvenance, mostGiven, planAsks, noWebAddresses, questionLines, QuizAskError, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
+import { figureLines, type QuestionFigures } from "./quizFigures.ts";
+import { type AskInput, modelCallProvenance, mostGiven, planAsks, noWebAddresses, questionLines, quizBlock, QuizAskError, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
 import { normalAnswer } from "./quizChecks.ts";
 import { keepSchemeSuggestion, loadQuiz, noRubricSupplied } from "./quizStore.ts";
 import { type ProxyResponse, type ReadingProxy, type ReadingRequest } from "./reading.ts";
@@ -58,8 +59,8 @@ export interface SchemeAsk extends QuizAsk {
 export type SchemePlan = QuizPlan<SchemeAsk>;
 export type SchemeResult = QuizRun<SuggestedScheme>;
 
-const header = (q: QuizQuestion) =>
-  [...questionLines(q), `The key: ${noWebAddresses(q.key?.trim() || "(not given)")}`, "", "The distinct answers students gave, with the marks and comments the marker gave them:"].join("\n");
+const header = (q: QuizQuestion, figures: QuestionFigures | undefined) =>
+  [...questionLines(q), ...figureLines(figures), `The key: ${noWebAddresses(q.key?.trim() || "(not given)")}`, "", "The distinct answers students gave, with the marks and comments the marker gave them:"].join("\n");
 
 /** What the marker gave to the responses that were one answer: the distinct marks, lowest first, and the distinct comments. */
 interface Given {
@@ -88,7 +89,7 @@ function givenTo(q: QuizQuestion, attempts: QuizAttempt[]): Map<string, Given> {
 const hasPartMarks = (q: QuizQuestion, attempts: QuizAttempt[]) =>
   q.type === "essay" || attempts.some((a) => a.responses.some((r) => r.question_id === q.id && r.mark !== null && r.mark > 0 && r.mark < q.max_mark));
 
-function buildAsk(q: QuizQuestion, given: Map<string, Given>, redact: (text: string) => string, model: string): SchemeAsk | null {
+function buildAsk(q: QuizQuestion, given: Map<string, Given>, redact: (text: string) => string, model: string, figures: QuestionFigures | undefined): SchemeAsk | null {
   if (!given.size) return null;
   const { kept, left_out } = mostGiven(given);
   const answers_text = kept
@@ -98,24 +99,24 @@ function buildAsk(q: QuizQuestion, given: Map<string, Given>, redact: (text: str
       return [`A${i + 1}: ${redact(g.text)}`, `  Marks given: ${marks || "none recorded"}`, ...comments].join("\n");
     })
     .join("\n");
-  const question_text = header(q);
+  const question_text = header(q, figures);
   const text = `${question_text}\n${answers_text}`;
   const request: ReadingRequest = {
     model,
     max_output_tokens: MAX_OUTPUT_TOKENS,
     prompt: { version: SCHEME_PROMPT_VERSION, instructions: PROMPTS[SCHEME_PROMPT_VERSION] },
-    blocks: [{ kind: "quiz", heading: `QUESTION ${q.number}, AND THE MARKS GIVEN TO ITS ANSWERS`, text, approved_sha256: sha256Text(text) }],
+    blocks: [quizBlock(`QUESTION ${q.number}, AND THE MARKS GIVEN TO ITS ANSWERS`, text, figures)],
     output_schema: OUTPUT_SCHEMA,
   };
   return { key: `scheme-${q.id}`, label: `question ${q.number}`, question_id: q.id, question_number: q.number, left_out, question_text, answers_text, text, request };
 }
 
 /** Every question's request as it would be sent: those without a scheme from the source, that have part marks or are essays. */
-const buildAsks = ({ quiz, attempts }: AskInput, redact: (text: string) => string, model: string) =>
+const buildAsks = ({ quiz, attempts, figures }: AskInput, redact: (text: string) => string, model: string) =>
   quiz.questions
     .filter((q) => !q.scheme?.trim() && hasPartMarks(q, attempts))
     .sort((a, b) => a.number - b.number)
-    .flatMap((q) => buildAsk(q, givenTo(q, attempts), redact, model) ?? []);
+    .flatMap((q) => buildAsk(q, givenTo(q, attempts), redact, model, figures.get(q.id)) ?? []);
 
 /** What looks like an identifier in a request: in the question's own words (which anonymising can't change), and in the answers and comments (which it can). */
 const identifiersIn = (ask: SchemeAsk) => [...identifierMatches(ask.question_text, "question"), ...identifierMatches(ask.answers_text, "quiz")];
@@ -148,6 +149,7 @@ const kind: QuizAskKind<SchemeAsk, SuggestedScheme> = {
   promptVersion: SCHEME_PROMPT_VERSION,
   precondition,
   usesAdoptedSchemes: false,
+  usesFigures: true,
   nothingToAsk: "every question that was given part marks, or is an essay, already has a scheme from its source, or has no answers, so there is nothing to ask",
   build: buildAsks,
   identifiers: identifiersIn,

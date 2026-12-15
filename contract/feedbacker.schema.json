@@ -3210,6 +3210,33 @@
       ],
       "type": "object"
     },
+    "QuizFigureApproval": {
+      "additionalProperties": false,
+      "properties": {
+        "figures": {
+          "description": "The pictures approved for sending, each by the hash of its image.",
+          "items": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "const": "quiz_figure_approval",
+          "default": "quiz_figure_approval",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        }
+      },
+      "required": [
+        "kind",
+        "figures",
+        "provenance"
+      ],
+      "type": "object"
+    },
     "QuizFindingDecisions": {
       "additionalProperties": false,
       "properties": {

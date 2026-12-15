@@ -20,7 +20,8 @@ import { identifierMatches } from "./identifiers.ts";
 import { AnswerEquivalence, EquivalenceEvidence, type ModelCall, type Quiz, type QuizAttempt, type QuizQuestion, type QuestionType } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
 import { normalAnswer } from "./quizChecks.ts";
-import { type AskInput, modelCallProvenance, mostGiven, planAsks, noWebAddresses, questionLines, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
+import { figureLines, type QuestionFigures } from "./quizFigures.ts";
+import { type AskInput, modelCallProvenance, mostGiven, planAsks, noWebAddresses, questionLines, quizBlock, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
 import { keepSuggestions } from "./quizStore.ts";
 import { type ProxyResponse, type ReadingProxy, type ReadingRequest } from "./reading.ts";
 import { sha256Text } from "./text.ts";
@@ -82,8 +83,8 @@ export type EqualCreditPlan = QuizPlan<EqualCreditAsk>;
 const ANSWERS_HEADING = "The key, and the distinct answers students gave:";
 
 /** The question's own words, and its key. */
-const questionText = (q: QuizQuestion) =>
-  [...questionLines(q), `How partial credit is given: ${noWebAddresses(q.scheme?.trim() || "(not given)")}`, "", ANSWERS_HEADING, `${KEY_REF}: ${noWebAddresses(q.key!.trim())}`].join("\n");
+const questionText = (q: QuizQuestion, figures: QuestionFigures | undefined) =>
+  [...questionLines(q), ...figureLines(figures), `How partial credit is given: ${noWebAddresses(q.scheme?.trim() || "(not given)")}`, "", ANSWERS_HEADING, `${KEY_REF}: ${noWebAddresses(q.key!.trim())}`].join("\n");
 
 interface Distinct {
   text: string;
@@ -104,20 +105,20 @@ function distinctAnswers(q: QuizQuestion, responses: string[]): Map<string, Dist
   return found;
 }
 
-function buildAsk(q: QuizQuestion, responses: string[], redact: (text: string) => string, model: string): EqualCreditAsk | null {
+function buildAsk(q: QuizQuestion, responses: string[], redact: (text: string) => string, model: string, figures: QuestionFigures | undefined): EqualCreditAsk | null {
   const distinct = [...distinctAnswers(q, responses)];
   if (!distinct.length) return null;
   const { kept, left_out } = mostGiven(distinct);
   const given: SentAnswer[] = kept.map(([normal, d], i) => ({ ref: `A${i + 1}`, normal, sent: redact(d.text) }));
   const answers: SentAnswer[] = [{ ref: KEY_REF, normal: null, sent: noWebAddresses(q.key!.trim()) }, ...given];
-  const question_text = questionText(q);
+  const question_text = questionText(q, figures);
   const answers_text = given.map((a) => `${a.ref}: ${a.sent}`).join("\n");
   const text = `${question_text}\n${answers_text}`;
   const request: ReadingRequest = {
     model,
     max_output_tokens: MAX_OUTPUT_TOKENS,
     prompt: { version: EQUAL_CREDIT_PROMPT_VERSION, instructions: PROMPTS[EQUAL_CREDIT_PROMPT_VERSION] },
-    blocks: [{ kind: "quiz", heading: `QUESTION ${q.number} AND THE ANSWERS TO IT`, text, approved_sha256: sha256Text(text) }],
+    blocks: [quizBlock(`QUESTION ${q.number} AND THE ANSWERS TO IT`, text, figures)],
     output_schema: OUTPUT_SCHEMA,
   };
   return { key: `equal-${q.id}`, label: `question ${q.number}`, question_id: q.id, question_number: q.number, answers, left_out, question_text, answers_text, text, request };
@@ -194,12 +195,12 @@ function parseEqualCreditResponse(data: unknown): ProxyResponse {
 }
 
 /** Every question's request as it would be sent, for the questions whose answers differ from their key. */
-const buildAsks = ({ quiz, attempts }: AskInput, redact: (text: string) => string, model: string) => {
+const buildAsks = ({ quiz, attempts, figures }: AskInput, redact: (text: string) => string, model: string) => {
   const responses = responsesByQuestion(attempts);
   return quiz.questions
     .filter((q) => ASKED_TYPES.includes(q.type) && q.key !== null)
     .sort((a, b) => a.number - b.number)
-    .flatMap((q) => buildAsk(q, responses.get(q.id) ?? [], redact, model) ?? []);
+    .flatMap((q) => buildAsk(q, responses.get(q.id) ?? [], redact, model, figures.get(q.id)) ?? []);
 };
 
 /** Keep the groups the AI suggested for one question, and say why any was left out. */
@@ -212,6 +213,7 @@ async function keep(ws: Workspace, quiz: Quiz, ask: EqualCreditAsk, response: Pr
 const kind: QuizAskKind<EqualCreditAsk, AnswerEquivalence> = {
   promptVersion: EQUAL_CREDIT_PROMPT_VERSION,
   usesAdoptedSchemes: true,
+  usesFigures: true,
   nothingToAsk: "no short-answer or gap-to-fill question has answers that differ from its key, so there is nothing to ask",
   build: buildAsks,
   identifiers: identifiersIn,

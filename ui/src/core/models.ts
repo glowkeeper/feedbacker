@@ -863,6 +863,17 @@ export const QuizTextApproval = z.strictObject({
 });
 export type QuizTextApproval = z.output<typeof QuizTextApproval>;
 
+/**
+ * The pictures in the quiz's questions that the educator approved for sending to the AI, by hash. A picture in a question is the same
+ * in every attempt and is not a student's work, so it is approved once for the whole quiz; any picture not listed is never sent.
+ */
+export const QuizFigureApproval = z.strictObject({
+  kind: z.literal("quiz_figure_approval").default("quiz_figure_approval"),
+  figures: z.array(Sha256).describe("The pictures approved for sending, each by the hash of its image."),
+  provenance: Provenance,
+});
+export type QuizFigureApproval = z.output<typeof QuizFigureApproval>;
+
 export const SchemeEvidence = z.enum(["key", "question_wording", "marks_given", "marker_comments", "answer_wording"]);
 export type SchemeEvidence = z.output<typeof SchemeEvidence>;
 

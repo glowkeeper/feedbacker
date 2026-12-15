@@ -25,6 +25,7 @@ export const QUIZ_RECOMMENDATIONS = "quiz-recommendations.json";
 export const QUIZ_EQUIVALENCES = "quiz-equivalences.json";
 export const QUIZ_NO_RUBRIC = "quiz-no-rubric.json";
 export const QUIZ_TEXT_APPROVAL = "quiz-text-approval.json";
+export const QUIZ_FIGURE_APPROVAL = "quiz-figure-approval.json";
 export const QUIZ_SCHEMES = "quiz-schemes.json";
 export const QUIZ_MARKS = "quiz-marks.json";
 export const QUIZ_PROPOSALS = "quiz-proposals.json";

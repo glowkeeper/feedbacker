@@ -2,6 +2,7 @@
 
 - **Status:** Accepted (maintainer decision, 2026-10-05)
 - **Date:** 2026-10-05
+- **Amended by:** 0017 (2026-12-15): a question's picture, which belongs to the quiz and not to a student, may be sent once approved for the whole quiz.
 - **Amended:** 2026-10-29 (maintainer decision): a submission whose figures go beyond a limit is read, if the educator chooses, with those that fit; see "Cost and limits".
 
 In this record, **the AI** means the AI service Feedbacker sends material to, through the local proxy (at present Claude, through Anthropic's service).

@@ -3,6 +3,7 @@
 - **Status:** Accepted (maintainer decision, 2026-12-12; scope, scheme visibility, total checks and build order agreed)
 - **Date:** 2026-12-12
 - **Amends:** 0007 (figures that belong to a question, not to a student)
+- **Amended:** 2026-12-15 (maintainer decision): a question's approved pictures may be sent with requests about its marking; see point 7.
 
 In this record, **the AI** means the AI service Feedbacker sends material to, through the local proxy.
 
@@ -34,6 +35,16 @@ Marking such a quiz has the same shape: the short-answer and essay questions nee
 **6. Moderation output is a schedule of recommendations**, not amendments: student, question, recorded mark, proposed mark, reason and source page, with the exclusions stated (disputed synonyms, speculative re-marking, retrospective changes to scoring policy). The variance table and the moderator's comments on the design of the quiz, such as how much it asks students to recall rather than explain, go in the same report. The moderator's comments are their own words.
 
 **7. Figures that belong to a question are question material.** A diagram in a question stem is the same in every attempt and is not a student's work, so it carries no personal data. It is held once, by hash, approved once for the whole quiz, and sent only where a question needs it. A figure a student produced is still reviewed figure by figure under 0007. The educator can leave any figure out.
+
+Sending is bound by these rules, which apply 0007's governance to a question's picture:
+
+- Only a picture the educator has ticked, on the Anonymisation step, is sent. Nothing is ticked until they do it, and they can untick any picture again. Redaction can't see inside a picture, so the screen asks them to look at each one first.
+- A picture goes only with a request about marking its question: whether answers deserve equal credit, a suggested scheme, or a proposed mark. It never goes with feedback to a student, nor with anything else.
+- It is sent as the image that was kept, unchanged, after a placeholder in the question's wording, and only if the image still matches the hash approved; otherwise the request is refused.
+- The proxy accepts an image with a quiz request only for those kinds of request, and only if it hashes to the approval it is sent under. The egress log records each picture's hash, never its content.
+- The plan shows which pictures each request carries, and each call's record lists those sent and those not, by placeholder and hash.
+- A picture beyond the AI's limits (its format, size, or the request's) isn't resized or dropped for the educator: the plan says which to leave out, and nothing is sent until they do.
+- The AI's instructions are unchanged. A picture is introduced by a line in the question's own text, so the educator reads exactly what the AI is told about it.
 
 **8. Feedback drafted for a quiz works question by question, and does not release keys.** Where an assessment's correct answers are not published, drafted feedback explains the error without stating the key, and the question bank is treated as sensitive assessment material.
 
@@ -81,7 +92,7 @@ Marking such a quiz has the same shape: the short-answer and essay questions nee
 - **A sheet for each student** (agreed with the maintainer on 2026-12-12). Marking a quiz ends in a feedback sheet for each student, Markdown and Word, in the exports folder: each question the student answered with their answer, the marks and the feedback. When the quiz is being marked it holds the educator's marks and approved feedback; when it is being moderated it holds the original marker's marks and comments as well, each labelled, and a total for each set (the educator's only once every response is marked). It never holds a key, a draft the educator hasn't approved, or another student. Sheets are named by submission ID like every other export; a sheet named by the external identifier restores it from the pseudonym key, is labelled as personal data, and is made only on confirmation each time.
 - **The kind of assessment is chosen, not inferred** (the first real run of a quiz moderation). A request, and a marking workspace's details, say whether the work is written or an online quiz, and that decides which steps show; a quiz has no sample, and written work needs one. A new kind of assessment, a presentation say, is a new entry in the list of kinds. Importing, checking and the report are required steps for a quiz, and the quiz is not done until its report is exported and still matches the workspace.
 - **Quiz text is approved once, before the AI is asked.** The anonymised answers and comments of a whole quiz are approved together, all or nothing. A change to that text makes the approval stale, and every request to the AI about a quiz refuses until it is approved again.
-- **Pictures in a question are held, shown and not sent.** They are kept once by hash in the workspace and shown wherever the educator judges an answer. This does not amend the decision on sending figures: no picture goes to the AI. A web address in a question's wording or key is sent as a placeholder, which the plan shows.
+- **Pictures in a question are held and shown, and sent only once approved.** They are kept once by hash in the workspace and shown wherever the educator judges an answer. They go to the AI only as point 7 says, after the educator ticks them. A web address in a question's wording or key is sent as a placeholder, which the plan shows.
 - **Marks start from the evidence.** The educator's mark for an answer starts as the AI's proposal, then their own recommendation from the checks, then the original marker's mark, and is the educator's only once saved. An answer they accepted as equal to the key earns the question's full marks without asking the AI.
 - **The report says what the form asks.** It adds each student's total, the grade bands as recorded and with the educator's marks, a summary for each group, the commonest wrong answers and how often the original marker commented, and puts the moderator's judgement first. The judgement's two answers are suggested from those figures, with the figures shown, and are the moderator's to decide.
 - **Order of building:**
