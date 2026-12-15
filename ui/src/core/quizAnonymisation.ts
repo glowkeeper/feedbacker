@@ -6,7 +6,7 @@
  */
 
 import { ownerOf } from "./assessment.ts";
-import { apply, detect, loadRules, redactor } from "./anonymise.ts";
+import { apply, detect, loadRules } from "./anonymise.ts";
 import { QuizTextApproval, type Quiz, type QuizAttempt } from "./models.ts";
 import { educatorMarks, inTurn, loadQuiz, loadQuizAttempts, QUIZ_TEXT_APPROVAL } from "./quizStore.ts";
 import { sha256Text } from "./text.ts";
@@ -118,13 +118,16 @@ export function approveQuizText(ws: Workspace, now: Date = new Date()): Promise<
   return inTurn(ws, async () => {
     const quiz = await loadQuiz(ws);
     if (!quiz) throw new WorkspaceError("import the quiz before approving its anonymised text");
-    const redact = await redactor(ws);
-    await redact.keep();
-    const state = (await quizTextState(ws))!;
+    // The tokens the reviewed text needs are kept now, so what is sent later is what was reviewed.
+    const texts = await quizTexts(ws, quiz, await loadQuizAttempts(ws));
+    const key = await ws.readKey();
+    const known = key.tokens.length;
+    const { all, flagged } = anonymised(texts, key, await loadRules(ws));
+    if (key.tokens.length !== known) await ws.writeKey(key);
     const record = QuizTextApproval.parse({
-      approved_text_sha256: state.sha256,
-      texts: state.texts,
-      flagged: state.flagged.length,
+      approved_text_sha256: sha256Text(JSON.stringify(all)),
+      texts: texts.length,
+      flagged: flagged.length,
       provenance: { source: "manual entry", transformation: "approved", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz.provenance.input_hashes },
     });
     await ws.writeJson(QUIZ_TEXT_APPROVAL, record, { private: true });

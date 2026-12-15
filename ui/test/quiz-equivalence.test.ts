@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, expect, test } from "vitest";
 import { fakeAnthropic, type Reply } from "../../proxy/test/fakeAnthropic.ts";
-import { markAcceptedEqualCredit, equalCreditPending, loadMarks, markResponse, quizJudgementSuggestion, setModeratorJudgement, quizReportBlocks, approveQuizText,
+import { markAcceptedEqualCredit, equalCreditPending, loadMarks, markResponse, ownMarkRows, quizJudgementSuggestion, setModeratorJudgement, quizReportBlocks, approveQuizText,
   bytesSource, checkImportedQuiz, decideFinding, exportQuizReport, toMarkdown, EQUAL_CREDIT_PROMPT_VERSION, QuizAskError, IdentifiersFound, importQuizReviews, loadCheckedQuiz, loadQuizAttempts, planEqualCredit,
   quizAttemptPath, runEqualCredit, updateRules, WorkspaceError, type Workspace,
 } from "../src/core/index.ts";
@@ -168,6 +168,28 @@ test("the report suggests the moderator's judgement from the figures, and says w
   expect(["yes", "partly", "no"]).toContain(suggestion.feedback.value);
   expect(suggestion.marks.reason).toMatch(/of \d+ responses/);
   expect(suggestion.feedback.reason).toMatch(/can't say whether|No response/);
+});
+
+test("a mark saved over an earlier one replaces it, keeping where an unchanged proposal came from", async () => {
+  const { quiz, attempts } = await loadCheckedQuiz(ws);
+  const q = quiz.questions[0];
+  const id = attempts[0].submission_id;
+  await markResponse(ws, { submission_id: id, question_id: q.id, mark: 0 });
+  await markResponse(ws, { submission_id: id, question_id: q.id, mark: q.max_mark, from_proposal: "proposal:x" });
+  const mine = (await loadMarks(ws))!.marks.filter((m) => m.submission_id === id && m.question_id === q.id);
+  expect(mine).toHaveLength(1);
+  expect(mine[0].mark).toBe(q.max_mark);
+  expect(mine[0].from_proposal).toBe("proposal:x");
+});
+
+test("a response marked again after a recommendation is in the report with both marks, not hidden by the recommendation", async () => {
+  const { quiz, attempts } = await loadCheckedQuiz(ws);
+  const lost = (r: { question_id: string; mark?: number | null }) => (r.mark ?? 0) < quiz.questions.find((x) => x.id === r.question_id)!.max_mark;
+  const a = attempts.find((x) => x.responses.some(lost))!;
+  const r = a.responses.find(lost)!;
+  const max = quiz.questions.find((x) => x.id === r.question_id)!.max_mark;
+  const rows = ownMarkRows(quiz, attempts, [{ submission_id: a.submission_id, question_id: r.question_id, mark: max - 0.5, comment: null, from_proposal: null, marked_at: "2026-12-15T00:00:00Z" }], { kind: "quiz_recommendations", quiz_id: quiz.id, corrections: [{ submission_id: a.submission_id, question_id: r.question_id, proposed_mark: max, reason: "x" }], design_comments: null, marks_agreement: null, feedback_agreement: null } as any);
+  expect(rows.some((row) => row[4].startsWith("Differs from the"))).toBe(true);
 });
 
 test("a suggestion that is rejected, or has no key in it, marks nothing", async () => {

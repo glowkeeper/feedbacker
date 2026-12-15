@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { acceptAllProposals, acceptProposal, markAcceptedEqualCredit, planMarkProposals, runMarkProposals, type MarkPlan, type Workspace } from "../../core/index.ts";
+  import { acceptAllProposals, markAcceptedEqualCredit, planMarkProposals, runMarkProposals, type MarkPlan, type Workspace } from "../../core/index.ts";
   import { FormProblem, parseMark, problemsOf } from "../forms.ts";
   import { asDone } from "../messages.ts";
   import type { AppProxy } from "../platform.ts";
@@ -76,8 +76,9 @@
     const draft = drafts[keyOf(q, g)];
     const given = parseMark(draft.mark, `your mark for answer ${n}`);
     if (given === null) throw new FormProblem([`give your mark for answer ${n}`]);
-    if (g.proposal && given === g.proposal.proposed_mark && !draft.comment.trim()) await acceptProposal(workspace, g.proposal.id);
-    else await markAnswer(workspace, q.question_id, g.students, given, draft.comment.trim() || null);
+    // Saving replaces any mark already given to this answer; an unchanged proposal keeps the record of where it came from.
+    const proposed = g.proposal && given === g.proposal.proposed_mark && !draft.comment.trim() ? g.proposal.id : null;
+    await markAnswer(workspace, q.question_id, g.students, given, draft.comment.trim() || null, proposed);
     return `Marked ${students(g.students.length)} ${given} out of ${q.max_mark} on ${q.question}, answer ${n}. The original marker's marks are not changed.`;
   }
 

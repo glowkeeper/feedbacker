@@ -108,8 +108,8 @@ export async function quizMarkingView(ws: Workspace): Promise<QuizMarkingView> {
 const canPropose = (quiz: Quiz) => quiz.questions.some((q) => ["short_answer", "fill_blanks", "essay"].includes(q.type) && (q.key?.trim() || q.scheme?.trim()));
 
 /** Mark every student who gave an answer with the same mark and comment, in one write. */
-export const markAnswer = (ws: Workspace, questionId: string, students: string[], mark: number, comment: string | null) =>
-  markResponses(ws, students.map((submission_id) => ({ submission_id, question_id: questionId, mark, comment })));
+export const markAnswer = (ws: Workspace, questionId: string, students: string[], mark: number, comment: string | null, fromProposal: string | null = null) =>
+  markResponses(ws, students.map((submission_id) => ({ submission_id, question_id: questionId, mark, comment, from_proposal: fromProposal })));
 
 /** Take back the educator's mark from every student who gave an answer. */
 export const unmarkAnswer = (ws: Workspace, questionId: string, students: string[]) => unmarkResponses(ws, students, questionId);

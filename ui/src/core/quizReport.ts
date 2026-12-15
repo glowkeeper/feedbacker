@@ -122,15 +122,18 @@ function findingRows(questions: Map<string, QuizQuestion>, findings: QuizFinding
 }
 
 /** Where the educator's own mark differs from the recorded one, and no recommendation already says so: the same schedule, from marking by answer. */
-function ownMarkRows(quiz: Quiz, attempts: QuizAttempt[], ownMarks: EducatorMark[], recommendations: QuizRecommendations | null): string[][] {
+export function ownMarkRows(quiz: Quiz, attempts: QuizAttempt[], ownMarks: EducatorMark[], recommendations: QuizRecommendations | null): string[][] {
   const questions = new Map(quiz.questions.map((q) => [q.id, q]));
-  const recommended = new Set((recommendations?.corrections ?? []).map((c) => `${c.submission_id}/${c.question_id}`));
+  const recommended = new Map((recommendations?.corrections ?? []).map((c) => [`${c.submission_id}/${c.question_id}`, c.proposed_mark]));
   const rows: string[][] = [];
   for (const m of ownMarks) {
     const key = `${m.submission_id}/${m.question_id}`;
     const response = attempts.find((a) => a.submission_id === m.submission_id)?.responses.find((r) => r.question_id === m.question_id);
-    if (recommended.has(key) || !questions.has(m.question_id) || (response?.mark ?? null) === m.mark) continue;
-    const reason = m.comment?.trim() || (m.from_proposal?.startsWith("proposal:") ? "The educator marked it, accepting the AI's proposed mark." : m.from_proposal ? "The educator accepted this answer as deserving the same credit as the key." : "The educator marked it.");
+    // A recommendation already says it, unless the educator has since marked the response differently: then both are shown, and the difference said.
+    if (recommended.get(key) === m.mark || !questions.has(m.question_id) || (response?.mark ?? null) === m.mark) continue;
+    const earlier = recommended.get(key);
+    const why = m.comment?.trim() || (m.from_proposal?.startsWith("proposal:") ? "The educator marked it, accepting the AI's proposed mark." : m.from_proposal ? "The educator accepted this answer as deserving the same credit as the key." : "The educator marked it.");
+    const reason = (earlier !== undefined ? `Differs from the ${formatNumber(earlier)} recommended on the checks: the educator has marked it again since. ` : "") + why;
     rows.push([m.submission_id, questionLabel(questions.get(m.question_id)!), mark(response?.mark ?? null), formatNumber(m.mark), reason, response?.page ? String(response.page) : "not recorded"]);
   }
   return rows.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
