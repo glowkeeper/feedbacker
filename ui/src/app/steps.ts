@@ -203,10 +203,12 @@ function quizMarkingState(o: Overview): StepState {
 
 /** Feedback on a quiz is written for the marks the educator gave, so it opens once some are given; it is done when every draft is approved. */
 function quizFeedbackState(o: Overview): StepState {
-  const { imported, marked, drafted, approved } = o.quiz;
+  const { imported, responses, marked, lost, drafted, approved } = o.quiz;
   if (imported === "attention") return { status: "attention", reason: o.quiz.problem, locked: null };
   if (imported !== "done") return { status: "missing", reason: null, locked: [{ text: "Import the quiz", goTo: "quiz" }] };
   if (!marked) return { status: "missing", reason: null, locked: [{ text: "Mark some responses", goTo: "quizmarking" }] };
+  // Feedback is drafted for responses that lost marks: when every response is marked and none did, there is none to write.
+  if (!drafted && lost === 0 && marked >= responses) return { status: "done", reason: "no marked response lost marks, so there is no feedback to write", locked: null };
   if (!drafted) return { status: "missing", reason: "no feedback drafted yet", locked: null };
   return { status: approved === drafted ? "done" : approved ? "attention" : "missing", reason: `${approved} of ${plural(drafted, "draft", "drafts")} approved`, locked: null };
 }

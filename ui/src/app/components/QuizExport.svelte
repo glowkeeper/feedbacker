@@ -46,22 +46,37 @@
     );
   });
 
-  // What would be written, to read first: the report when moderating; the marks and a student's sheet when marking.
+  // What would be written, to read first: the report when moderating, the marks tables, and a student's sheet.
   let preview = $state<SummaryBlock[] | null>(null);
   let students = $state<string[]>([]);
   let student = $state("");
+  const table = (caption: string, csv: string): SummaryBlock => {
+    const [head, ...rows] = csvRows(csv);
+    return { kind: "table", caption, head, rows };
+  };
+  let reads = 0; // the latest read is the one shown, whatever order they finish in
   $effect(() => {
     void step?.status;
     void step?.reason;
     const chosen = student;
-    const read = marking
-      ? Promise.all([quizMarksTables(workspace), loadQuizAttempts(workspace), chosen ? quizSheetPreview(workspace, chosen) : Promise.resolve<SummaryBlock[]>([])]).then(([tables, attempts, sheet]): SummaryBlock[] => {
-          students = (attempts ?? []).map((a) => a.submission_id).sort();
-          const [head, ...rows] = csvRows(tables.byStudent);
-          return [{ kind: "table", caption: "Your marks for each student: a column for each question, and the total of what you have marked", head, rows }, ...sheet];
-        })
-      : quizReportPreview(workspace);
-    read.then((blocks) => (preview = blocks), () => (preview = null));
+    const read = ++reads;
+    Promise.all([marking ? Promise.resolve<SummaryBlock[]>([]) : quizReportPreview(workspace), quizMarksTables(workspace), loadQuizAttempts(workspace), chosen ? quizSheetPreview(workspace, chosen) : Promise.resolve<SummaryBlock[]>([])]).then(
+      ([report, tables, attempts, sheet]) => {
+        if (read !== reads) return;
+        students = (attempts ?? []).map((a) => a.submission_id).sort();
+        const given = written?.marks !== "nothing";
+        preview = [
+          ...report,
+          ...(given || marking
+            ? [table("Marks tables, first file: your marks for each student, a column for each question, and the total of what you have marked", tables.byStudent), table("Marks tables, second file: each mark you gave, with its comment and where it came from", tables.byResponse)]
+            : []),
+          ...sheet,
+        ];
+      },
+      () => {
+        if (read === reads) preview = null;
+      },
+    );
   });
 
   const q = $derived(overview?.quiz ?? null);
@@ -76,16 +91,22 @@
     message = null;
     try {
       const wrote: string[] = [];
+      // The pseudonymous files are always written: they are what the step checks. A copy with real IDs is written beside them, when asked and confirmed.
       if (!marking) {
         await exportQuizReport(workspace);
         wrote.push("the report");
       }
       if (marking || written?.marks !== "nothing") {
-        await exportQuizMarks(workspace, { reidentified, confirmed: reidentified });
+        await exportQuizMarks(workspace);
         wrote.push("the marks tables");
       }
-      await exportQuizStudentFiles(workspace, { reidentified, confirmed: reidentified });
+      await exportQuizStudentFiles(workspace);
       wrote.push("the student sheets");
+      if (reidentified) {
+        if (marking || written?.marks !== "nothing") await exportQuizMarks(workspace, { reidentified: true, confirmed: true });
+        await exportQuizStudentFiles(workspace, { reidentified: true, confirmed: true });
+        wrote.push("a copy of the tables and sheets with real IDs (personal data)");
+      }
       reidentified = false; // confirmed each time
       message = `Wrote ${wrote.join(", ")} into this workspace's exports folder: ${folder}`;
       await onChanged();
@@ -98,13 +119,13 @@
   }
 </script>
 
-<StepScreen bind:this={screen} title="Export the quiz's marks and feedback" {step} optional recorded={written !== null} complete={step?.status === "done"} change="Write them again">
+<StepScreen bind:this={screen} title="Export the quiz's marks and feedback" {step} optional recorded={written !== null && [written.report, written.marks, written.sheets].some((w) => w === "current" || w === "stale")} complete={step?.status === "done"} change="Write them again">
   {#snippet how()}
     <p>
       This is where the quiz leaves the workspace, once the marking and the feedback are done. {marking
         ? "It writes your marks as two tables to open in a spreadsheet (a row for each student, and a row for each mark with its comment and where it came from), and a sheet for each student with their marks and the feedback you approved."
         : "It writes the report, with your judgement at the top, your own marks as two tables if you gave any, and a sheet for each student with their marks and any feedback you approved."}
-      Only marks and feedback you gave are in them, never a key, and never an AI draft you haven't approved. Students are named by submission number unless you ask for their real IDs,
+      Only marks and feedback you gave are in them, never a key, and never an AI draft you haven't approved. Students are named by submission number. You can also have a copy with their real IDs written beside them,
       which is personal data and is confirmed each time. Write them again after any change: this step shows when what it wrote is out of date.
     </p>
   {/snippet}
@@ -115,15 +136,13 @@
   {#snippet work()}
     {#if preview}
       <section aria-labelledby="read-heading">
-        <h2 id="read-heading">{marking ? "Read what will be written" : "Read the report that will be written"}</h2>
-        {#if marking}
-          <p class="hint">The table is the marks as the first file would hold them. Choose a student to read their sheet as it would be written now.</p>
-          <label for="sheet-student">A student's sheet</label>
-          <select id="sheet-student" bind:value={student}>
-            <option value="">None</option>
-            {#each students as id (id)}<option value={id}>{id}</option>{/each}
-          </select>
-        {/if}
+        <h2 id="read-heading">Read what will be written</h2>
+        <p class="hint">{marking ? "" : "The report, then "}The marks tables as the two files would hold them. Choose a student to read their sheet as it would be written now.</p>
+        <label for="sheet-student">A student's sheet</label>
+        <select id="sheet-student" bind:value={student}>
+          <option value="">None</option>
+          {#each students as id (id)}<option value={id}>{id}</option>{/each}
+        </select>
         <SummaryPreview blocks={preview} />
       </section>
     {/if}
@@ -160,7 +179,7 @@
   {/snippet}
   {#snippet actions()}
     <form onsubmit={exportEverything}>
-      <label class="check"><input type="checkbox" bind:checked={reidentified} /> Name the students with their real IDs (e.g. A00050332) instead of sub-001, in the tables and the sheets: this is personal data, so it is confirmed each time</label>
+      <label class="check"><input type="checkbox" bind:checked={reidentified} /> Also write a copy of the tables and the sheets with the students' real IDs (e.g. A00050332) beside the others: this is personal data, so it is confirmed each time</label>
       <button type="submit" aria-disabled={busy}>{marking ? "Export the marks and the sheets" : "Export the report, the marks and the sheets"}</button>
     </form>
     <Waiting active={busy} text="Working…" />
