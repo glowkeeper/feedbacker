@@ -57,7 +57,7 @@ test("each submission shows how far it has got", async () => {
   await importMarking(ws, bytesSource("g.zip", makeZip({ "100200302 - PIKE JORDAN - x.docx.pdf": packFile("marked-view-replica.pdf"), "100200301 - QUILL AVERY - x.docx.pdf": packFile("marked-view-replica.pdf") })));
   await confirmMarking(ws, "sub-001");
   const overview = await loadOverview(ws);
-  expect(overview.request).toEqual({ module: "Fictional 101", programme: null, cohortSize: 40 });
+  expect(overview.request).toEqual({ module: "Fictional 101", programme: null, cohortSize: 40, kind: "written" });
   expect([overview.rubric, overview.brief.imported, overview.brief.approved]).toEqual(["done", "done", "missing"]);
   const [a, b] = overview.submissions;
   expect([a.pseudonym, a.band, a.original, a.anonymised, a.approved, a.marking, a.reading]).toEqual(["[STUDENT_A]", "60-69", "done", "done", "done", "done", "missing"]);

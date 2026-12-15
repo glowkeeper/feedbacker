@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, expect, test } from "vitest";
 import { fakeAnthropic, type Reply } from "../../proxy/test/fakeAnthropic.ts";
-import { approveQuizFeedback, bytesSource, importQuizReviews, loadQuizAttempts, markResponse, planQuizFeedback, runQuizFeedback, type Workspace } from "../src/core/index.ts";
+import { approveQuizText, approveQuizFeedback, bytesSource, importQuizReviews, loadQuizAttempts, markResponse, planQuizFeedback, runQuizFeedback, type Workspace } from "../src/core/index.ts";
 import { quizChecksView } from "../src/app/quizChecksView.ts";
 import { quizFeedbackView } from "../src/app/quizFeedbackView.ts";
 import { markAnswer, quizMarkingView, unmarkAnswer } from "../src/app/quizMarkingView.ts";
@@ -23,6 +23,7 @@ beforeEach(async () => {
   replies = [];
   ({ ws, client } = await newWorkspace("marking-view-1", { provider: fakeAnthropic(replies).provider }));
   await importQuizReviews(ws, readdirSync(DIR).filter((f) => f.endsWith(".pdf")).map((f) => bytesSource(f, new Uint8Array(readFileSync(new URL(f, DIR))))));
+  await approveQuizText(ws); // nothing about the answers is sent until their anonymised text is approved
 });
 
 const question = async (id: string) => (await quizMarkingView(ws)).questions.find((q) => q.question_id === id)!;
@@ -69,6 +70,7 @@ test("the drafts are shown with the student's answer and the educator's mark, an
   expect(await quizFeedbackView(ws)).toMatchObject({ questions: [], drafted: 0, approved: 0, marked: 0 });
   const g = (await question("q01")).groups[0];
   await markAnswer(ws, "q01", [g.students[0]], 0, "Wrong pigment.");
+  await approveQuizText(ws);
   const plan = await planQuizFeedback(ws, client);
   replies.push(says({ items: [{ question: "Q1", feedback: "Think about the main pigment in leaves." }] }));
   await runQuizFeedback(ws, plan, { proxy: client });
@@ -89,6 +91,7 @@ test("marking an answer is all or nothing: a mark that is too high marks no one"
 test("feedback drafted from a mark and its comment is taken back when only the comment changes", async () => {
   const g = (await question("q01")).groups[0];
   await markAnswer(ws, "q01", [g.students[0]], 0, "Wrong pigment.");
+  await approveQuizText(ws);
   replies.push(says({ items: [{ question: "Q1", feedback: "Think about the main pigment in leaves." }] }));
   await runQuizFeedback(ws, await planQuizFeedback(ws, client), { proxy: client });
   await approveQuizFeedback(ws, g.students[0], "q01");

@@ -31,8 +31,12 @@ function row(id: string, fields: Partial<SubmissionRow> = {}): SubmissionRow {
 
 function overview(submissions: SubmissionRow[], fields: Partial<Overview> = {}): Overview {
   return {
-    request: { module: null, programme: null, cohortSize: null },
+    request: { module: null, programme: null, cohortSize: null, kind: "written" },
     rubric: "done",
+    kind: fields.kind !== undefined ? fields.kind : fields.request === null ? null : (fields.request?.kind ?? "written"),
+    noRubric: false,
+    quizText: null,
+    quizReport: null,
     criteria: 4,
     rubricProblem: null,
     brief: { imported: "missing", approved: "missing", problem: null },
@@ -47,10 +51,11 @@ const notReady = { reasons: [{ text: "sub-001 [STUDENT_A]: not reviewed yet", ar
 const ready = { reasons: [], current: false };
 
 test("the steps are in working order, the rubric before the submissions, with related steps grouped", () => {
-  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "originals", "marking", "anonymisation", "reading", "review", "export"]);
+  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "quizreport", "originals", "marking", "anonymisation", "reading", "review", "export"]);
   const groups = MODERATION_STEPS.flatMap((e) => ("group" in e ? [[e.group, e.steps.map((s) => s.label)]] : []));
   expect(groups).toEqual([
-    ["Assessment", ["Rubric", "Brief", "Quiz", "Quiz checks", "Quiz and the AI", "Quiz marking", "Quiz feedback"]],
+    ["Assessment", ["Rubric", "Brief"]],
+    ["Quiz", ["Quiz", "Quiz checks", "Quiz and the AI", "Quiz marking", "Quiz feedback", "Quiz report"]],
     ["Submissions", ["Original files", "Original marking"]],
   ]);
 });
@@ -265,4 +270,32 @@ test("the quiz checks open once a quiz is imported, and are done when every find
   expect(checks({ findings: 3, decided: 3 })).toMatchObject({ status: "done" });
   expect(checks({ findings: 1, decided: 0 }).reason).toBe("0 of 1 finding decided");
   expect(checks({ imported: "attention", problem: "quiz.json is not a valid record" })).toMatchObject({ status: "attention", reason: "quiz.json is not a valid record", locked: null });
+});
+
+test("a quiz is not done until its report is exported and still current", () => {
+  const imported = { imported: "done" as const, attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: null };
+  const report = (quizReport: Overview["quizReport"]) => moderationStates(overview([], { request: { module: null, programme: null, cohortSize: null, kind: "quiz" }, quiz: imported, quizReport }), ready).get("quizreport");
+  expect(report("none")).toMatchObject({ status: "missing", required: true });
+  expect(report("stale")).toMatchObject({ status: "attention" });
+  expect(report("current")).toMatchObject({ status: "done" });
+});
+
+test("an online quiz hides the written-work steps, written work hides the quiz steps, and a request not yet recorded hides neither", () => {
+  const hidden = (states: ReturnType<typeof moderationStates>) => [...states].filter(([, s]) => s.hidden).map(([id]) => id);
+  const quiz = moderationStates(overview([], { request: { module: null, programme: null, cohortSize: null, kind: "quiz" } }), ready);
+  expect(hidden(quiz)).toEqual(["originals", "marking", "reading", "review", "export"]);
+  const written = moderationStates(overview([]), ready);
+  expect(hidden(written)).toEqual(["quiz", "quizchecks", "quizreport", "quizai", "quizmarking", "quizfeedback"]);
+  expect(hidden(moderationStates(overview([], { request: null }), ready))).toEqual([]);
+});
+
+test("marking a quiz shows the quiz's tabs and not the cohort's written-work steps, and marking written work shows the reverse", () => {
+  const hidden = (states: ReturnType<typeof markingStates>) => [...states].filter(([, s]) => s.hidden).map(([id]) => id);
+  const quiz = markingStates(overview([], { request: null, kind: "quiz" }), { title: "In-class test" } as never, null);
+  expect(hidden(quiz)).toEqual(["cohort", "reading", "mark", "feedback", "export"]);
+  expect(quiz.get("quiz")!.required).toBe(true);
+  expect(quiz.get("quizmarking")!.required).toBe(true);
+  const written = markingStates(overview([], { request: null, kind: "written" }), { title: "Coursework" } as never, null);
+  expect(hidden(written)).toEqual(["quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback"]);
+  expect(hidden(markingStates(overview([], { request: null, kind: null }), null, null))).toEqual([]);
 });

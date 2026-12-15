@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, expect, test } from "vitest";
 import { fakeAnthropic, type Reply } from "../../proxy/test/fakeAnthropic.ts";
-import { adoptScheme, bytesSource, chooseNoRubric, decideFinding, importQuizReviews, planEqualCredit, planSchemeSuggestions, runEqualCredit, runSchemeSuggestions, type Workspace } from "../src/core/index.ts";
+import { approveQuizText, adoptScheme, bytesSource, chooseNoRubric, decideFinding, importQuizReviews, planEqualCredit, planSchemeSuggestions, runEqualCredit, runSchemeSuggestions, type Workspace } from "../src/core/index.ts";
 import { quizAiView } from "../src/app/quizAiView.ts";
 import { newWorkspace } from "./proxyHarness.ts";
 
@@ -21,10 +21,11 @@ beforeEach(async () => {
   replies = [];
   ({ ws, client } = await newWorkspace("view-1", { provider: fakeAnthropic(replies).provider }));
   await importQuizReviews(ws, readdirSync(DIR).filter((f) => f.endsWith(".pdf")).map((f) => bytesSource(f, new Uint8Array(readFileSync(new URL(f, DIR))))));
+  await approveQuizText(ws); // nothing about the answers is sent until their anonymised text is approved
 });
 
 test("nothing has been said or asked on a quiz just imported", async () => {
-  expect(await quizAiView(ws)).toEqual({ rubricSupplied: false, noRubric: null, equalCreditAsked: false, equalCredit: [], schemes: [] });
+  expect(await quizAiView(ws)).toEqual({ rubricSupplied: false, textApproval: "approved", noRubric: null, equalCreditAsked: false, equalCredit: [], schemes: [] });
 });
 
 test("a run that suggested nothing still shows that the AI was asked", async () => {

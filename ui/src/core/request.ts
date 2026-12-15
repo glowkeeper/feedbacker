@@ -6,7 +6,7 @@
  * key. The request record itself is pseudonymous.
  */
 
-import { ModerationRequest, type Actor, type BandCount } from "./models.ts";
+import { ModerationRequest, type Actor, type AssessmentKind, type BandCount } from "./models.ts";
 import { byExternalId, byPseudonym, REQUEST, withEntries, type KeyEntry, type Workspace, WorkspaceError } from "./workspace.ts";
 
 const EXTERNAL_ID = /^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,62}[A-Za-z0-9])?$/;
@@ -63,11 +63,11 @@ export function newKeyEntry(entries: KeyEntry[], externalId: string, names: stri
 }
 
 /** Trimmed valid entries, and every problem found. */
-export function checkSample(entries: SampleEntry[]): [SampleEntry[], string[]] {
+export function checkSample(entries: SampleEntry[], allowEmpty = false): [SampleEntry[], string[]] {
   const problems: string[] = [];
   const cleaned: SampleEntry[] = [];
   const seen = new Map<string, number>();
-  if (!entries.length) problems.push("the sample is empty");
+  if (!entries.length && !allowEmpty) problems.push("the sample is empty");
   entries.forEach((entry, i) => {
     const position = i + 1;
     const externalId = entry.external_id.trim();
@@ -122,6 +122,8 @@ export interface RequestOptions {
   multiple_groups?: boolean | null;
   band_distribution?: BandCount[];
   sample_note?: string | null;
+  /** What is being moderated; written work unless said. An online quiz is checked whole, so it is recorded with no sample. */
+  kind?: AssessmentKind;
   replace?: boolean;
   now?: Date;
 }
@@ -143,7 +145,9 @@ export async function recordRequest(ws: Workspace, sample: SampleEntry[], option
   }
   const bands = options.band_distribution ?? [];
   const cohortSize = options.cohort_size ?? null;
-  const [entries, problems] = checkSample(sample);
+  const kind = options.kind ?? "written";
+  const [entries, problems] = checkSample(sample, kind === "quiz");
+  if (kind === "quiz" && entries.length) problems.push("an online quiz is checked whole, so it has no sample to list");
   problems.push(...checkCounts(entries.length, cohortSize, bands));
   const roles = (options.staff_roles ?? []).map((s) => s.trim());
   if (roles.some((r) => !r)) problems.push("staff roles must not be empty");
@@ -199,6 +203,7 @@ export async function recordRequest(ws: Workspace, sample: SampleEntry[], option
       sample_note: blankToNull(options.sample_note),
       provenance,
     },
+    assessment_kind: kind,
     sample: sampled,
     provenance,
   });

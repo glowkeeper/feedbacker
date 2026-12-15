@@ -584,6 +584,10 @@ export type QuizGroup = z.output<typeof QuizGroup>;
  * knows, and `raw_type` keeps it as written. `key` and `scheme` are held as
  * written and are sensitive assessment material.
  */
+/** A picture in a question, kept in the workspace as `quiz-figures/<sha256>.png`. */
+export const QuizFigure = z.strictObject({ sha256: Sha256, width: z.int().positive(), height: z.int().positive() });
+export type QuizFigure = z.output<typeof QuizFigure>;
+
 export const QuizQuestion = z.strictObject({
   id: Identifier,
   number: z.int().min(1).describe("Its position in the quiz."),
@@ -595,6 +599,7 @@ export const QuizQuestion = z.strictObject({
   max_mark: z.number().positive(),
   key: optional(z.string()).describe("The correct answer, as the source gives it."),
   scheme: optional(z.string()).describe("How partial credit is given, as written."),
+  figures: z.array(QuizFigure).default([]).describe("The pictures the question shows, in order, as the source printed them; the wording may refer to them."),
 });
 export type QuizQuestion = z.output<typeof QuizQuestion>;
 
@@ -722,6 +727,8 @@ export const QuizRecommendations = z
     quiz_id: Identifier,
     corrections: z.array(QuizCorrection).default([]),
     design_comments: optional(z.string()).describe("The educator's own words on how the quiz is designed."),
+    marks_agreement: optional(z.enum(["yes", "broadly", "no"])).describe("Whether the moderator agrees with the marks awarded."),
+    feedback_agreement: optional(z.enum(["yes", "partly", "no"])).describe("Whether the moderator is content with the quality of the original marker's feedback."),
     provenance: Provenance,
   })
   .superRefine((record, ctx) => {
@@ -837,11 +844,24 @@ export type QuizEquivalences = z.output<typeof QuizEquivalences>;
  */
 export const QuizNoRubric = z.strictObject({
   kind: z.literal("quiz_no_rubric").default("quiz_no_rubric"),
-  quiz_id: Identifier,
+  quiz_id: optional(Identifier).describe("The quiz it was said of, if one was imported when it was said; without one, it is said of the assessment."),
   note: optional(z.string()).describe("The educator's own words on how the quiz was marked."),
   provenance: Provenance,
 });
 export type QuizNoRubric = z.output<typeof QuizNoRubric>;
+
+/**
+ * The educator's approval of the quiz's anonymised text: every answer a student wrote and every comment on one, as the rules and the
+ * pseudonym key redact them. It records a hash of exactly what was approved, so it stands only while that text is unchanged.
+ */
+export const QuizTextApproval = z.strictObject({
+  kind: z.literal("quiz_text_approval").default("quiz_text_approval"),
+  approved_text_sha256: Sha256,
+  texts: z.int().min(0).describe("How many pieces of text were approved."),
+  flagged: z.int().min(0).describe("How many of them had something redacted, and so were for the educator to review."),
+  provenance: Provenance,
+});
+export type QuizTextApproval = z.output<typeof QuizTextApproval>;
 
 export const SchemeEvidence = z.enum(["key", "question_wording", "marks_given", "marker_comments", "answer_wording"]);
 export type SchemeEvidence = z.output<typeof SchemeEvidence>;
@@ -1378,18 +1398,29 @@ export const RequestCohort = z
   });
 export type RequestCohort = z.output<typeof RequestCohort>;
 
+/**
+ * What kind of assessment is being moderated, which decides the steps the workspace shows. Written work is sampled and read script by script;
+ * an online quiz is checked across every attempt, question by question, with no sample. Another kind (a presentation, say) is added here, and in
+ * the steps each kind uses.
+ */
+export const AssessmentKind = z.enum(["written", "quiz"]);
+export type AssessmentKind = z.output<typeof AssessmentKind>;
+
 /** What the commissioning body asked to be moderated. */
 export const ModerationRequest = z
   .strictObject({
     kind: z.literal("moderation_request").default("moderation_request"),
     context: ModerationContext,
-    sample: z.array(SampledSubmission).min(1),
+    assessment_kind: AssessmentKind.default("written"),
+    sample: z.array(SampledSubmission), // empty for a kind that checks the whole cohort, as an online quiz does
     provenance: Provenance,
   })
   .superRefine((request, ctx) => {
     const errors: string[] = [];
     collectUnique(request.sample.map((s) => s.submission_id), "sampled submission", errors);
     collectUnique(request.sample.map((s) => s.pseudonym), "sampled pseudonym", errors);
+    if (request.assessment_kind === "written" && !request.sample.length) errors.push("written work needs a sample");
+    if (request.assessment_kind === "quiz" && request.sample.length) errors.push("an online quiz is checked whole and has no sample");
     if (errors.length) fail(ctx, "invalid moderation request: " + errors.join("; "));
   });
 export type ModerationRequest = z.output<typeof ModerationRequest>;
@@ -1511,6 +1542,7 @@ export type ModerationRecord = z.output<typeof ModerationRecord>;
 export const AssessmentDetails = z.strictObject({
   kind: z.literal("assessment").default("assessment"),
   title: NonEmptyText.describe("The assessment's title, as written, e.g. 'Coursework 1: a web application'."),
+  assessment_kind: AssessmentKind.default("written").describe("What is being marked, which decides the steps the workspace shows: written work against a rubric, or an online quiz marked by question."),
   module: optional(z.string()).describe("Module title and code, as written."),
   programme: optional(z.string()).describe("Programme title, as written."),
   provenance: Provenance.describe("Where these values came from, e.g. entered by the educator."),
@@ -1674,6 +1706,7 @@ export const CONTRACT_TYPES = {
   QuizRecommendations,
   QuizEquivalences,
   QuizNoRubric,
+  QuizTextApproval,
   QuizSchemes,
   QuizMarks,
   QuizProposals,

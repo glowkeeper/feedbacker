@@ -2,7 +2,7 @@
   import { setContext, tick } from "svelte";
   import type { Workspace } from "../../core/index.ts";
   import type { AppProxy, Notice, Platform } from "../platform.ts";
-  import { progressOf, progressText, statusWord, stepList, type Navigation, type StepDef, type StepId, type StepState } from "../steps.ts";
+  import { progressOf, progressText, statusWord, stepList, type NavEntry, type Navigation, type StepDef, type StepId, type StepState } from "../steps.ts";
   import AnonymisationView from "./AnonymisationView.svelte";
   import ModuleBar from "./ModuleBar.svelte";
   import DeleteWorkspace from "./DeleteWorkspace.svelte";
@@ -13,6 +13,7 @@
   import BriefImport from "./BriefImport.svelte";
   import QuizAi from "./QuizAi.svelte";
   import QuizChecks from "./QuizChecks.svelte";
+  import QuizReport from "./QuizReport.svelte";
   import QuizMarking from "./QuizMarking.svelte";
   import QuizFeedback from "./QuizFeedback.svelte";
   import QuizImport from "./QuizImport.svelte";
@@ -49,8 +50,11 @@
   } = $props();
 
   // The steps of this workspace's type, as its navigation supplies them.
-  const entries = $derived(navigation.entries);
-  const byId = $derived(new Map(stepList(entries).map((s) => [s.id, s])));
+  const allEntries = $derived(navigation.entries);
+  // Steps the kind of assessment doesn't use are left out, and a group with none left goes too.
+  const shown = (s: StepDef) => !states?.get(s.id)?.hidden;
+  const entries = $derived(allEntries.flatMap((e): NavEntry[] => ("step" in e ? (shown(e.step) ? [e] : []) : e.steps.some(shown) ? [{ ...e, steps: e.steps.filter(shown) }] : [])));
+  const byId = $derived(new Map(stepList(allEntries).map((s) => [s.id, s])));
 
   let section = $state<StepId | "delete">("overview");
   /** A piece of feedback to edit, asked for from Export: the Feedback screen takes it when it opens. */
@@ -108,6 +112,13 @@
   const progress = $derived(states ? progressText(progressOf(entries, states)) : null); // as the home screen shows it
   const locked = $derived(section === "delete" ? null : (states?.get(section)?.locked ?? null));
   const statusText = (s: StepDef) => statusWord(states?.get(s.id), s.optional);
+  /** A group shown as one item says how far its required steps have got, or that it is optional when it has none. */
+  function groupWord(steps: StepDef[]): string {
+    const own = steps.filter((s) => !s.optional || states?.get(s.id)?.required);
+    const kinds = own.map((s) => (states?.get(s.id)?.locked ? "missing" : (states?.get(s.id)?.status ?? "missing")));
+    if (!own.length) return "Optional";
+    return kinds.every((k) => k === "done") ? "Done" : kinds.every((k) => k === "missing") ? "Not started" : "Needs attention";
+  }
 
   const heading = (id: StepId | "delete") => (id === "delete" ? "Delete this workspace" : byId.get(id)!.heading);
   let lockedHeading: HTMLHeadingElement | undefined = $state();
@@ -141,6 +152,13 @@
       {#each entries as entry ("step" in entry ? entry.step.id : entry.group)}
         {#if "step" in entry}
           <li class="step">{@render item(entry.step)}</li>
+        {:else if entry.tabs}
+          {@const current = entry.steps.some((s) => s.id === section)}
+          {@const word = groupWord(entry.steps)}
+          <li class="step">
+            <button type="button" aria-current={current ? "page" : undefined} onclick={() => go(current ? (section as StepId) : entry.steps[0].id)}>{entry.group}</button>
+            <span class="step-status {word === 'Done' ? 'done' : word === 'Needs attention' ? 'attention' : word === 'Not started' ? 'missing' : ''}">{word}</span>
+          </li>
         {:else}
           <li class="step-group">
             <span class="group-name" id={`step-group-${entry.group}`}>{entry.group}</span>
@@ -152,6 +170,21 @@
       {/each}
     </ol>
   </nav>
+  {#each entries as entry ("step" in entry ? entry.step.id : entry.group)}
+    {#if "group" in entry && entry.tabs && entry.steps.some((s) => s.id === section)}
+      <nav aria-label={`${entry.group} steps`} class="tabs-nav">
+        <ol class="steps-nav">
+          {#each entry.steps as s (s.id)}
+            {@const status = statusText(s)}
+            <li class="step">
+              <button type="button" aria-current={section === s.id ? "page" : undefined} aria-describedby={status ? `step-status-${s.id}` : undefined} onclick={() => go(s.id)}>{s.tab ?? s.label}</button>
+              {#if status}<span class="step-status {states?.get(s.id)?.locked ? 'locked' : states?.get(s.id)?.status}" id={`step-status-${s.id}`}>{status}</span>{/if}
+            </li>
+          {/each}
+        </ol>
+      </nav>
+    {/if}
+  {/each}
 </div>
 
 <Waiting active={opening !== null} text={`Opening ${opening}: reading the workspace…`} />
@@ -187,6 +220,8 @@
   <QuizImport {workspace} step={states?.get("quiz")} onChanged={changed} />
 {:else if section === "quizchecks"}
   <QuizChecks {workspace} step={states?.get("quizchecks")} onChanged={changed} />
+{:else if section === "quizreport"}
+  <QuizReport {workspace} step={states?.get("quizreport")} onChanged={changed} />
 {:else if section === "quizai"}
   <QuizAi {workspace} {proxy} step={states?.get("quizai")} onChanged={changed} />
 {:else if section === "quizmarking"}

@@ -12,6 +12,7 @@ import { redactor } from "./anonymise.ts";
 import { failedCall } from "./drafting.ts";
 import { IdentifiersFound, type IdentifierMatch } from "./identifiers.ts";
 import type { EducatorMark, ModelCall, Quiz, QuizAttempt, QuizFeedbackItem, QuizQuestion } from "./models.ts";
+import { quizTextState } from "./quizAnonymisation.ts";
 import { educatorMarks, feedbackOf, loadQuiz, loadQuizAttempts, QUIZ_CALLS, withAdoptedSchemes } from "./quizStore.ts";
 import { callRecord, type CallInputs, DEFAULT_CAP_USD, DEFAULT_MODEL, estimate, freePath, priceOf, type ProxyResponse, ReadingError, type ReadingProxy, type ReadingRequest, requestKey, stampOf } from "./reading.ts";
 import { formatNumber, roundTo } from "./strings.ts";
@@ -28,7 +29,13 @@ export function mostGiven<T extends { count: number }>(distinct: Iterable<[strin
 }
 
 /** The first lines of a question's block: how many marks it is worth, and its wording. */
-export const questionLines = (q: QuizQuestion): string[] => [`Question ${q.number}, worth ${formatNumber(q.max_mark)} marks.`, `The question: ${q.text.replace(/\s+/gu, " ").trim()}`];
+/**
+ * A question's own wording is the quiz's, not a student's, so the rules never redact it; but a web address in it (a company's site named in a
+ * scenario, say) is refused before every request all the same. It is put as "[web address]" in what is sent, which the educator sees in the plan.
+ */
+export const noWebAddresses = (text: string): string => text.replace(/\b(?:https?:\/\/|www\.)[^\s<>"']+/giu, "[web address]");
+
+export const questionLines = (q: QuizQuestion): string[] => [`Question ${q.number}, worth ${formatNumber(q.max_mark)} marks.`, `The question: ${noWebAddresses(q.text.replace(/\s+/gu, " ").trim())}`];
 
 /** Where something the AI made came from: the call, the request it answered, and when. */
 export const modelCallProvenance = (call: ModelCall, request: ReadingRequest, when: Date) => ({
@@ -121,8 +128,17 @@ async function currentAsks<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, k
 }
 
 /** Everything that would be sent, one request for each question that has something to ask, with a worst-case cost; sends nothing. */
+/** Nothing about a quiz's answers is sent until the educator has approved its anonymised text, and while that approval stands. */
+async function requireQuizTextApproved(ws: Workspace): Promise<void> {
+  const state = await quizTextState(ws);
+  if (!state) return; // no quiz: what asks for one says so
+  if (state.status === "none") throw new QuizAskError("approve the quiz's anonymised text on the Anonymisation step before anything is sent to the AI");
+  if (state.status === "stale") throw new QuizAskError("the quiz's text, the anonymisation rules or the pseudonym key have changed since you approved its anonymised text; approve it again on the Anonymisation step");
+}
+
 export async function planAsks<A extends QuizAsk, Made>(ws: Workspace, proxy: ReadingProxy, kind: QuizAskKind<A, Made>, options: { model?: string; capUsd?: number } = {}): Promise<QuizPlan<A>> {
   const model = options.model ?? DEFAULT_MODEL;
+  await requireQuizTextApproved(ws);
   await kind.precondition?.(ws);
   const { prices, provider } = await proxy.health();
   try {
@@ -173,6 +189,7 @@ async function askOne<A extends QuizAsk, Made>(ws: Workspace, quiz: Quiz, kind: 
 /** Send a confirmed plan: every request rebuilt and checked against what was confirmed first, then each request made in turn. */
 export async function runAsks<A extends QuizAsk, Made>(ws: Workspace, plan: QuizPlan<A>, kind: QuizAskKind<A, Made>, options: { proxy: ReadingProxy; now?: () => Date }): Promise<QuizRun<Made>> {
   const now = options.now ?? (() => new Date());
+  await requireQuizTextApproved(ws);
   await kind.precondition?.(ws);
   const quiz = await loadedQuiz(ws, kind);
   const { asks: current, redact } = await currentAsks(ws, quiz, kind, plan.model);

@@ -142,3 +142,10 @@ test("keeping the cohort: a document with no cohort table has nothing to keep, a
   expect(failed.kept).toBe(false);
   expect(String(failed.error)).toContain("has no submission");
 });
+
+test("a blank form's own wording is not read as the module", async () => {
+  const blank = await readRequestDocument("form.docx", docx({ body: para("Moderation Form") + table([["Module Title", "Module Title and Code"], ["Total number of students on this module", "4"]]) }));
+  expect(blank.module).toBeNull();
+  expect(blank.flags.join(" ")).toContain("only repeats its own label");
+  expect(blank.cohort_size).toBe(4);
+});

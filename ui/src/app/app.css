@@ -479,6 +479,11 @@ ul.action-list li + li {
   font-weight: 600;
   color: var(--muted);
 }
+.tabs-nav {
+  margin-top: var(--space-m);
+  padding-top: var(--space-s);
+  border-top: 1px solid var(--line);
+}
 .step-status {
   font-size: 0.85rem;
 }
@@ -989,3 +994,11 @@ fieldset {
 .at-a-glance ul {
   padding-left: 1.25rem;
 }
+
+/* A quiz question as written, in full: its line breaks kept. */
+.question-text {
+  white-space: pre-line;
+}
+
+.question-figure { margin: 0.5rem 0 1rem; }
+.question-figure img { max-width: min(100%, 40rem); height: auto; border: 1px solid #ccc; background: #fff; }

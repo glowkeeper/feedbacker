@@ -120,6 +120,7 @@ export interface RequestFields {
   groups: "unknown" | "single" | "multiple";
   bands: BandRow[];
   note: string;
+  kind?: "written" | "quiz";
 }
 
 /**
@@ -151,6 +152,7 @@ export function parseRequestForm(fields: RequestFields): { sample: SampleEntry[]
       multiple_groups: fields.groups === "unknown" ? null : fields.groups === "multiple",
       band_distribution: bands,
       sample_note: fields.note,
+      kind: fields.kind ?? "written",
     },
   };
 }

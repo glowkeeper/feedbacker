@@ -18,8 +18,9 @@
 
 import { PdfDocument } from "./pdf/pdfDocument.ts";
 import { extractWords, type Word } from "./pdf/text.ts";
-import { sha256Bytes } from "./extract.ts";
-import { QuestionType, Quiz, QuizAttempt, type Actor, type QuizGroup, type QuizQuestion } from "./models.ts";
+import { MIN_FIGURE_PT, sha256Bytes } from "./extract.ts";
+import { encodePng } from "./png.ts";
+import { QuestionType, Quiz, QuizAttempt, type Actor, type QuizFigure, type QuizGroup, type QuizQuestion } from "./models.ts";
 import { clip, fold, parseNumber } from "./strings.ts";
 
 // --- What a file gives -----------------------------------------------------------------------------------------------
@@ -33,6 +34,11 @@ export interface ParsedStep {
   mark: number | null;
 }
 
+/** A picture printed in a question, as a PNG. */
+export interface ParsedFigure extends QuizFigure {
+  bytes: Uint8Array;
+}
+
 export interface ParsedQuestion {
   /** Where it came in this student's attempt (questions are shuffled). */
   position: number;
@@ -41,6 +47,8 @@ export interface ParsedQuestion {
   text: string;
   /** Whether the wording has the student's own answer in it, so it differs from one student to the next. */
   inline: boolean;
+  /** A gap to fill's sentence as printed, the right answer in [brackets] after a wrong one; null for any other question. */
+  sentence?: string | null;
   type: QuestionType;
   options: string[];
   key: string | null;
@@ -51,6 +59,8 @@ export interface ParsedQuestion {
   max_mark: number | null;
   comment: string | null;
   history: ParsedStep[];
+  /** The pictures in the question, in the order they are printed. */
+  figures?: ParsedFigure[];
 }
 
 export interface ParsedAttempt {
@@ -315,6 +325,8 @@ interface Words {
   /** The title line, on the first page. */
   header: Placed[];
   footer: Placed[];
+  /** The pictures big enough to be figures, with where they sit. */
+  pictures: (ParsedFigure & { page: number; x0: number; top: number })[];
 }
 
 async function readWords(fileName: string, bytes: Uint8Array): Promise<Words> {
@@ -324,10 +336,17 @@ async function readWords(fileName: string, bytes: Uint8Array): Promise<Words> {
   } catch (err) {
     throw new QuizImportError(`'${fileName}' could not be read as a PDF: ${errorMessage(err)}`);
   }
-  const words: Words = { width: 0, body: [], header: [], footer: [] };
+  const words: Words = { width: 0, body: [], header: [], footer: [], pictures: [] };
   for (let n = 1; n <= pdf.pageCount; n++) {
     const page = await pdf.page(n);
     words.width = page.width;
+    const pictures = page.images.filter((im) => !im.mask && im.x1 - im.x0 >= MIN_FIGURE_PT && im.bottom - im.top >= MIN_FIGURE_PT);
+    for (const im of pictures) {
+      const pixels = im.pixels ? await im.pixels() : null;
+      if (!pixels) continue;
+      const bytes = encodePng(pixels.width, pixels.height, pixels.kind, pixels.data);
+      words.pictures.push({ page: n, x0: im.x0, top: im.top, bytes, sha256: sha256Bytes(bytes), width: pixels.width, height: pixels.height });
+    }
     for (const word of extractWords(page.chars)) {
       const w = place(word, n);
       if (!w) continue;
@@ -382,9 +401,12 @@ function bucket(words: Placed[], starts: Start[]): Placed[][] {
  * A gap-fill question prints its sentence with the student's choices in it, the right answer in [brackets] after a wrong
  * one, and then the choices on offer, shuffled for each student. Only the sentence is the question.
  */
-function sentenceOf(text: string): string {
+const sentenceCut = (text: string) => {
   const stop = text.lastIndexOf(".");
-  return (stop > 0 ? text.slice(0, stop + 1) : text).replace(/\s*\[[^\]]*\]\s*/g, " ").trim();
+  return stop > 0 ? text.slice(0, stop + 1) : text;
+};
+function sentenceOf(text: string): string {
+  return sentenceCut(text).replace(/\s*\[[^\]]*\]\s*/g, " ").trim();
 }
 
 /** What the type, the text and the response say once the response is known: some layouts can only be told apart by it. */
@@ -398,7 +420,7 @@ function settle(body: Body, response: string | null, state: string): { type: Que
   return { type, text };
 }
 
-function readQuestion(start: Start, info: Placed[], content: Placed[], warnings: string[]): ParsedQuestion | null {
+function readQuestion(start: Start, info: Placed[], content: Placed[], figures: ParsedFigure[], warnings: string[]): ParsedQuestion | null {
   const heading = joined([`Question ${start.number}`, ...inRows(info.filter((w) => w !== start.label.word && w !== start.label.number)).map(rowText)]);
   const m = INFO.exec(heading);
   if (!m) {
@@ -421,6 +443,7 @@ function readQuestion(start: Start, info: Placed[], content: Placed[], warnings:
     page: start.page,
     text,
     inline,
+    sentence: type === "fill_blanks" ? sentenceCut(body.text) : null,
     type,
     options: body.options,
     key: body.key,
@@ -431,6 +454,7 @@ function readQuestion(start: Start, info: Placed[], content: Placed[], warnings:
     max_mark: parseNumber(m[4]),
     comment: body.comment,
     history,
+    figures,
   };
 }
 
@@ -451,8 +475,14 @@ export async function readAttemptReview(fileName: string, bytes: Uint8Array): Pr
   const info = bucket(words.body.filter((w) => w.x0 < contentX), starts);
   const content = bucket(words.body.filter((w) => w.x0 >= contentX), starts);
 
+  // Pictures in the content column belong to the question they sit under, top to bottom.
+  const shown = starts.map(() => [] as (typeof words.pictures)[number][]);
+  for (const pic of words.pictures) if (pic.x0 >= contentX - 1) shown[owner(starts, pic.page, pic.top)]?.push(pic);
+  const figuresOf = (i: number): ParsedFigure[] =>
+    shown[i].sort((a, b) => a.page - b.page || a.top - b.top || a.x0 - b.x0).map(({ bytes, sha256, width, height }) => ({ bytes, sha256, width, height }));
+
   const warnings: string[] = [];
-  const questions = starts.flatMap((start, i) => readQuestion(start, info[i], content[i], warnings) ?? []);
+  const questions = starts.flatMap((start, i) => readQuestion(start, info[i], content[i], figuresOf(i), warnings) ?? []);
   if (!questions.length) throw new QuizImportError(`'${fileName}' has no questions I can read.`);
   return {
     submission_id: fileName.replace(/^.*[\\/]/, "").replace(/\.pdf$/i, ""),
@@ -482,6 +512,8 @@ export interface AssembledQuiz {
   quiz: Quiz;
   attempts: QuizAttempt[];
   warnings: QuizImportWarning[];
+  /** The pictures the quiz shows, by hash. */
+  figureFiles: Map<string, Uint8Array>;
 }
 
 const slug = (text: string) => fold(text).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "group";
@@ -547,11 +579,15 @@ function withoutAnswers(attempts: ParsedAttempt[]): ParsedAttempt[] {
       const words = wordsOf(question.text);
       const alike = (c: (typeof clusters)[number]) => align(c.first, words).filter((i) => i !== null).length / Math.max(c.first.length, words.length) >= SAME_QUESTION;
       const found = clusters.find((c) => c.type === question.type && !c.members.some((m) => m.attempt === a.submission_id) && alike(c));
-      if (found) found.members.push({ question, attempt: a.submission_id });
+      if (found) {
+        found.members.push({ question, attempt: a.submission_id });
+        if (words.length > found.first.length) found.first = words; // a student who gave no answer leaves no gap in their sentence: the longest shows where the gap is
+      } 
       else clusters.push({ type: question.type, first: words, members: [{ question, attempt: a.submission_id }] });
     }
   }
   const template = new Map<ParsedQuestion, string>();
+  const gapped = new Map<ParsedQuestion, { response: string; key: string | null }>();
   for (const { first, members } of clusters) {
     const keep = first.map(() => true);
     for (const { question } of members) {
@@ -561,11 +597,65 @@ function withoutAnswers(attempts: ParsedAttempt[]): ParsedAttempt[] {
     }
     const text = first.reduce((out: string[], word, i) => (keep[i] ? [...out, word] : out.at(-1) === BLANK ? out : [...out, BLANK]), []).join(" ");
     for (const { question } of members) template.set(question, text);
+    gapsOf(first, keep, text, members.map((m) => m.question), gapped);
   }
-  return attempts.map((a) => ({ ...a, questions: a.questions.map((q) => ({ ...q, text: template.get(q) ?? q.text })) }));
+  return attempts.map((a) => ({
+    ...a,
+    questions: a.questions.map((q) => {
+      const gaps = gapped.get(q);
+      return { ...q, text: template.get(q) ?? q.text, ...(gaps ? { response: gaps.response, key: gaps.key ?? q.key } : {}) };
+    }),
+  }));
 }
 
 const BLANK = "____";
+
+/** A sentence's words without its [bracketed] right answers, and each bracket's content by the index of the word it follows. */
+function wordsAndKeys(sentence: string): { words: string[]; after: Map<number, string> } {
+  const words: string[] = [];
+  const after = new Map<number, string>();
+  let last = 0;
+  for (const m of sentence.matchAll(/\[([^\]]*)\]/g)) {
+    words.push(...wordsOf(sentence.slice(last, m.index)));
+    if (words.length) after.set(words.length - 1, m[1].trim());
+    last = m.index + m[0].length;
+  }
+  words.push(...wordsOf(sentence.slice(last)));
+  return { words, after };
+}
+
+const GAP_SEPARATOR = "; ";
+
+/**
+ * A gap to fill, answered by position. Moodle's history lists the words dropped in without saying which gap each went in, so two
+ * students who swapped their words look alike; the sentence itself shows each word in its gap. Each answer is the words between the
+ * words every student's sentence has, in order. The key is what Moodle prints in brackets after a wrong word, or, where every
+ * student was right in a gap, the word they all gave. A question whose gaps can't be told apart this way keeps the history's answer.
+ */
+function gapsOf(first: string[], keep: boolean[], template: string, members: ParsedQuestion[], into: Map<ParsedQuestion, { response: string; key: string | null }>) {
+  const blanks = wordsOf(template).filter((w) => w === BLANK).length;
+  const read = members.flatMap((question) => {
+    if (question.type !== "fill_blanks" || !question.sentence || !blanks) return [];
+    const { words, after } = wordsAndKeys(question.sentence);
+    const anchors = new Set(align(first, words).flatMap((at, i) => (keep[i] && at !== null ? [at] : [])));
+    const runs: { answer: string; right: string | null }[] = [];
+    for (let i = 0; i < words.length; i++) {
+      if (anchors.has(i)) continue;
+      let end = i;
+      while (end + 1 < words.length && !anchors.has(end + 1)) end++;
+      runs.push({ answer: words.slice(i, end + 1).join(" "), right: after.get(end) ?? null });
+      i = end;
+    }
+    return runs.length === blanks ? [{ question, runs }] : [];
+  });
+  if (!read.length) return;
+  const key = Array.from({ length: blanks }, (_, g) => {
+    const printed = commonest(read.flatMap((r) => (r.runs[g].right !== null ? [r.runs[g].right!] : [])));
+    return printed ?? commonest(read.map((r) => r.runs[g].answer));
+  });
+  const keyText = key.every((k) => k !== null) ? key.join(GAP_SEPARATOR) : null;
+  for (const { question, runs } of read) into.set(question, { response: runs.map((r) => r.answer).join(GAP_SEPARATOR), key: keyText });
+}
 
 const TOTAL_TOLERANCE = 0.005;
 /** A question this few attempts saw, in a cohort at least as big as `COHORT_FOR_RARE`, is worth a second look. */
@@ -598,6 +688,8 @@ interface Seen {
   marks: number[];
   keys: string[];
   groups: Set<string | null>;
+  /** The pictures the first attempt with any showed. */
+  figures: ParsedFigure[];
 }
 
 /** The questions, in the order they first appear, each with what every attempt that saw it showed of it. */
@@ -606,11 +698,12 @@ function collectQuestions(attempts: ParsedAttempt[], groupOf: (a: ParsedAttempt)
   for (const a of attempts) {
     for (const q of inPosition(a)) {
       const key = identity(q.text);
-      const s = seen.get(key) ?? { key, text: q.text, types: [], marks: [], keys: [], groups: new Set() };
+      const s = seen.get(key) ?? { key, text: q.text, types: [], marks: [], keys: [], groups: new Set(), figures: [] };
       seen.set(key, s);
       s.types.push(q.type);
       if (q.max_mark !== null) s.marks.push(q.max_mark);
       if (q.key !== null) s.keys.push(q.key);
+      if (!s.figures.length && q.figures?.length) s.figures = q.figures;
       s.groups.add(groupOf(a));
     }
   }
@@ -638,6 +731,7 @@ function buildQuestion(s: Seen, number: number, id: string, groupCount: number, 
     max_mark: max,
     key: commonest(s.keys),
     scheme: null,
+    figures: s.figures.map(({ sha256, width, height }) => ({ sha256, width, height })),
   };
 }
 
@@ -739,7 +833,8 @@ export function assembleQuiz(parsed: ParsedAttempt[], options: Options): Assembl
   });
   const out = attempts.map((a) => buildAttempt(a, quiz, groupOf(a), questionId, options, now, warn));
   warnRare(quiz, out, warn);
-  return { quiz, attempts: out, warnings };
+  const figureFiles = new Map([...seen.values()].flatMap((s) => s.figures.map((f): [string, Uint8Array] => [f.sha256, f.bytes])));
+  return { quiz, attempts: out, warnings, figureFiles };
 }
 
 const fmt = (n: number) => String(Math.round(n * 1000) / 1000);

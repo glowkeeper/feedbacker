@@ -21,6 +21,7 @@
   let groups = $state("unknown");
   let bands: Record<string, string>[] = $state([{ label: "", count: "" }]);
   let note = $state("");
+  let kind: "written" | "quiz" = $state("written"); // what is being moderated; a quiz is checked whole, with no sample
   let replace = $state(false);
   let recorded: RequestRecorded | null = $state(null);
   let readProblem: string | null = $state(null);
@@ -81,7 +82,10 @@
       moduleCohort = workspace.module ? await loadRequestCohort(workspace.module).catch(() => null) : null;
       const prefill = moduleCohort ? moduleRequestPrefill(moduleCohort, workspace.manifest.name) : null;
       moduleAssessment = prefill?.assessment ?? "";
-      if (recorded) ({ sample, programme, module, roles, cohort, groups, bands, note } = requestFormValues(recorded));
+      if (recorded) {
+        ({ sample, programme, module, roles, cohort, groups, bands, note } = requestFormValues(recorded));
+        kind = recorded.request.assessment_kind;
+      }
       else if (workspace.module) {
         // In a module, the programme and module are the module's, entered once.
         const held = await contextOfModule(workspace);
@@ -260,7 +264,8 @@
     problems = [];
     message = null;
     try {
-      const form = parseRequestForm({ sample: sample as unknown as SampleRow[], programme, module, roles, cohort, groups: groups as "unknown" | "single" | "multiple", bands: bands as unknown as BandRow[], note });
+      const form = parseRequestForm({ sample: (kind === "quiz" ? [] : sample) as unknown as SampleRow[], // a quiz has no sample: rows left from written work are not part of it
+        programme, module, roles, cohort, groups: groups as "unknown" | "single" | "multiple", bands: bands as unknown as BandRow[], note, kind });
       // The students' names, from the request document, go only to the private pseudonym key.
       const names = new Map(findings?.cohort.filter((r) => r.name).map((r) => [r.student_id, [r.name]]));
       // The marks the document listed for them: kept with the request, to check a marked view's grade against. With no document read, the marks already recorded are kept.
@@ -278,7 +283,7 @@
       await onChanged(); // the status is read again, so it changes with what is recorded
       await read();
       // Everything changes together: the message and what is recorded appear, and focus moves to it.
-      message = `Recorded the request: ${request.sample.length} sampled submissions, ${request.sample.map((s) => `${s.submission_id} ${s.pseudonym}`).join(", ")}. Their real IDs are kept in the private pseudonym key, and shown only on this screen.${cohortProblem ? ` The cohort the document listed could not be kept, so the Overview won't show it (${cohortProblem}); read the document again and record the request again to keep it.` : ""}`;
+      message = request.assessment_kind === "quiz" ? "Recorded the request for an online quiz: the whole cohort is checked, with no sample." : `Recorded the request: ${request.sample.length} sampled submissions, ${request.sample.map((s) => `${s.submission_id} ${s.pseudonym}`).join(", ")}. Their real IDs are kept in the private pseudonym key, and shown only on this screen.${cohortProblem ? ` The cohort the document listed could not be kept, so the Overview won't show it (${cohortProblem}); read the document again and record the request again to keep it.` : ""}`;
       await screen.shown();
     } catch (err) {
       problems = problemsOf(err);
@@ -303,6 +308,9 @@
   {/snippet}
   {#snippet record()}
     {@const c = recorded!.request.context}
+    {#if recorded!.request.assessment_kind === "quiz"}
+      <p>An online quiz: the whole cohort is checked, with no sample.</p>
+    {:else}
     <TableRegion label="The sample">
       <table>
         <caption>The sample: each sampled submission, its pseudonym and its real ID (shown on this screen only)</caption>
@@ -321,7 +329,9 @@
         </tbody>
       </table>
     </TableRegion>
+    {/if}
     <dl class="steps">
+      <dt>Kind of assessment</dt><dd>{recorded!.request.assessment_kind === "quiz" ? "An online quiz" : "Written work"}</dd>
       <dt>Module</dt><dd class={c.module ? "" : "missing"}>{c.module ?? "Not recorded"}</dd>
       <dt>Programme</dt><dd class={c.programme ? "" : "missing"}>{c.programme ?? "Not recorded"}</dd>
       <dt>Cohort size</dt><dd class={c.cohort_size === null ? "missing" : ""}>{c.cohort_size ?? "Not recorded"}</dd>
@@ -446,7 +456,20 @@
 
     <form onsubmit={submit}>
       <fieldset class="group">
+        <legend>What is being moderated</legend>
+        <label for="kind">Kind of assessment</label>
+        <select id="kind" bind:value={kind} onchange={() => { if (kind === "written" && !sample.length) sample = [{ band: "", ids: "" }]; }}>
+          <option value="written">Written work, marked against a rubric</option>
+          <option value="quiz">An online quiz, checked question by question</option>
+        </select>
+        <p class="hint">This decides which steps the workspace shows. Written work is sampled and read script by script; a quiz is checked across every attempt.</p>
+      </fieldset>
+
+      <fieldset class="group">
         <legend>The sample</legend>
+        {#if kind === "quiz"}
+          <p>An online quiz is checked whole: its checks look at every attempt, question by question, so nothing is sampled.</p>
+        {:else}
         <RowsEditor
           id="sample"
           legend="Sampled submissions"
@@ -459,6 +482,7 @@
           addLabel="Add another band of the sample"
           rowName="sampled band"
         />
+        {/if}
 
         <label for="note">How the sample was chosen (optional)</label>
         <input id="note" type="text" bind:value={note} />

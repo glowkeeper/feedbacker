@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QuizTextApproval from "./QuizTextApproval.svelte";
   import { tick } from "svelte";
   import TableRegion from "./TableRegion.svelte";
   import { addIdentifiersToRules, anonymiseAll, approve, approveSet, excludeAllFigures, includedFigureCounts, loadRules, setFigureExcluded, updateRules, type AnonymisationRules, type IdentifierMatch, type Workspace } from "../../core/index.ts";
@@ -562,6 +563,7 @@
     {/if}
   {/snippet}
   {#snippet actions()}
+    <QuizTextApproval {workspace} {onChanged} stamp={JSON.stringify([rules, records])} />
     <details class="step-form" bind:open={rulesOpen}>
       <summary bind:this={rulesSummary}>Add to the rules</summary>
       <form onsubmit={addRules}>

@@ -23,7 +23,8 @@ import type { Workspace } from "./workspace.ts";
 
 export const QUIZ_MARK_PROMPT_VERSION = "quiz-mark-v1";
 /** What a mark and its reason need. */
-const MAX_OUTPUT_TOKENS = 600;
+// The AI may think before it answers, and thinking counts against this cap: 2,000 once went entirely on thinking and left no answer. So it leaves room for both; the worst-case cost shown before anything is sent is worked out from it.
+const MAX_OUTPUT_TOKENS = 4000;
 /** The questions whose answers are words, or more, that are marked against a key or a scheme. */
 const MARKED_TYPES: QuestionType[] = ["short_answer", "fill_blanks", "essay"];
 

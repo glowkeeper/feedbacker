@@ -28,7 +28,8 @@ import type { Workspace } from "./workspace.ts";
 
 export const EQUAL_CREDIT_PROMPT_VERSION = "quiz-equal-credit-v1";
 /** What one question's groups, with their reasons, need: a few sentences each. */
-const MAX_OUTPUT_TOKENS = 2000;
+// The AI may think before it answers, and thinking counts against this cap: 2,000 once went entirely on thinking and left no answer. So it leaves room for both; the worst-case cost shown before anything is sent is worked out from it.
+const MAX_OUTPUT_TOKENS = 10_000;
 /** The questions whose answers are words that can mean the same as the key. */
 const ASKED_TYPES: QuestionType[] = ["short_answer", "fill_blanks"];
 const KEY_REF = "KEY";

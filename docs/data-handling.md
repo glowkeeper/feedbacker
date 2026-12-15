@@ -277,6 +277,17 @@ leaves the machine**:
   the rubric, the guide or the educator's own marking or feedback is changed
   where it was written, because the rules don't reach it, and the screen says
   so.
+- A quiz's pictures (a diagram in a question) are taken from the attempt
+  reviews and kept in the workspace, once each by hash, as `quiz-figures/<hash>.png`.
+  They are shown to the educator on their own screen and are never sent to the
+  AI. A web address in a question's wording or key is sent as "[web address]",
+  so the check before every request has nothing to refuse, and the plan shows
+  exactly that text.
+- Before anything about a quiz's answers goes to the AI, the educator approves
+  the quiz's anonymised text (the answers to short-answer, gap-to-fill and essay
+  questions, the marker's comments and the educator's own comments) once, as a
+  whole. The approval records a hash of that text; if the text changes, it is
+  stale and the AI is not asked until it is approved again.
 
 ## Anonymisation
 

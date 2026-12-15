@@ -4,7 +4,7 @@
  * findings they accepted, and their own comments on the quiz's design.
  */
 
-import { checkOwnMarking, educatorMarks, FINDING_KIND, loadCheckedQuiz, questionLabel, quizVariance, type FindingDecision, type QuizCorrection, type VarianceRow, type Workspace } from "../core/index.ts";
+import { checkOwnMarking, educatorMarks, FINDING_KIND, loadCheckedQuiz, questionLabel, quizVariance, type FindingDecision, type QuizCorrection, type VarianceRow, type QuizFigure, type Workspace } from "../core/index.ts";
 
 /** What a response is known by on this screen: who made it, and to which question. */
 export const responseKey = (submissionId: string, questionId: string) => `${submissionId}/${questionId}`;
@@ -20,6 +20,9 @@ export interface FindingView {
   id: string;
   question_id: string;
   question: string;
+  text: string; // the question as written, in full
+  key: string | null; // the correct answer, as the source gives it
+  figures: QuizFigure[]; // the pictures the question shows
   question_number: number;
   kind: string;
   max_mark: number;
@@ -65,6 +68,9 @@ export async function quizChecksView(ws: Workspace, own = false): Promise<QuizCh
       id: f.id,
       question_id: f.question_id,
       question: questionLabel(questions.get(f.question_id)!),
+      text: questions.get(f.question_id)!.text.replace(/[ \t]+/gu, " ").trim(),
+      key: questions.get(f.question_id)!.key?.trim() || null,
+      figures: questions.get(f.question_id)!.figures,
       question_number: f.question_number,
       kind: FINDING_KIND[f.kind],
       max_mark: f.max_mark,

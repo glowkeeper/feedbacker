@@ -525,6 +525,7 @@
       }
     ],
     "assessment": {
+      "assessment_kind": "written",
       "kind": "assessment",
       "module": "CMP5001 Fictional Module",
       "programme": null,
@@ -969,6 +970,7 @@
       }
     ],
     "assessment": {
+      "assessment_kind": "written",
       "kind": "assessment",
       "module": "CMP5001 Fictional Module",
       "programme": null,
@@ -4452,6 +4454,7 @@
     "source_sha256": "0000000000000000000000000000000000000000000000000000000000000001"
   },
   "assessment details for a marking workspace": {
+    "assessment_kind": "written",
     "kind": "assessment",
     "module": "CMP5001 Fictional Module",
     "programme": null,
@@ -4553,6 +4556,7 @@
     "submission_id": "sub-b"
   },
   "defaults are filled in": {
+    "assessment_kind": "written",
     "context": {
       "band_distribution": [],
       "cohort_size": null,
@@ -6775,6 +6779,7 @@
     "questions": [
       {
         "family_id": "fam-ports",
+        "figures": [],
         "group_id": "grp-a",
         "id": "q1-a",
         "key": "DNS",
@@ -6787,6 +6792,7 @@
       },
       {
         "family_id": "fam-ports",
+        "figures": [],
         "group_id": "grp-b",
         "id": "q1-b",
         "key": "DNS",
@@ -6799,6 +6805,7 @@
       },
       {
         "family_id": null,
+        "figures": [],
         "group_id": null,
         "id": "q2",
         "key": "False",
@@ -6811,6 +6818,7 @@
       },
       {
         "family_id": null,
+        "figures": [],
         "group_id": null,
         "id": "q3",
         "key": "Keyboard; Scanner",
@@ -6958,6 +6966,7 @@
     "questions": [
       {
         "family_id": "fam-ports",
+        "figures": [],
         "group_id": "grp-a",
         "id": "q1-a",
         "key": "DNS",
@@ -6970,6 +6979,7 @@
       },
       {
         "family_id": "fam-ports",
+        "figures": [],
         "group_id": "grp-b",
         "id": "q1-b",
         "key": "DNS",
@@ -6982,6 +6992,7 @@
       },
       {
         "family_id": null,
+        "figures": [],
         "group_id": null,
         "id": "q2",
         "key": "False",
@@ -6994,6 +7005,7 @@
       },
       {
         "family_id": null,
+        "figures": [],
         "group_id": null,
         "id": "q3",
         "key": "Keyboard; Scanner",
@@ -7024,7 +7036,9 @@
       }
     ],
     "design_comments": "Too much of the quiz asks for recall.",
+    "feedback_agreement": null,
     "kind": "quiz_recommendations",
+    "marks_agreement": null,
     "provenance": {
       "actor": {
         "kind": "moderator",
@@ -7128,6 +7142,7 @@
     "questions": [
       {
         "family_id": null,
+        "figures": [],
         "group_id": null,
         "id": "q2",
         "key": "False",

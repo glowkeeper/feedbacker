@@ -29,7 +29,8 @@ import type { Workspace } from "./workspace.ts";
 
 export const SCHEME_PROMPT_VERSION = "quiz-scheme-v1";
 /** What a scheme and what it is unclear about need: a short paragraph each. */
-const MAX_OUTPUT_TOKENS = 1500;
+// The AI may think before it answers, and thinking counts against this cap: 2,000 once went entirely on thinking and left no answer. So it leaves room for both; the worst-case cost shown before anything is sent is worked out from it.
+const MAX_OUTPUT_TOKENS = 8000;
 
 /** What the AI returns. */
 const SchemeOut = z.strictObject({ scheme: z.string(), evidence: z.array(SchemeEvidence), not_clear: z.string() });

@@ -6,8 +6,14 @@
  */
 
 import {
+  type AssessmentKind,
+  loadAssessment,
+  type QuizTextStatus,
+  quizTextState,
+  quizReportState,
   BRIEF,
   QUIZ,
+  loadNoRubric,
   educatorMarks,
   feedbackOf,
   loadCheckedQuiz,
@@ -69,12 +75,17 @@ export interface SubmissionRow {
 }
 
 export interface Overview {
-  request: { module: string | null; programme: string | null; cohortSize: number | null } | null;
+  request: { module: string | null; programme: string | null; cohortSize: number | null; kind: AssessmentKind } | null;
   rubric: Step;
   criteria: number; // in the source rubric, when it loads
   rubricProblem: string | null;
   brief: { imported: Step; approved: Step; problem: string | null };
   quiz: { imported: Step; attempts: number; questions: number; findings: number; decided: number; asked: boolean; suggestions: number; suggestionsDecided: number; responses: number; marked: number; drafted: number; approved: number; problem: string | null }; // an online quiz's attempt reviews, when the assessment is one
+  /** What is being moderated or marked, once the request (or the assessment) says; null before. */
+  kind: AssessmentKind | null;
+  noRubric: boolean; // a quiz was said to have had no rubric
+  quizReport: "none" | "current" | "stale" | null; // whether the quiz report is exported, and still matches the workspace; null with no quiz
+  quizText: QuizTextStatus | null; // whether the educator has approved the quiz's anonymised text, and it still stands; null with no quiz
   submissions: SubmissionRow[];
   problem: string | null;
 }
@@ -82,7 +93,7 @@ export interface Overview {
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export async function loadOverview(ws: Workspace): Promise<Overview> {
-  const overview: Overview = { request: null, rubric: "missing", criteria: 0, rubricProblem: null, brief: { imported: "missing", approved: "missing", problem: null }, quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: null }, submissions: [], problem: null };
+  const overview: Overview = { request: null, rubric: "missing", criteria: 0, rubricProblem: null, brief: { imported: "missing", approved: "missing", problem: null }, quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: null }, kind: null, noRubric: false, quizReport: null, quizText: null, submissions: [], problem: null };
   let rubric: Rubric | null = null;
   if (await ws.exists(RUBRIC)) {
     try {
@@ -102,23 +113,29 @@ export async function loadOverview(ws: Workspace): Promise<Overview> {
       overview.brief = { imported: "attention", approved: "missing", problem: message(err) };
     }
   }
+  overview.noRubric = (await loadNoRubric(ws)) !== null && !(await ws.exists(RUBRIC)); // said of the assessment, so it stands before a quiz is imported
   if (await ws.exists(QUIZ)) {
     try {
       const { quiz, attempts, checks, decisions, equivalences, equivalencesAsked } = await loadCheckedQuiz(ws);
       const [marks, feedback] = await Promise.all([educatorMarks(ws, quiz), feedbackOf(ws, quiz)]);
+      overview.quizText = (await quizTextState(ws))?.status ?? null;
+      overview.quizReport = await quizReportState(ws);
       overview.quiz = { imported: "done", attempts: attempts.length, questions: quiz.questions.length, findings: checks.findings.length, decided: checks.findings.filter((f) => decisions.has(f.id)).length, asked: equivalencesAsked, suggestions: equivalences.length, suggestionsDecided: equivalences.filter((e) => decisions.has(e.id)).length, responses: attempts.reduce((n, a) => n + a.responses.length, 0), marked: marks.length, drafted: feedback.length, approved: feedback.filter((f) => f.approved).length, problem: null };
     } catch (err) {
       overview.quiz = { imported: "attention", attempts: 0, questions: 0, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: message(err) };
     }
   }
+  // A marking workspace says what is being marked in its assessment's details (a moderation, in its request, below).
+  if (ws.manifest.workspace_type === "marking") overview.kind = (await loadAssessment(ws).catch(() => null))?.assessment_kind ?? null;
   // The workspace's submissions: a moderation's sample, or a marking workspace's cohort.
   let submissions: WorkspaceSubmission[];
   try {
     if (!(await submissionsKnown(ws))) return overview;
     submissions = await listSubmissions(ws);
     if (ws.manifest.workspace_type !== "marking") {
-      const { context } = await loadRequest(ws);
-      overview.request = { module: context.module, programme: context.programme, cohortSize: context.cohort_size };
+      const { context, assessment_kind } = await loadRequest(ws);
+      overview.request = { module: context.module, programme: context.programme, cohortSize: context.cohort_size, kind: assessment_kind };
+      overview.kind = assessment_kind;
     }
   } catch (err) {
     overview.problem = message(err);

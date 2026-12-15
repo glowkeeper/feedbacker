@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import TableRegion from "./TableRegion.svelte";
-  import { compareWithEmbedded, importRubric, loadCriteriaMap, loadEmbeddedRubric, loadRubric, RUBRIC, RUBRIC_PROPOSAL, type ProposalRecord, type Rubric, type Workspace } from "../../core/index.ts";
+  import { compareWithEmbedded, importRubric, loadAssessment, loadRequest, loadCriteriaMap, loadEmbeddedRubric, loadRubric, RUBRIC, RUBRIC_PROPOSAL, type ProposalRecord, type Rubric, type Workspace } from "../../core/index.ts";
   import { fileSource } from "../../platform/fileSource.ts";
   import { formatNumber } from "../../core/strings.ts";
   import { problemsOf, totalWeight, weightsFrom } from "../forms.ts";
@@ -12,9 +12,16 @@
   import { levelsText, weightNote, weightsInNames } from "../rubricView.ts";
   import type { AppProxy } from "../platform.ts";
   import type { StepState } from "../steps.ts";
+  import NoRubric from "./NoRubric.svelte";
   import StepScreen from "./StepScreen.svelte";
 
   let { workspace, proxy, step, onChanged }: { workspace: Workspace; proxy: AppProxy; step: StepState | undefined; onChanged: () => void | Promise<void> } = $props();
+
+  // An online quiz may have had no rubric, which is said here; the rubric form below is for one that had.
+  let quizKind = $state(false);
+  $effect(() => {
+    (workspace.manifest.workspace_type === "marking" ? loadAssessment(workspace).then((a) => a?.assessment_kind) : loadRequest(workspace).then((r) => r.assessment_kind)).then((k) => (quizKind = k === "quiz"), () => (quizKind = false));
+  });
 
   let file: File | null = $state(null);
   let title = $state("");
@@ -251,6 +258,10 @@
     {/if}
   {/snippet}
   {#snippet actions()}
+    {#if quizKind}<NoRubric {workspace} {onChanged} />{/if}
+    {#if quizKind}<details><summary>The quiz had a rubric: import it</summary>{@render importing()}</details>{:else}{@render importing()}{/if}
+  {/snippet}
+  {#snippet importing()}
     <form onsubmit={submit}>
       <fieldset class="group">
         <legend>The file</legend>

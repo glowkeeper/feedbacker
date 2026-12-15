@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { acceptProposal, planMarkProposals, runMarkProposals, type MarkPlan, type Workspace } from "../../core/index.ts";
+  import { acceptAllProposals, acceptProposal, markAcceptedEqualCredit, planMarkProposals, runMarkProposals, type MarkPlan, type Workspace } from "../../core/index.ts";
   import { FormProblem, parseMark, problemsOf } from "../forms.ts";
   import { asDone } from "../messages.ts";
   import type { AppProxy } from "../platform.ts";
   import { markAnswer, quizMarkingView, unmarkAnswer, type AnswerGroup, type QuestionMarking, type QuizMarkingView } from "../quizMarkingView.ts";
   import type { StepState } from "../steps.ts";
   import Problems from "./Problems.svelte";
+  import QuestionFigures from "./QuestionFigures.svelte";
   import QuizAsk from "./QuizAsk.svelte";
   import Status from "./Status.svelte";
   import StepScreen from "./StepScreen.svelte";
@@ -30,10 +31,11 @@
     for (const q of view.questions) {
       for (const g of q.groups) {
         const k = keyOf(q, g);
-        const recorded = g.own === null ? "" : `${g.own}|${g.comment}`;
+        // Your mark starts as the AI's proposal, or else the original marker's mark, so agreeing is one click; it is replaced when your own mark or the proposal changes
+        const recorded = `${g.own === null ? "" : `${g.own}|${g.comment}`}#${g.proposal?.proposed_mark ?? g.recommended?.mark ?? g.originalMark ?? ""}`;
         if (stored[k] === recorded && drafts[k]) continue;
         stored[k] = recorded;
-        drafts[k] = g.own !== null ? { mark: String(g.own), comment: g.comment } : { mark: "", comment: "" };
+        drafts[k] = g.own !== null ? { mark: String(g.own), comment: g.comment } : { mark: String(g.proposal?.proposed_mark ?? g.recommended?.mark ?? g.originalMark ?? ""), comment: "" };
       }
     }
     current = Math.min(current, Math.max(view.questions.length - 1, 0));
@@ -49,8 +51,8 @@
   const kept = async () => void (await Promise.all([onChanged(), refresh()]));
 
   /** Do something that changes what is recorded, then read the workspace again; one thing at a time. */
-  async function run(what: () => Promise<string>) {
-    if (busy) return; // buttons stay enabled while busy, so focus isn't lost from them
+  async function run(what: () => Promise<string>): Promise<boolean> {
+    if (busy) return false; // buttons stay enabled while busy, so focus isn't lost from them
     busy = true;
     problems = [];
     message = null;
@@ -58,8 +60,10 @@
       const done = await what();
       await kept();
       message = done; // announced once everything is updated
+      return true;
     } catch (err) {
       problems = problemsOf(err);
+      return false;
     } finally {
       busy = false;
     }
@@ -67,14 +71,36 @@
 
   const students = (n: number) => `${n} student${n === 1 ? "" : "s"}`;
 
-  const mark = (q: QuestionMarking, g: AnswerGroup, n: number) =>
-    run(async () => {
-      const draft = drafts[keyOf(q, g)];
-      const given = parseMark(draft.mark, `your mark for answer ${n}`);
-      if (given === null) throw new FormProblem([`give your mark for answer ${n}`]);
-      await markAnswer(workspace, q.question_id, g.students, given, draft.comment.trim() || null);
-      return `Marked ${students(g.students.length)} ${given} out of ${q.max_mark} on ${q.question}, answer ${n}. The original marker's marks are not changed.`;
+  /** Record one answer's mark as typed. An unchanged AI proposal is accepted as such, so the record shows it came from the AI. */
+  async function record(q: QuestionMarking, g: AnswerGroup, n: number): Promise<string> {
+    const draft = drafts[keyOf(q, g)];
+    const given = parseMark(draft.mark, `your mark for answer ${n}`);
+    if (given === null) throw new FormProblem([`give your mark for answer ${n}`]);
+    if (g.proposal && given === g.proposal.proposed_mark && !draft.comment.trim()) await acceptProposal(workspace, g.proposal.id);
+    else await markAnswer(workspace, q.question_id, g.students, given, draft.comment.trim() || null);
+    return `Marked ${students(g.students.length)} ${given} out of ${q.max_mark} on ${q.question}, answer ${n}. The original marker's marks are not changed.`;
+  }
+
+  const mark = (q: QuestionMarking, g: AnswerGroup, n: number) => run(() => record(q, g, n));
+
+  /** Every answer, on the given questions, that has no mark of yours yet and has one filled in, recorded together. */
+  const markRest = async (questions: QuestionMarking[]) => {
+    const saved = await run(async () => {
+      let answers = 0;
+      let responses = 0;
+      for (const q of questions) {
+        for (const [i, g] of q.groups.entries()) {
+          if (g.marked >= g.students.length || !drafts[keyOf(q, g)]?.mark.trim()) continue;
+          await record(q, g, i + 1);
+          answers++;
+          responses += g.students.length - g.marked;
+        }
+      }
+      if (!answers) throw new FormProblem(["no answer has a mark filled in and still needs one"]);
+      return `Saved ${answers} ${answers === 1 ? "mark" : "marks"} as filled in, covering ${students(responses)}.`;
     });
+    if (saved && questions.length === 1) move(1); // saving one question's marks goes on to the next
+  };
 
   const takeBack = (q: QuestionMarking, g: AnswerGroup, n: number) =>
     run(async () => {
@@ -83,12 +109,20 @@
       return `Took back your marks on ${q.question}, answer ${n}.`;
     });
 
-  const accept = (q: QuestionMarking, g: AnswerGroup, n: number) =>
+  const markEqualCredit = () =>
     run(async () => {
-      const marked = await acceptProposal(workspace, g.proposal!.id);
-      return marked
-        ? `Marked ${students(marked)} ${g.proposal!.proposed_mark} out of ${q.max_mark} on ${q.question}, answer ${n}, as the AI proposed. Responses you had already marked were not changed.`
-        : `Every response with this answer was already marked by you, so nothing was changed.`;
+      const { answers, responses } = await markAcceptedEqualCredit(workspace);
+      return responses
+        ? `Marked ${students(responses)} with the ${answers} ${answers === 1 ? "answer" : "answers"} you accepted as equal to the key, with full marks. Responses you had already marked were not changed.`
+        : "Every response with those answers was already marked by you, so nothing was changed.";
+    });
+
+  /** How many answers the AI proposed a mark for, with responses the educator hasn't marked, and how many responses those are. */
+  const pending = $derived(view ? view.questions.flatMap((q) => q.groups).filter((g) => g.proposal && g.marked < g.students.length) : []);
+  const acceptEveryProposal = () =>
+    run(async () => {
+      const { answers, responses } = await acceptAllProposals(workspace);
+      return responses ? `Marked ${students(responses)} with the ${answers} ${answers === 1 ? "mark" : "marks"} the AI proposed. Responses you had already marked were not changed. Change any of them below.` : "Every response the AI proposed a mark for was already marked by you.";
     });
 
   const move = (by: number) => {
@@ -120,6 +154,20 @@
   {/snippet}
   {#snippet work()}
     {#if view}
+      {#if view.equalCredit.answers}
+        <section aria-labelledby="equal-marks-heading">
+          <h2 id="equal-marks-heading">Answers you accepted as equal to the key</h2>
+          <p>
+            You accepted {view.equalCredit.answers} {view.equalCredit.answers === 1 ? "answer" : "answers"} as deserving the same credit as the key, so each earns the question's full marks.
+            {view.equalCredit.responses
+              ? `${students(view.equalCredit.responses)} with those answers ${view.equalCredit.responses === 1 ? "isn't" : "aren't"} marked by you yet.`
+              : "Every response with those answers is already marked by you."}
+            No AI is asked: it is your decision carried through. Where your mark differs from the recorded one, it is a recommendation in the report.
+          </p>
+          {#if view.equalCredit.responses}<div class="actions"><button type="button" aria-disabled={busy} onclick={markEqualCredit}>Mark them with full marks</button></div>{/if}
+        </section>
+      {/if}
+
       <section aria-labelledby="propose-heading">
         <h2 id="propose-heading">Marks the AI proposes</h2>
         <QuizAsk
@@ -133,10 +181,22 @@
           run={(p: MarkPlan) => runMarkProposals(workspace, p, { proxy })}
           onKept={kept}
         />
+        {#if pending.length}
+          <p>
+            The AI proposed a mark for {pending.length} {pending.length === 1 ? "answer" : "answers"} you haven't marked ({students(pending.reduce((n, g) => n + g.students.length - g.marked, 0))}).
+            You can take them all, and change any below.
+          </p>
+          <div class="actions"><button type="button" aria-disabled={busy} onclick={acceptEveryProposal}>Accept all the AI's proposed marks</button></div>
+        {/if}
       </section>
 
       <section aria-labelledby="marks-heading">
         <h2 id="marks-heading">Your marks</h2>
+        <p>
+          Every answer's mark starts filled in, from the AI's proposal, your recommendation on the checks screen, or the original marker's mark. Read each question and change what you disagree with, or save the lot
+          now and change any afterwards.
+        </p>
+        <div class="actions"><button type="button" aria-disabled={busy} onclick={() => markRest(view!.questions)}>Save all the marks on every question</button></div>
         <div class="actions">
           <button type="button" aria-disabled={current === 0} onclick={() => move(-1)}>Previous question</button>
           <span aria-live="polite">Question {current + 1} of {view.questions.length}</span>
@@ -145,12 +205,19 @@
         {#each view.questions.slice(current, current + 1) as q (q.question_id)}
           <section class="criterion" aria-labelledby="question-heading">
             <h3 id="question-heading">{q.question}</h3>
-            <p>Worth {q.max_mark}. You have marked {q.marked} of {q.responses} responses.</p>
+            <p class="question-text">{q.text}</p>
+            <QuestionFigures {workspace} figures={q.figures} />
+            {#if q.key}<p>Key: {q.key}</p>{/if}
+            <p>Worth {q.max_mark}. You have marked {q.marked} of {q.responses} responses{q.group ? `: only ${q.group} was set this question, so the others have none` : ""}.</p>
+            <p class="hint">
+              Each row is one different answer. Type the mark it deserves out of {q.max_mark} (it starts as the AI's proposal, else your recommendation from the checks, else the original marker's mark: change it where you disagree) and save it: that marks every student who gave that answer.
+              {#if q.groups.some((g) => g.marked < g.students.length)}<button type="button" aria-disabled={busy} onclick={() => markRest([q])}>Save all the marks on this question</button>{/if}
+            </p>
             <TableRegion label={`Answers to ${q.question}`}>
               <table>
-                <caption>The different answers, how many students gave each, the mark the original marker gave, the AI's proposal if there is one, and your mark</caption>
+                <caption>The different answers, how many students gave each, the mark the original marker gave, the AI's proposal if there is one, and your mark (which starts as the AI's proposal, your recommendation from the checks, or the original marker's mark, in that order)</caption>
                 <thead>
-                  <tr><th scope="col">Answer</th><th scope="col">Students</th><th scope="col">Original marker</th><th scope="col">The AI's proposal</th><th scope="col">Your mark</th><th scope="col">Your comment</th><th scope="col">Actions</th></tr>
+                  <tr><th scope="col">Answer</th><th scope="col">Students</th><th scope="col">Original marker</th><th scope="col">The AI's proposal</th><th scope="col">Your recommendation from the checks</th><th scope="col">Your mark</th><th scope="col">Your comment</th><th scope="col">Actions</th></tr>
                 </thead>
                 <tbody>
                   {#each q.groups as g, i (g.normal)}
@@ -167,14 +234,14 @@
                           None
                         {/if}
                       </td>
+                      <td>{#if g.recommended}{g.recommended.mark} of {q.max_mark}. {g.recommended.reason}{:else}None{/if}</td>
                       <td>
                         {#if draft}<input type="text" inputmode="decimal" size="5" aria-label={`Your mark for answer ${n}`} bind:value={draft.mark} />{/if}
                         {#if g.marked && g.marked < g.students.length}<p class="hint">You have marked {g.marked} of {g.students.length}.</p>{/if}
                       </td>
                       <td>{#if draft}<input type="text" aria-label={`Your comment for answer ${n}`} bind:value={draft.comment} />{/if}</td>
                       <td>
-                        <button type="button" aria-disabled={busy} onclick={() => mark(q, g, n)}>Mark answer {n} ({students(g.students.length)})</button>
-                        {#if g.proposal}<button type="button" aria-disabled={busy} onclick={() => accept(q, g, n)}>Accept the proposal for answer {n}</button>{/if}
+                        <button type="button" aria-disabled={busy} onclick={() => mark(q, g, n)}>{g.marked >= g.students.length ? "Change" : "Save"} mark for answer {n}</button>
                         {#if g.marked}<button type="button" aria-disabled={busy} onclick={() => takeBack(q, g, n)}>Take back my marks for answer {n}</button>{/if}
                       </td>
                     </tr>
@@ -182,6 +249,7 @@
                 </tbody>
               </table>
             </TableRegion>
+            {#if q.groups.some((g) => g.marked < g.students.length)}<div class="actions"><button type="button" aria-disabled={busy} onclick={() => markRest([q])}>Save all the marks on this question</button></div>{/if}
           </section>
         {/each}
       </section>

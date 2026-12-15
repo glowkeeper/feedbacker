@@ -18,10 +18,13 @@ import type { ByteSource } from "./zip.ts";
 
 export const QUIZ = "quiz.json";
 export const QUIZ_ATTEMPTS = "quiz-attempts";
+/** The pictures the quiz shows, each as `<sha256>.png`. */
+export const QUIZ_FIGURES = "quiz-figures";
 export const QUIZ_FINDINGS = "quiz-findings.json";
 export const QUIZ_RECOMMENDATIONS = "quiz-recommendations.json";
 export const QUIZ_EQUIVALENCES = "quiz-equivalences.json";
 export const QUIZ_NO_RUBRIC = "quiz-no-rubric.json";
+export const QUIZ_TEXT_APPROVAL = "quiz-text-approval.json";
 export const QUIZ_SCHEMES = "quiz-schemes.json";
 export const QUIZ_MARKS = "quiz-marks.json";
 export const QUIZ_PROPOSALS = "quiz-proposals.json";
@@ -92,9 +95,13 @@ export async function importQuizReviews(ws: Workspace, sources: ByteSource[], op
   await useSubmissionIds(ws, parsed);
   const assembled = assembleQuiz(parsed, { quizId: "quiz", actor: ownerOf(ws), now: options.now });
   await replaceRecords(ws, { folder: QUIZ_ATTEMPTS, records: new Map(assembled.attempts.map((a) => [`${a.submission_id}.json`, a])), index: { path: QUIZ, data: assembled.quiz } });
+  for (const [sha, bytes] of assembled.figureFiles) await ws.writeBytes(`${QUIZ_FIGURES}/${sha}.png`, bytes);
   await ws.secure();
   return { ...assembled, failed };
 }
+
+/** A picture a question shows, as a PNG; null if it is not there. */
+export const loadQuizFigure = (ws: Workspace, sha256: string): Promise<Uint8Array | null> => (/^[0-9a-f]{64}$/.test(sha256) ? ws.readBytes(`${QUIZ_FIGURES}/${sha256}.png`) : Promise.resolve(null));
 
 export async function loadQuiz(ws: Workspace): Promise<Quiz | null> {
   if (!(await ws.exists(QUIZ))) return null;
@@ -171,7 +178,7 @@ export function decideFinding(ws: Workspace, findingId: string, decision: Findin
 
 /** Changes to a workspace's quiz records go one after another, so that each is made on the file the one before wrote. */
 const lastInTurn = new WeakMap<Workspace, Promise<unknown>>();
-function inTurn<T>(ws: Workspace, run: () => Promise<T>): Promise<T> {
+export function inTurn<T>(ws: Workspace, run: () => Promise<T>): Promise<T> {
   const result = (lastInTurn.get(ws) ?? Promise.resolve()).then(run, run);
   lastInTurn.set(ws, result.catch(() => undefined));
   return result;
@@ -195,6 +202,8 @@ async function recordDecision(ws: Workspace, findingId: string, decision: Findin
 interface Recommended {
   corrections: QuizCorrection[];
   design_comments: string | null;
+  marks_agreement?: "yes" | "broadly" | "no" | null;
+  feedback_agreement?: "yes" | "partly" | "no" | null;
 }
 
 /** Write the recommendations, with the educator's free text anonymised as a verdict's comment is. */
@@ -202,12 +211,14 @@ async function writeRecommendations(ws: Workspace, change: (current: Recommended
   const quiz = await loadQuiz(ws);
   if (!quiz) throw new WorkspaceError("import the quiz before recommending changes to it");
   const recommendations = madeOn(await loadRecommendations(ws), quiz);
-  const next = change({ corrections: recommendations?.corrections ?? [], design_comments: recommendations?.design_comments ?? null });
+  const next = change({ corrections: recommendations?.corrections ?? [], design_comments: recommendations?.design_comments ?? null, marks_agreement: recommendations?.marks_agreement ?? null, feedback_agreement: recommendations?.feedback_agreement ?? null });
   const redact = await redactor(ws);
   const record = QuizRecommendations.parse({
     quiz_id: quiz.id,
     corrections: next.corrections.map((c) => ({ ...c, reason: redact.text(c.reason.trim()) })),
     design_comments: redact.text(next.design_comments?.trim() || null),
+    marks_agreement: next.marks_agreement ?? null,
+    feedback_agreement: next.feedback_agreement ?? null,
     provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz.provenance.input_hashes },
   });
   await redact.keep();
@@ -240,6 +251,24 @@ export function setDesignComments(ws: Workspace, comments: string | null, now: D
   return inTurn(ws, () => writeRecommendations(ws, (r) => ({ ...r, design_comments: comments }), now));
 }
 
+/** The moderator's overall judgement, as the moderation form asks for it; null takes one back. */
+export function setModeratorJudgement(ws: Workspace, judgement: { marks_agreement?: "yes" | "broadly" | "no" | null; feedback_agreement?: "yes" | "partly" | "no" | null }, now: Date = new Date()): Promise<QuizRecommendations> {
+  return inTurn(ws, () =>
+    writeRecommendations(
+      ws,
+      (r) => {
+        const next = { ...r };
+        for (const key of ["marks_agreement", "feedback_agreement"] as const) {
+          if (judgement[key] === undefined) continue;
+          (next as Record<string, unknown>)[key] = judgement[key];
+        }
+        return next;
+      },
+      now,
+    ),
+  );
+}
+
 /** Take back the recommendation on a student's response; nothing happens if there is none. */
 export function removeCorrection(ws: Workspace, submissionId: string, questionId: string, now: Date = new Date()): Promise<QuizRecommendations> {
   return inTurn(ws, () => writeRecommendations(ws, (r) => ({ ...r, corrections: without(r.corrections, submissionId, questionId) }), now));
@@ -260,7 +289,8 @@ export function keepSuggestions(ws: Workspace, quiz: Quiz, questionId: string, s
 
 /** Whether it stands that no rubric was supplied for the quiz: the educator said so, and none has been supplied since. */
 export async function noRubricSupplied(ws: Workspace, quiz: Quiz): Promise<boolean> {
-  return (await loadNoRubric(ws))?.quiz_id === quiz.id && !(await ws.exists(RUBRIC));
+  const said = await loadNoRubric(ws);
+  return !!said && (!said.quiz_id || said.quiz_id === quiz.id) && !(await ws.exists(RUBRIC));
 }
 
 /**
@@ -277,13 +307,12 @@ export async function withAdoptedSchemes(ws: Workspace, quiz: Quiz): Promise<Qui
 export function chooseNoRubric(ws: Workspace, note: string | null = null, now: Date = new Date()): Promise<QuizNoRubric> {
   return inTurn(ws, async () => {
     const quiz = await loadQuiz(ws);
-    if (!quiz) throw new WorkspaceError("import the quiz before saying no rubric was supplied for it");
     if (await ws.exists(RUBRIC)) throw new WorkspaceError("a rubric has been supplied, so it can't be said that none was");
     const redact = await redactor(ws);
     const record = QuizNoRubric.parse({
-      quiz_id: quiz.id,
+      ...(quiz ? { quiz_id: quiz.id } : {}),
       note: redact.text(note?.trim() || null),
-      provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz.provenance.input_hashes },
+      provenance: { source: "manual entry", transformation: "recorded", actor: ownerOf(ws), timestamp: now.toISOString(), input_hashes: quiz?.provenance.input_hashes ?? [] },
     });
     await redact.keep();
     await ws.writeJson(QUIZ_NO_RUBRIC, record, { private: true });
@@ -491,6 +520,69 @@ export function acceptProposal(ws: Workspace, proposalId: string, now: Date = ne
     );
     if (added.length) await writeMarks(ws, quiz, [...marked, ...added], now);
     return added.length;
+  });
+}
+
+/** Accept every mark the AI proposed, for each answer's responses the educator hasn't marked; a mark they have given is never replaced. */
+export async function acceptAllProposals(ws: Workspace, now: Date = new Date()): Promise<{ answers: number; responses: number }> {
+  const quiz = await loadQuiz(ws);
+  if (!quiz) throw new WorkspaceError("import the quiz before accepting proposed marks");
+  let answers = 0;
+  let responses = 0;
+  for (const p of madeOn(await loadProposals(ws), quiz)?.proposals ?? []) {
+    const n = await acceptProposal(ws, p.id, now);
+    if (n) answers++;
+    responses += n;
+  }
+  return { answers, responses };
+}
+
+/**
+ * What follows from answers the educator accepted as deserving the same credit as the key: each of those answers earns the question's full
+ * marks, on every response with that answer that they haven't already marked. It is their decision carried through, so no AI is asked; each
+ * mark says which accepted suggestion it came from. An accepted suggestion that doesn't include the key says nothing about the mark, and is left alone.
+ */
+async function pendingEqualCredit(ws: Workspace, quiz: Quiz, now: Date): Promise<{ answers: number; marked: EducatorMark[]; added: EducatorMark[] }> {
+  const decisions = new Map((madeOn(await loadFindingDecisions(ws), quiz)?.decisions ?? []).map((d) => [d.finding_id, d.decision]));
+  const accepted = (madeOn(await loadEquivalences(ws), quiz)?.suggestions ?? []).filter((e) => decisions.get(e.id) === "accepted" && e.answers.some((a) => a.normal == null));
+  const marked = await educatorMarks(ws, quiz);
+  const has = new Set(marked.map((m) => `${m.submission_id}/${m.question_id}`));
+  const attempts = await loadQuizAttempts(ws);
+  const added: EducatorMark[] = [];
+  let answers = 0;
+  for (const e of accepted) {
+    const question = quiz.questions.find((q) => q.id === e.question_id);
+    if (!question) continue;
+    for (const answer of e.answers) {
+      if (answer.normal == null) continue; // the key itself
+      answers++;
+      for (const a of attempts) {
+        for (const r of a.responses) {
+          if (r.question_id !== question.id || !r.response?.trim() || normalAnswer(question, r.response) !== answer.normal || has.has(`${a.submission_id}/${r.question_id}`)) continue;
+          has.add(`${a.submission_id}/${r.question_id}`);
+          added.push(EducatorMark.parse({ submission_id: a.submission_id, question_id: r.question_id, mark: question.max_mark, comment: null, from_proposal: e.id, marked_at: now.toISOString() }));
+        }
+      }
+    }
+  }
+  return { answers, marked, added };
+}
+
+/** How many answers, and how many responses of them not yet marked, the educator's accepted equal credit would mark. */
+export async function equalCreditPending(ws: Workspace): Promise<{ answers: number; responses: number }> {
+  const quiz = await loadQuiz(ws);
+  if (!quiz) return { answers: 0, responses: 0 };
+  const { answers, added } = await pendingEqualCredit(ws, quiz, new Date());
+  return { answers, responses: added.length };
+}
+
+export function markAcceptedEqualCredit(ws: Workspace, now: Date = new Date()): Promise<{ answers: number; responses: number }> {
+  return inTurn(ws, async () => {
+    const quiz = await loadQuiz(ws);
+    if (!quiz) throw new WorkspaceError("import the quiz before marking it");
+    const { answers, marked, added } = await pendingEqualCredit(ws, quiz, now);
+    if (added.length) await writeMarks(ws, quiz, [...marked, ...added], now);
+    return { answers, responses: added.length };
   });
 }
 

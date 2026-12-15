@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { beforeEach, expect, test } from "vitest";
 import { fakeAnthropic, type Reply } from "../../proxy/test/fakeAnthropic.ts";
-import {
+import { approveQuizText,
   adoptScheme, bytesSource, chooseNoRubric, clearNoRubric, dropScheme, exportQuizReport, importQuizReviews, loadCheckedQuiz, loadQuizAttempts, planEqualCredit, planSchemeSuggestions, QuizAskError,
   quizAttemptPath, runSchemeSuggestions, SCHEME_PROMPT_VERSION, toMarkdown, WorkspaceError, type Workspace,
 } from "../src/core/index.ts";
@@ -27,6 +27,7 @@ beforeEach(async () => {
   sent = fake.sent;
   ({ ws, client } = await newWorkspace("scheme-1", { provider: fake.provider }));
   await importQuizReviews(ws, sources());
+  await approveQuizText(ws); // nothing about the answers is sent until their anonymised text is approved
 });
 
 test("the AI is not asked for a scheme until it is said that no rubric was supplied", async () => {
@@ -138,6 +139,7 @@ test("the marker's comments are anonymised before they are sent", async () => {
   const [attempt] = await loadQuizAttempts(ws);
   attempt.responses.find((x) => x.question_id === "q02")!.comment = "Good; ask pat@example.com about it.";
   await ws.writeJson(quizAttemptPath(attempt.submission_id), attempt, { private: true });
+  await approveQuizText(ws);
   const text = (await planSchemeSuggestions(ws, client)).asks.map((a) => a.text).join("\n");
   expect(text).not.toContain("pat@example.com");
   expect(text).toContain("The marker's comment: Good; ask");
