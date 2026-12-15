@@ -42,3 +42,24 @@ export async function exportApproved(ws: Workspace, now?: Date): Promise<{ paths
   ];
   return { paths: await writeExportsTogether(ws, files), record };
 }
+
+/**
+ * Whether files like these have been exported ("none"), and whether those exported are what the workspace would write now
+ * ("current") or have fallen behind it ("stale", which includes one of the files missing). Text is compared as written; a
+ * Word file only has to be there, since it is made from the same content as its text twin.
+ */
+export async function exportedState(ws: Workspace, files: [string, string, string | Uint8Array][]): Promise<"none" | "current" | "stale"> {
+  let found = 0;
+  let same = true;
+  for (const [name, ext, content] of files) {
+    const path = `${EXPORTS}/${name}.feedbacker-export.${ext}`;
+    const have = typeof content === "string" ? await ws.fs.readText(path) : await ws.fs.readBytes(path);
+    if (have === null) {
+      same = false;
+      continue;
+    }
+    found++;
+    if (typeof content === "string" && have !== content) same = false;
+  }
+  return found === 0 ? "none" : same && found === files.length ? "current" : "stale";
+}

@@ -76,4 +76,5 @@ export * from "./quizReport.ts";
 export * from "./quizScheme.ts";
 export * from "./quizStore.ts";
 export * from "./quizStudentFiles.ts";
+export * from "./quizMarksExport.ts";
 export * from "./replaceRecords.ts";

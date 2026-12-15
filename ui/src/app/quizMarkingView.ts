@@ -43,6 +43,8 @@ export interface QuestionMarking {
 
 export interface QuizMarkingView {
   title: string;
+  /** Whether the quiz is being marked, not moderated: the marks that came with it are then Moodle's automatic ones, not an original marker's, and there are no checks on someone else's marking. */
+  marking: boolean;
   questions: QuestionMarking[];
   /** Whether any question has a key or a scheme to propose a mark against, so asking the AI has something to do. */
   canPropose: boolean;
@@ -52,15 +54,16 @@ export interface QuizMarkingView {
 
 export const NO_ANSWER = "(no answer)";
 
-/** The marks the original marker gave, said once each, lowest first. */
-function originalWords(marks: (number | null)[]): string {
+/** The marks that came with the quiz, said once each, lowest first. */
+function originalWords(marks: (number | null)[], marking: boolean): string {
   const given = [...new Set(marks.filter((m): m is number => m !== null))].sort((a, b) => a - b);
-  return given.length ? given.map(formatNumber).join(" or ") : "none recorded";
+  return given.length ? given.map(formatNumber).join(" or ") : marking ? "not marked" : "none recorded";
 }
 
 export async function quizMarkingView(ws: Workspace): Promise<QuizMarkingView> {
   const { quiz, attempts, recommendations } = await loadCheckedQuiz(ws);
-  const recommended = new Map((recommendations?.corrections ?? []).map((c) => [responseKey(c.submission_id, c.question_id), c]));
+  const marking = ws.manifest.workspace_type === "marking";
+  const recommended = new Map((marking ? [] : (recommendations?.corrections ?? [])).map((c) => [responseKey(c.submission_id, c.question_id), c]));
   const asked = await withAdoptedSchemes(ws, quiz); // the quiz as the AI is asked about it, with any scheme the educator adopted
   const own = new Map((await educatorMarks(ws, quiz)).map((m) => [responseKey(m.submission_id, m.question_id), m]));
   const proposals = new Map(((await loadProposals(ws))?.proposals ?? []).map((p) => [p.id, p]));
@@ -87,7 +90,7 @@ export async function quizMarkingView(ws: Workspace): Promise<QuizMarkingView> {
         normal,
         answer: g.answer,
         students: g.students,
-        original: originalWords(g.original),
+        original: originalWords(g.original, marking),
         originalMark: new Set(g.original).size === 1 ? g.original[0] : null,
         own: g.own.length === g.students.length && new Set(g.own).size === 1 ? g.own[0] : null,
         marked: g.own.length,
@@ -101,7 +104,7 @@ export async function quizMarkingView(ws: Workspace): Promise<QuizMarkingView> {
       }));
       return { question_id: q.id, question: questionLabel(q), text: q.text.replace(/[ \t]+/gu, " ").trim(), key: q.key?.trim() || null, figures: q.figures, group: q.group_id ? (quiz.groups.find((g) => g.id === q.group_id)?.label ?? null) : null, number: q.number, max_mark: q.max_mark, groups, marked: groups.reduce((n, g) => n + g.marked, 0), responses: groups.reduce((n, g) => n + g.students.length, 0) };
     });
-  return { title: quiz.title, questions, canPropose: canPropose(asked), equalCredit: await equalCreditPending(ws) };
+  return { title: quiz.title, marking, questions, canPropose: canPropose(asked), equalCredit: await equalCreditPending(ws) };
 }
 
 /** Whether a question could have a mark proposed: one that is answered in words, against a key or a scheme. */

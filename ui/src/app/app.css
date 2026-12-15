@@ -487,6 +487,12 @@ ul.action-list li + li {
 .step-status {
   font-size: 0.85rem;
 }
+/* A step's place in the working order, small and above its name, in the same muted style whatever the state. */
+.step-number {
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding-left: 0.1rem;
+}
 .step-status.locked {
   color: var(--muted);
   font-style: italic;

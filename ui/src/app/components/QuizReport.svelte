@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { exportQuizReport, loadRecommendations, quizJudgementSuggestion, quizReportPreview, type JudgementSuggestion, setModeratorJudgement, type SummaryBlock, type Workspace } from "../../core/index.ts";
+  import { loadRecommendations, quizJudgementSuggestion, quizReportPreview, type JudgementSuggestion, setModeratorJudgement, type SummaryBlock, type Workspace } from "../../core/index.ts";
   import { problemsOf } from "../forms.ts";
   import Problems from "./Problems.svelte";
   import Status from "./Status.svelte";
@@ -7,7 +7,6 @@
   import type { StepState } from "../steps.ts";
   import StepScreen from "./StepScreen.svelte";
   import SummaryPreview from "./SummaryPreview.svelte";
-  import Waiting from "./Waiting.svelte";
 
   let { workspace, step, onChanged }: { workspace: Workspace; step: StepState | undefined; onChanged: () => void | Promise<void> } = $props();
 
@@ -59,30 +58,13 @@
       (err) => ((preview = null), (previewProblem = problemsOf(err).join(" "))),
     );
   });
-
-  const exportReport = async (event: SubmitEvent) => {
-    event.preventDefault();
-    if (busy) return; // buttons stay enabled while busy, so focus isn't lost from them
-    busy = true;
-    problems = [];
-    done = null;
-    try {
-      const { paths } = await exportQuizReport(workspace);
-      done = `Exported the report: ${paths.join(" and ")}.`;
-      await onChanged();
-    } catch (err) {
-      problems = problemsOf(err);
-    } finally {
-      busy = false;
-    }
-  };
 </script>
 
-<StepScreen title="The report on the quiz's marking" {step} optional recorded={step?.status === "done"} complete={step?.status === "done"} change="Export the report again">
+<StepScreen title="The report on the quiz's marking" {step} optional recorded={step?.status === "done"} complete={step?.status === "done"} change="Change my judgement">
   {#snippet how()}
     <p>
-      The report is written as Markdown and Word into this workspace's exports: how marks fell, your recommendations, what the checks found and your comments on the quiz's
-      design. It names students by submission number only. Export it again whenever you change a decision or a mark: this step shows when the exported report is out of date.
+      Here you give your judgement of the marks and of the feedback, as the moderation form asks, and read the report: how marks fell, your recommendations, what the checks found
+      and your comments on the quiz's design. Your judgement heads it. The report is written on the Export tab, which shows when what it wrote is out of date.
     </p>
   {/snippet}
   {#snippet work()}
@@ -125,12 +107,6 @@
         <p>The report can't be shown yet: {previewProblem}</p>
       {/if}
     </section>
-  {/snippet}
-  {#snippet actions()}
-    <form onsubmit={exportReport}>
-      <button type="submit" aria-disabled={busy}>Export the report</button>
-    </form>
-    <Waiting active={busy} text="Working…" />
   {/snippet}
   {#snippet messages()}
     <Status message={done ? asDone(done) : null} />

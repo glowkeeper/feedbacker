@@ -225,3 +225,28 @@ describe("a cohort", () => {
     expect(() => assembleQuiz([a, a], { quizId: "q", actor })).toThrow(QuizImportError);
   });
 });
+
+describe("attempts printed before marking by hand", () => {
+  const DIR_UNMARKED = new URL("../../fixtures/synthetic/quiz-moodle-unmarked-01/", import.meta.url);
+  const read = async () => {
+    const names = readdirSync(DIR_UNMARKED).filter((f) => f.endsWith(".pdf")).sort();
+    return Promise.all(names.map((f) => readAttemptReview(f, new Uint8Array(readFileSync(new URL(f, DIR_UNMARKED))))));
+  };
+
+  test("typed answers and essays are left without a mark, and closed questions keep Moodle's", async () => {
+    const [, second] = await read();
+    const by = (type: string) => second.questions.filter((q) => q.type === type);
+    expect(by("essay").every((q) => q.mark === null && q.state === "Requires grading")).toBe(true);
+    expect(by("short_answer").every((q) => q.mark === null && q.state === "Requires grading")).toBe(true);
+    expect(by("multiple_choice")[0].mark).toBe(0);
+    expect(second.raw_grade).toBe("Not yet graded");
+  });
+
+  test("assembling them raises no warning: a mark still to be given is not a fault", async () => {
+    const assembled = assembleQuiz(await read(), { quizId: "unmarked", actor, now: new Date("2027-02-01T00:00:00Z") });
+    expect(assembled.warnings).toEqual([]);
+    expect(assembled.attempts).toHaveLength(12);
+    const waiting = assembled.attempts.flatMap((a) => a.responses).filter((r) => r.mark === null && r.state === "Requires grading");
+    expect(waiting.length).toBeGreaterThan(0);
+  });
+});

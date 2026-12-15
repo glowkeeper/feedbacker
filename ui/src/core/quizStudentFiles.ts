@@ -11,7 +11,7 @@
 import { writeDocx } from "./docxWriter.ts";
 import type { EducatorMark, Quiz, QuizAttempt, QuizFeedbackItem, QuizQuestion } from "./models.ts";
 import { REIDENTIFIED_NOTICE } from "./reidentify.ts";
-import { writeExportsTogether } from "./exports.ts";
+import { exportedState, writeExportsTogether } from "./exports.ts";
 import { educatorMarks, feedbackOf, loadQuiz, loadQuizAttempts } from "./quizStore.ts";
 import { formatNumber } from "./strings.ts";
 import { toMarkdown, type SummaryBlock } from "./summary.ts";
@@ -23,16 +23,25 @@ export interface StudentSheetInput {
   attempt: QuizAttempt;
   marks: EducatorMark[];
   feedback: QuizFeedbackItem[];
+  /** Whose marks the imported ones are: the original marker's when moderating, Moodle's own marking when the quiz is being marked. Defaults to the original marker. */
+  imported?: ImportedMarks;
 }
 
-const MARKER = "Original marker";
+/** How the marks that came with the quiz are named on a sheet. */
+export interface ImportedMarks {
+  total: string;
+  mark: string;
+  comment: string;
+}
+export const ORIGINAL_MARKER: ImportedMarks = { total: "Original marker", mark: "Original marker's mark", comment: "Original marker's comment" };
+export const MOODLE_MARKING: ImportedMarks = { total: "Moodle's automatic marking", mark: "Moodle's automatic mark", comment: "Moodle's comment" };
 const EDUCATOR = "Educator";
 const sum = (marks: number[]) => marks.reduce((total, m) => total + m, 0);
 
 /** The original marker's total, and how many responses it is of when some were left unmarked. */
-function markerTotal(rows: { response: QuizAttempt["responses"][number] }[], worth: number): string {
+function markerTotal(rows: { response: QuizAttempt["responses"][number] }[], worth: number, label: string): string {
   const marked = rows.flatMap((r) => (r.response.mark === null ? [] : [r.response.mark]));
-  const total = `${MARKER}: ${formatNumber(sum(marked))} out of ${formatNumber(worth)}`;
+  const total = `${label}: ${formatNumber(sum(marked))} out of ${formatNumber(worth)}`;
   return marked.length === rows.length ? `${total}.` : `${total} (${marked.length} of ${rows.length} responses marked).`;
 }
 
@@ -44,7 +53,7 @@ function educatorTotal(rows: { question: QuizQuestion }[], own: Map<string, Educ
 }
 
 /** The sheet's outline, for one student, under the name the file is known by. */
-export function studentSheetBlocks({ quiz, attempt, marks, feedback }: StudentSheetInput, name: string): SummaryBlock[] {
+export function studentSheetBlocks({ quiz, attempt, marks, feedback, imported = ORIGINAL_MARKER }: StudentSheetInput, name: string): SummaryBlock[] {
   const own = new Map(marks.filter((m) => m.submission_id === attempt.submission_id).map((m) => [m.question_id, m]));
   const approved = new Map(feedback.filter((f) => f.submission_id === attempt.submission_id && f.approved).map((f) => [f.question_id, f.text]));
   const rows = attempt.responses
@@ -56,7 +65,7 @@ export function studentSheetBlocks({ quiz, attempt, marks, feedback }: StudentSh
   const worth = sum(rows.map((r) => r.question.max_mark));
   const mark = (n: number | null | undefined) => (n === null || n === undefined ? "not marked" : formatNumber(n));
   const totals = [
-    ...(hasMarker ? [markerTotal(rows, worth)] : []),
+    ...(hasMarker ? [markerTotal(rows, worth, imported.total)] : []),
     ...(hasEducator ? [educatorTotal(rows, own, worth)] : []),
   ];
   return [
@@ -66,7 +75,7 @@ export function studentSheetBlocks({ quiz, attempt, marks, feedback }: StudentSh
     {
       kind: "table",
       caption: "Marks on each question",
-      head: ["Question", ...(hasMarker ? [`${MARKER}'s mark`] : []), ...(hasEducator ? [`${EDUCATOR}'s mark`] : []), "Out of"],
+      head: ["Question", ...(hasMarker ? [imported.mark] : []), ...(hasEducator ? [`${EDUCATOR}'s mark`] : []), "Out of"],
       rows: rows.map((r) => [`Question ${r.question.number}`, ...(hasMarker ? [mark(r.response.mark)] : []), ...(hasEducator ? [mark(own.get(r.question.id)?.mark)] : []), formatNumber(r.question.max_mark)]),
     },
     { kind: "paragraph", lines: totals.length ? totals.map((t) => [t]) : [["No marks have been recorded yet."]] },
@@ -74,7 +83,7 @@ export function studentSheetBlocks({ quiz, attempt, marks, feedback }: StudentSh
       const markers = response.comment?.trim();
       const educators = own.get(question.id)?.comment?.trim();
       const comments = [
-        ...(markers ? [`${MARKER}'s comment: ${markers}`] : []),
+        ...(markers ? [`${imported.comment}: ${markers}`] : []),
         ...(educators ? [`${EDUCATOR}'s comment: ${educators}`] : []),
         ...(approved.has(question.id) ? [`Feedback: ${approved.get(question.id)}`] : []),
       ];
@@ -97,6 +106,43 @@ export function reidentifiedSheetBlocks(blocks: SummaryBlock[]): SummaryBlock[] 
 /** A name safe in a file's name: an identifier as written, with anything else made an underscore. */
 const fileSafe = (text: string) => text.replace(/[^\p{L}\p{N}._-]/gu, "_");
 
+/** What a sheet is written as, for each student: the file's name, its Markdown, and its Word file made when it is wanted (making one takes a moment). */
+async function sheetFiles(ws: Workspace, options: { reidentified?: boolean }) {
+  const quiz = await loadQuiz(ws);
+  if (!quiz) throw new WorkspaceError("import the quiz before writing its feedback sheets");
+  const [attempts, marks, feedback] = await Promise.all([loadQuizAttempts(ws), educatorMarks(ws, quiz), feedbackOf(ws, quiz)]);
+  const external = new Map<string, string>();
+  if (options.reidentified) {
+    for (const entry of (await ws.readKey()).entries) external.set(entry.submission_id, entry.external_id.trim());
+  }
+  const named = attempts.map((attempt) => {
+    const name = options.reidentified ? external.get(attempt.submission_id) : attempt.submission_id;
+    if (!name) throw new WorkspaceError(`the pseudonym key has no identifier for ${attempt.submission_id}`); // never a guess, and never a pseudonym where an identifier was asked for
+    return { attempt, name };
+  });
+  if (new Set(named.map((n) => fileSafe(n.name).normalize("NFC").toLowerCase())).size !== named.length) throw new WorkspaceError("two students' sheets would have the same file name (a file system may treat names that differ only in capitals as the same); name them differently first");
+  const imported = ws.manifest.workspace_type === "marking" ? MOODLE_MARKING : ORIGINAL_MARKER;
+  return named.map(({ attempt, name }) => {
+    const plain = studentSheetBlocks({ quiz, attempt, marks, feedback, imported }, name);
+    const blocks = options.reidentified ? reidentifiedSheetBlocks(plain) : plain;
+    const file = `quiz-feedback-${fileSafe(name)}${options.reidentified ? "-reidentified" : ""}`; // the export list marks a re-identified file as personal data by this
+    return { file, id: attempt.submission_id, blocks, markdown: toMarkdown(blocks), word: () => writeDocx(blocks, `Feedback on the quiz: ${quiz.title}`) };
+  });
+}
+
+/** What one student's sheet would say now, to read before it is written. */
+export async function quizSheetPreview(ws: Workspace, submissionId: string): Promise<SummaryBlock[]> {
+  const sheet = (await sheetFiles(ws, {})).find((s) => s.id === submissionId);
+  if (!sheet) throw new WorkspaceError(`no student ${submissionId} in the quiz`);
+  return sheet.blocks;
+}
+
+/** Whether the students' sheets are written, and are what the workspace would write now. */
+export async function quizSheetsState(ws: Workspace): Promise<"none" | "current" | "stale"> {
+  const sheets = await sheetFiles(ws, {});
+  return exportedState(ws, sheets.flatMap((s): [string, string, string | Uint8Array][] => [[s.file, "md", s.markdown], [s.file, "docx", new Uint8Array()]]));
+}
+
 /**
  * Write a sheet for each student who made an attempt, as Markdown and Word, all or none. The students are named by
  * their submission IDs, unless `reidentified` is asked for, which restores their external identifiers from the pseudonym
@@ -106,26 +152,7 @@ export async function exportQuizStudentFiles(ws: Workspace, options: { reidentif
   if (options.reidentified && options.confirmed !== true) {
     throw new WorkspaceError("a sheet that names the student by their external identifier is personal data; it is made only when you confirm it");
   }
-  const quiz = await loadQuiz(ws);
-  if (!quiz) throw new WorkspaceError("import the quiz before writing its feedback sheets");
-  const [attempts, marks, feedback] = await Promise.all([loadQuizAttempts(ws), educatorMarks(ws, quiz), feedbackOf(ws, quiz)]);
-  const external = new Map<string, string>();
-  if (options.reidentified) {
-    for (const entry of (await ws.readKey()).entries) external.set(entry.submission_id, entry.external_id.trim());
-  }
-  const files: [string, string, string | Uint8Array][] = [];
-  const named = attempts.map((attempt) => {
-    const name = options.reidentified ? external.get(attempt.submission_id) : attempt.submission_id;
-    if (!name) throw new WorkspaceError(`the pseudonym key has no identifier for ${attempt.submission_id}`); // never a guess, and never a pseudonym where an identifier was asked for
-    return { attempt, name };
-  });
-  if (new Set(named.map((n) => fileSafe(n.name).normalize("NFC").toLowerCase())).size !== named.length) throw new WorkspaceError("two students' sheets would have the same file name (a file system may not tell capitals from small letters); nothing was written");
-  for (const { attempt, name } of named) {
-    const plain = studentSheetBlocks({ quiz, attempt, marks, feedback }, name);
-    const blocks = options.reidentified ? reidentifiedSheetBlocks(plain) : plain;
-    const title = `Feedback on the quiz: ${quiz.title}`;
-    const file = `quiz-feedback-${fileSafe(name)}${options.reidentified ? "-reidentified" : ""}`; // the export list marks a re-identified file as personal data by this
-    files.push([file, "md", toMarkdown(blocks)], [file, "docx", writeDocx(blocks, title)]);
-  }
-  return { paths: await writeExportsTogether(ws, files), students: attempts.length };
+  const sheets = await sheetFiles(ws, options);
+  const files = sheets.flatMap((s): [string, string, string | Uint8Array][] => [[s.file, "md", s.markdown], [s.file, "docx", s.word()]]);
+  return { paths: await writeExportsTogether(ws, files), students: sheets.length };
 }

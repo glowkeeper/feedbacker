@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { approveQuizFeedback, editQuizFeedback, exportQuizStudentFiles, planQuizFeedback, runQuizFeedback, type FeedbackPlan, type Workspace } from "../../core/index.ts";
+  import { approveQuizFeedback, editQuizFeedback, planQuizFeedback, runQuizFeedback, type FeedbackPlan, type Workspace } from "../../core/index.ts";
   import { problemsOf } from "../forms.ts";
   import { asDone } from "../messages.ts";
   import type { AppProxy } from "../platform.ts";
@@ -22,7 +22,6 @@
   let current = $state(0); // the question on screen
   let texts: Record<string, string> = $state({}); // each draft as it is being edited
   const drafted: Record<string, string> = {}; // the words each box started from: a box is replaced only when the stored words change, never while it holds the educator's edits
-  let reidentified = $state(false); // name the sheets by external identifier: personal data, so confirmed each time
   let screen: StepScreen;
 
   const keyOf = (q: QuestionFeedback, r: FeedbackRow) => `${q.question_id}/${r.submission_id}`;
@@ -111,23 +110,12 @@
       return n ? `Approved ${n} draft${n === 1 ? "" : "s"} on every question.` : "Every draft is already approved.";
     });
 
-  const exportSheets = (event: SubmitEvent) => {
-    event.preventDefault();
-    return run(async () => {
-      const { paths, students } = await exportQuizStudentFiles(workspace, { reidentified, confirmed: reidentified });
-      reidentified = false; // confirmed each time
-      return `Wrote ${students} sheet${students === 1 ? "" : "s"} (${paths.length} files). Only feedback you approved is in them.`;
-    }).then(() => {
-      if (!problems.length) return screen.shown();
-    });
-  };
-
   const move = (by: number) => {
     if (view) current = Math.min(Math.max(current + by, 0), view.questions.length - 1);
   };
 </script>
 
-<StepScreen bind:this={screen} title="Feedback on the quiz" {step} optional recorded={view !== null && view.drafted > 0} complete={everyApproved} change="Write the sheets again">
+<StepScreen bind:this={screen} title="Feedback on the quiz" {step} optional recorded={view !== null && view.drafted > 0} complete={everyApproved} change="Draft more feedback">
   {#snippet how()}
     <p>
       The AI can draft feedback for each student on the questions you marked below full marks. For each student you see exactly what would be sent (the questions and their keys, the
@@ -215,11 +203,6 @@
     {/if}
   {/snippet}
   {#snippet actions()}
-    <form onsubmit={exportSheets}>
-      <p class="hint">One sheet for each student, covering all the questions they answered (not one per question), as Markdown and Word, in this workspace's exports: their answers, the marks and your approved feedback. Never a key, and never a draft you haven't approved. Exporting again replaces the earlier sheets, so do it again only after approving or changing feedback.</p>
-      <label class="check"><input type="checkbox" bind:checked={reidentified} /> Name the sheets with each student's real ID (e.g. A00050332) instead of sub-001: this is personal data, so it is confirmed each time</label>
-      <button type="submit" aria-disabled={busy}>Export the student sheets</button>
-    </form>
     <Waiting active={busy} text="Working…" />
   {/snippet}
 </StepScreen>

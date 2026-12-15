@@ -31,7 +31,7 @@
     for (const q of view.questions) {
       for (const g of q.groups) {
         const k = keyOf(q, g);
-        // Your mark starts as the AI's proposal, or else the original marker's mark, so agreeing is one click; it is replaced when your own mark or the proposal changes
+        // Your mark starts as the AI's proposal, or else the mark that came with the quiz, so agreeing is one click; it is replaced when your own mark or the proposal changes
         const recorded = `${g.own === null ? "" : `${g.own}|${g.comment}`}#${g.proposal?.proposed_mark ?? g.recommended?.mark ?? g.originalMark ?? ""}`;
         if (stored[k] === recorded && drafts[k]) continue;
         stored[k] = recorded;
@@ -79,7 +79,7 @@
     // Saving replaces any mark already given to this answer; an unchanged proposal keeps the record of where it came from.
     const proposed = g.proposal && given === g.proposal.proposed_mark && !draft.comment.trim() ? g.proposal.id : null;
     await markAnswer(workspace, q.question_id, g.students, given, draft.comment.trim() || null, proposed);
-    return `Marked ${students(g.students.length)} ${given} out of ${q.max_mark} on ${q.question}, answer ${n}. The original marker's marks are not changed.`;
+    return `Marked ${students(g.students.length)} ${given} out of ${q.max_mark} on ${q.question}, answer ${n}. ${view?.marking ? "Moodle's automatic marks" : "The original marker's marks"} are not changed.`;
   }
 
   const mark = (q: QuestionMarking, g: AnswerGroup, n: number) => run(() => record(q, g, n));
@@ -134,7 +134,7 @@
 <StepScreen bind:this={screen} title="Marking the quiz" {step} optional recorded={view !== null && view.questions.some((q) => q.marked)} complete={everyMarked} change="Mark more">
   {#snippet how()}
     <p>
-      You mark the quiz one question at a time. Students who gave the same answer are one row, so one mark covers them all. The marks the original marker gave are shown beside
+      You mark the quiz one question at a time. Students who gave the same answer are one row, so one mark covers them all. {view?.marking ? "The marks Moodle gave automatically" : "The marks the original marker gave"} are shown beside
       yours and are never changed; yours are kept apart. The AI can propose a mark for each different answer to a question that has a key or a scheme: a proposal is never a mark,
       and accepting one marks only the responses you haven't marked yourself. For each proposal you see exactly what would be sent (the question, its key, the scheme and one
       anonymised answer; no other answer and no mark), and nothing is sent until you confirm.
@@ -194,7 +194,7 @@
       <section aria-labelledby="marks-heading">
         <h2 id="marks-heading">Your marks</h2>
         <p>
-          Every answer's mark starts filled in, from the AI's proposal, your recommendation on the checks screen, or the original marker's mark. Read each question and change what you disagree with, or save the lot
+          Every answer's mark starts filled in, from the AI's proposal{view.marking ? ", or else the mark Moodle gave automatically" : ", your recommendation on the checks screen, or the original marker's mark"}. Read each question and change what you disagree with, or save the lot
           now and change any afterwards.
         </p>
         <div class="actions"><button type="button" aria-disabled={busy} onclick={() => markRest(view!.questions)}>Save all the marks on every question</button></div>
@@ -211,14 +211,14 @@
             {#if q.key}<p>Key: {q.key}</p>{/if}
             <p>Worth {q.max_mark}. You have marked {q.marked} of {q.responses} responses{q.group ? `: only ${q.group} was set this question, so the others have none` : ""}.</p>
             <p class="hint">
-              Each row is one different answer. Type the mark it deserves out of {q.max_mark} (it starts as the AI's proposal, else your recommendation from the checks, else the original marker's mark: change it where you disagree) and save it: that marks every student who gave that answer.
+              Each row is one different answer. Type the mark it deserves out of {q.max_mark} (it starts as the AI's proposal, else {view.marking ? "the mark Moodle gave automatically" : "your recommendation from the checks, else the original marker's mark"}: change it where you disagree) and save it: that marks every student who gave that answer.
               {#if q.groups.some((g) => g.marked < g.students.length)}<button type="button" aria-disabled={busy} onclick={() => markRest([q])}>Save all the marks on this question</button>{/if}
             </p>
             <TableRegion label={`Answers to ${q.question}`}>
               <table>
-                <caption>The different answers, how many students gave each, the mark the original marker gave, the AI's proposal if there is one, and your mark (which starts as the AI's proposal, your recommendation from the checks, or the original marker's mark, in that order)</caption>
+                <caption>The different answers, how many students gave each, {view.marking ? "the mark Moodle gave automatically" : "the mark the original marker gave"}, the AI's proposal if there is one, and your mark (which starts as the AI's proposal, {view.marking ? "or else Moodle's mark" : "your recommendation from the checks, or the original marker's mark, in that order"})</caption>
                 <thead>
-                  <tr><th scope="col">Answer</th><th scope="col">Students</th><th scope="col">Original marker</th><th scope="col">The AI's proposal</th><th scope="col">Your recommendation from the checks</th><th scope="col">Your mark</th><th scope="col">Your comment</th><th scope="col">Actions</th></tr>
+                  <tr><th scope="col">Answer</th><th scope="col">Students</th><th scope="col">{view.marking ? "Moodle's mark" : "Original marker"}</th><th scope="col">The AI's proposal</th>{#if !view.marking}<th scope="col">Your recommendation from the checks</th>{/if}<th scope="col">Your mark</th><th scope="col">Your comment</th><th scope="col">Actions</th></tr>
                 </thead>
                 <tbody>
                   {#each q.groups as g, i (g.normal)}
@@ -235,7 +235,7 @@
                           None
                         {/if}
                       </td>
-                      <td>{#if g.recommended}{g.recommended.mark} of {q.max_mark}. {g.recommended.reason}{:else}None{/if}</td>
+                      {#if !view.marking}<td>{#if g.recommended}{g.recommended.mark} of {q.max_mark}. {g.recommended.reason}{:else}None{/if}</td>{/if}
                       <td>
                         {#if draft}<input type="text" inputmode="decimal" size="5" aria-label={`Your mark for answer ${n}`} bind:value={draft.mark} />{/if}
                         {#if g.marked && g.marked < g.students.length}<p class="hint">You have marked {g.marked} of {g.students.length}.</p>{/if}

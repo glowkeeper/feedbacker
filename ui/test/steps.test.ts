@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import type { Overview, SubmissionRow } from "../src/app/overview.ts";
-import { MARKING_STEPS, markingStates, MODERATION, moderationStates, MODERATION_STEPS, navigationFor, progressOf, progressText, statusWord, stepList } from "../src/app/steps.ts";
+import { MARKING_STEPS, markingStates, MODERATION, moderationStates, MODERATION_STEPS, navigationFor, progressOf, progressText, statusWord, stepList, stepNumbers, type NavEntry } from "../src/app/steps.ts";
 
 function row(id: string, fields: Partial<SubmissionRow> = {}): SubmissionRow {
   return {
@@ -37,10 +37,13 @@ function overview(submissions: SubmissionRow[], fields: Partial<Overview> = {}):
     noRubric: false,
     quizText: null,
     quizReport: null,
+    quizJudged: false,
+    quizMarksExport: null,
+    quizSheets: null,
     criteria: 4,
     rubricProblem: null,
     brief: { imported: "missing", approved: "missing", problem: null },
-    quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: null },
+    quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, lost: 0, drafted: 0, approved: 0, problem: null },
     submissions,
     problem: null,
     ...fields,
@@ -51,11 +54,11 @@ const notReady = { reasons: [{ text: "sub-001 [STUDENT_A]: not reviewed yet", ar
 const ready = { reasons: [], current: false };
 
 test("the steps are in working order, the rubric before the submissions, with related steps grouped", () => {
-  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "quizreport", "originals", "marking", "anonymisation", "reading", "review", "export"]);
+  expect(stepList(MODERATION_STEPS).map((s) => s.id)).toEqual(["overview", "request", "rubric", "brief", "quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "quizreport", "quizexport", "originals", "marking", "anonymisation", "reading", "review", "export"]);
   const groups = MODERATION_STEPS.flatMap((e) => ("group" in e ? [[e.group, e.steps.map((s) => s.label)]] : []));
   expect(groups).toEqual([
     ["Assessment", ["Rubric", "Brief"]],
-    ["Quiz", ["Quiz", "Quiz checks", "Quiz and the AI", "Quiz marking", "Quiz feedback", "Quiz report"]],
+    ["Quiz", ["Quiz", "Quiz checks", "Quiz and the AI", "Quiz marking", "Quiz feedback", "Quiz report", "Quiz export"]],
     ["Submissions", ["Original files", "Original marking"]],
   ]);
 });
@@ -239,7 +242,7 @@ test("on Export, what to do now follows how many are ready to approve and how ma
 });
 
 test("asking the AI about a quiz opens once a quiz is imported, and is done when each suggestion of equal credit is decided", () => {
-  const ask = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: null, ...quiz } }), ready).get("quizai")!;
+  const ask = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, lost: 0, drafted: 0, approved: 0, problem: null, ...quiz } }), ready).get("quizai")!;
   expect(moderationStates(overview([]), ready).get("quizai")).toMatchObject({ locked: [{ text: "Import the quiz", goTo: "quiz" }] });
   expect(ask({})).toMatchObject({ status: "missing", locked: null, reason: "the AI has not been asked about equal credit" });
   expect(ask({ asked: true })).toMatchObject({ status: "done", reason: "the AI found no answers that deserve equal credit" });
@@ -250,19 +253,19 @@ test("asking the AI about a quiz opens once a quiz is imported, and is done when
 });
 
 test("quiz marking opens once a quiz is imported, and feedback once something is marked", () => {
-  const states = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 96, marked: 0, drafted: 0, approved: 0, problem: null, ...quiz } }), ready);
+  const states = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 96, marked: 0, lost: 0, drafted: 0, approved: 0, problem: null, ...quiz } }), ready);
   expect(moderationStates(overview([]), ready).get("quizmarking")).toMatchObject({ locked: [{ text: "Import the quiz", goTo: "quiz" }] });
   expect(states({}).get("quizmarking")).toMatchObject({ status: "missing", reason: "0 of 96 responses marked", locked: null });
   expect(states({ marked: 10 }).get("quizmarking")).toMatchObject({ status: "attention", reason: "10 of 96 responses marked" });
   expect(states({ marked: 96 }).get("quizmarking")).toMatchObject({ status: "done" });
   expect(states({}).get("quizfeedback")).toMatchObject({ locked: [{ text: "Mark some responses", goTo: "quizmarking" }] });
   expect(states({ marked: 3 }).get("quizfeedback")).toMatchObject({ status: "missing", reason: "no feedback drafted yet", locked: null });
-  expect(states({ marked: 3, drafted: 4, approved: 1 }).get("quizfeedback")).toMatchObject({ status: "attention", reason: "1 of 4 drafts approved" });
-  expect(states({ marked: 3, drafted: 4, approved: 4 }).get("quizfeedback")).toMatchObject({ status: "done" });
+  expect(states({ marked: 3, lost: 3, drafted: 4, approved: 1 }).get("quizfeedback")).toMatchObject({ status: "attention", reason: "1 of 4 drafts approved" });
+  expect(states({ marked: 3, lost: 3, drafted: 4, approved: 4 }).get("quizfeedback")).toMatchObject({ status: "done" });
 });
 
 test("the quiz checks open once a quiz is imported, and are done when every finding is decided", () => {
-  const checks = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: null, ...quiz } }), ready).get("quizchecks")!;
+  const checks = (quiz: Partial<Overview["quiz"]>) => moderationStates(overview([], { quiz: { imported: "done", attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, lost: 0, drafted: 0, approved: 0, problem: null, ...quiz } }), ready).get("quizchecks")!;
   expect(moderationStates(overview([]), ready).get("quizchecks")).toMatchObject({ locked: [{ text: "Import the quiz", goTo: "quiz" }] });
   expect(checks({})).toMatchObject({ status: "done", locked: null, reason: "the checks found nothing to look at" });
   expect(checks({ findings: 3 })).toMatchObject({ status: "missing", reason: "0 of 3 findings decided" });
@@ -272,12 +275,18 @@ test("the quiz checks open once a quiz is imported, and are done when every find
   expect(checks({ imported: "attention", problem: "quiz.json is not a valid record" })).toMatchObject({ status: "attention", reason: "quiz.json is not a valid record", locked: null });
 });
 
-test("a quiz is not done until its report is exported and still current", () => {
-  const imported = { imported: "done" as const, attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: null };
-  const report = (quizReport: Overview["quizReport"]) => moderationStates(overview([], { request: { module: null, programme: null, cohortSize: null, kind: "quiz" }, quiz: imported, quizReport }), ready).get("quizreport");
-  expect(report("none")).toMatchObject({ status: "missing", required: true });
-  expect(report("stale")).toMatchObject({ status: "attention" });
-  expect(report("current")).toMatchObject({ status: "done" });
+test("a quiz's report step is done once the judgement is recorded; its export step, once everything is written and still current", () => {
+  const imported = { imported: "done" as const, attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, lost: 0, drafted: 0, approved: 0, problem: null };
+  const states = (fields: Partial<Overview>) => moderationStates(overview([], { request: { module: null, programme: null, cohortSize: null, kind: "quiz" }, quiz: imported, ...fields }), ready);
+  expect(states({ quizJudged: false }).get("quizreport")).toMatchObject({ status: "missing", required: true });
+  expect(states({ quizJudged: true }).get("quizreport")).toMatchObject({ status: "done" });
+  const exported = (quizReport: Overview["quizReport"], quizMarksExport: Overview["quizMarksExport"] = "nothing", quizSheets: Overview["quizSheets"] = "none") => states({ quizReport, quizMarksExport, quizSheets }).get("quizexport");
+  expect(exported("none")).toMatchObject({ status: "missing", required: true });
+  expect(exported("stale")).toMatchObject({ status: "attention" });
+  expect(exported("current")).toMatchObject({ status: "done" });
+  expect(exported("current", "stale")).toMatchObject({ status: "attention" }); // marks given since the tables were written
+  expect(exported("current", "current", "stale")).toMatchObject({ status: "attention" });
+  expect(exported("current", "none")).toMatchObject({ status: "attention", reason: expect.stringContaining("the marks tables") });
 });
 
 test("an online quiz hides the written-work steps, written work hides the quiz steps, and a request not yet recorded hides neither", () => {
@@ -285,7 +294,7 @@ test("an online quiz hides the written-work steps, written work hides the quiz s
   const quiz = moderationStates(overview([], { request: { module: null, programme: null, cohortSize: null, kind: "quiz" } }), ready);
   expect(hidden(quiz)).toEqual(["originals", "marking", "reading", "review", "export"]);
   const written = moderationStates(overview([]), ready);
-  expect(hidden(written)).toEqual(["quiz", "quizchecks", "quizreport", "quizai", "quizmarking", "quizfeedback"]);
+  expect(hidden(written)).toEqual(["quiz", "quizchecks", "quizreport", "quizexport", "quizai", "quizmarking", "quizfeedback"]);
   expect(hidden(moderationStates(overview([], { request: null }), ready))).toEqual([]);
 });
 
@@ -296,6 +305,35 @@ test("marking a quiz shows the quiz's tabs and not the cohort's written-work ste
   expect(quiz.get("quiz")!.required).toBe(true);
   expect(quiz.get("quizmarking")!.required).toBe(true);
   const written = markingStates(overview([], { request: null, kind: "written" }), { title: "Coursework" } as never, null);
-  expect(hidden(written)).toEqual(["quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback"]);
-  expect(hidden(markingStates(overview([], { request: null, kind: null }), null, null))).toEqual([]);
+  expect(hidden(written)).toEqual(["quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "quizexport"]);
+  // Until the kind is said, only the steps every kind shares show.
+  const unsaid = markingStates(overview([], { request: null, kind: null }), null, null);
+  expect([...unsaid].filter(([, s]) => !s.hidden).map(([id]) => id)).toEqual(["overview", "assessment", "rubric", "brief"]);
+});
+
+test("a quiz marked is exported when the marks tables and the sheets are both written and current, and the feedback and export steps are required", () => {
+  const imported = { imported: "done" as const, attempts: 12, questions: 8, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 10, marked: 10, lost: 10, drafted: 10, approved: 10, problem: null };
+  const states = (fields: Partial<Overview>) => markingStates(overview([], { request: null, kind: "quiz", quiz: imported, ...fields }), { title: "Test" } as never, null);
+  for (const id of ["quiz", "quizchecks", "quizmarking", "quizfeedback", "quizexport"] as const) expect(states({}).get(id)!.required).toBe(true);
+  expect(states({}).get("quizai")!.required).not.toBe(true);
+  expect(states({ quizMarksExport: "none", quizSheets: "none" }).get("quizexport")).toMatchObject({ status: "missing" });
+  expect(states({ quizMarksExport: "current", quizSheets: "none" }).get("quizexport")).toMatchObject({ status: "attention" });
+  expect(states({ quizMarksExport: "current", quizSheets: "current" }).get("quizexport")).toMatchObject({ status: "done" });
+  expect(states({ quizMarksExport: "current", quizSheets: "stale" }).get("quizexport")).toMatchObject({ status: "attention" });
+});
+
+test("a quiz's tabs are numbered from 1, and any other assessment numbers its steps after the overview", () => {
+  const ids = (entries: NavEntry[]) => [...stepNumbers(entries)].map(([id, n]) => `${n}:${id}`);
+  expect(ids(MARKING_STEPS.filter((e) => "step" in e || e.tabs))).toEqual(["1:quiz", "2:quizchecks", "3:quizai", "4:quizmarking", "5:quizfeedback", "6:quizexport"]);
+  const written = MARKING_STEPS.flatMap((e): NavEntry[] => ("step" in e ? [e] : e.tabs ? [] : [e]));
+  expect(ids(written)[0]).toBe("1:assessment");
+  expect(ids(written).at(-1)).toMatch(/:export$/);
+});
+
+test("feedback is done when every response is marked and none lost marks, since there is none to write", () => {
+  const quiz = { imported: "done" as const, attempts: 3, questions: 2, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 6, marked: 6, lost: 0, drafted: 0, approved: 0, problem: null };
+  const feedback = (fields: Partial<typeof quiz>) => markingStates(overview([], { request: null, kind: "quiz", quiz: { ...quiz, ...fields } }), { title: "Test" } as never, null).get("quizfeedback");
+  expect(feedback({})).toMatchObject({ status: "done" });
+  expect(feedback({ lost: 2 })).toMatchObject({ status: "missing", reason: "no feedback drafted yet" });
+  expect(feedback({ marked: 4 })).toMatchObject({ status: "missing" }); // not every response is marked yet
 });
