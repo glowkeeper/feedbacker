@@ -11,6 +11,8 @@ import {
   type QuizTextStatus,
   quizTextState,
   quizReportState,
+  quizMarksState,
+  quizSheetsState,
   BRIEF,
   QUIZ,
   loadNoRubric,
@@ -85,6 +87,9 @@ export interface Overview {
   kind: AssessmentKind | null;
   noRubric: boolean; // a quiz was said to have had no rubric
   quizReport: "none" | "current" | "stale" | null; // whether the quiz report is exported, and still matches the workspace; null with no quiz
+  quizJudged: boolean; // whether the moderator's judgement of the marks and the feedback is recorded
+  quizMarksExport: "nothing" | "none" | "current" | "stale" | null; // whether the educator's marks are exported and still match the marks; "nothing" when none are given; null with no quiz
+  quizSheets: "none" | "current" | "stale" | null; // whether the students' sheets are exported and still match; null with no quiz
   quizText: QuizTextStatus | null; // whether the educator has approved the quiz's anonymised text, and it still stands; null with no quiz
   submissions: SubmissionRow[];
   problem: string | null;
@@ -93,7 +98,7 @@ export interface Overview {
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export async function loadOverview(ws: Workspace): Promise<Overview> {
-  const overview: Overview = { request: null, rubric: "missing", criteria: 0, rubricProblem: null, brief: { imported: "missing", approved: "missing", problem: null }, quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: null }, kind: null, noRubric: false, quizReport: null, quizText: null, submissions: [], problem: null };
+  const overview: Overview = { request: null, rubric: "missing", criteria: 0, rubricProblem: null, brief: { imported: "missing", approved: "missing", problem: null }, quiz: { imported: "missing", attempts: 0, questions: 0, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: null }, kind: null, noRubric: false, quizReport: null, quizJudged: false, quizMarksExport: null, quizSheets: null, quizText: null, submissions: [], problem: null };
   let rubric: Rubric | null = null;
   if (await ws.exists(RUBRIC)) {
     try {
@@ -116,10 +121,13 @@ export async function loadOverview(ws: Workspace): Promise<Overview> {
   overview.noRubric = (await loadNoRubric(ws)) !== null && !(await ws.exists(RUBRIC)); // said of the assessment, so it stands before a quiz is imported
   if (await ws.exists(QUIZ)) {
     try {
-      const { quiz, attempts, checks, decisions, equivalences, equivalencesAsked } = await loadCheckedQuiz(ws);
+      const { quiz, attempts, checks, decisions, equivalences, equivalencesAsked, recommendations } = await loadCheckedQuiz(ws);
       const [marks, feedback] = await Promise.all([educatorMarks(ws, quiz), feedbackOf(ws, quiz)]);
       overview.quizText = (await quizTextState(ws))?.status ?? null;
       overview.quizReport = await quizReportState(ws);
+      overview.quizJudged = Boolean(recommendations?.marks_agreement && recommendations?.feedback_agreement);
+      overview.quizMarksExport = await quizMarksState(ws);
+      overview.quizSheets = await quizSheetsState(ws);
       overview.quiz = { imported: "done", attempts: attempts.length, questions: quiz.questions.length, findings: checks.findings.length, decided: checks.findings.filter((f) => decisions.has(f.id)).length, asked: equivalencesAsked, suggestions: equivalences.length, suggestionsDecided: equivalences.filter((e) => decisions.has(e.id)).length, responses: attempts.reduce((n, a) => n + a.responses.length, 0), marked: marks.length, drafted: feedback.length, approved: feedback.filter((f) => f.approved).length, problem: null };
     } catch (err) {
       overview.quiz = { imported: "attention", attempts: 0, questions: 0, findings: 0, decided: 0, asked: false, suggestions: 0, suggestionsDecided: 0, responses: 0, marked: 0, drafted: 0, approved: 0, problem: message(err) };

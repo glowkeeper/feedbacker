@@ -313,6 +313,8 @@ function typeOf(seen: { truefalse: boolean; options: boolean; several: boolean; 
   return seen.answered ? "short_answer" : "other";
 }
 
+/** Moodle's state for an answer that waits for a person to mark it. */
+const AWAITS_MARKING = /needs? grading|requires? grading/i;
 const INFO = /^Question (\d+) (.*?)\s*(?:Mark ([\d.]+) out of|Marked out of) ([\d.]+)/;
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -415,7 +417,7 @@ function settle(body: Body, response: string | null, state: string): { type: Que
   if (type === "other") {
     if (body.wordCount) return { type: "essay", text };
     if (response) return { type: "fill_blanks", text: sentenceOf(text) }; // an answer, no key, no options, no word count: words dropped into gaps
-    if (state === "Complete" || /needs? grading|requires? grading/i.test(state)) return { type: "essay", text }; // manually graded, and left empty
+    if (state === "Complete" || AWAITS_MARKING.test(state)) return { type: "essay", text }; // manually graded, and left empty
   }
   return { type, text };
 }
@@ -739,7 +741,8 @@ function buildQuestion(s: Seen, number: number, id: string, groupCount: number, 
 }
 
 /** The questions' marks against the grade Moodle reports, scaled when the quiz is reported out of something else. */
-function checkTotal(a: ParsedAttempt, responses: { question_id: string; mark: number | null }[], maxOf: Map<string, number>, warn: Warn) {
+function checkTotal(a: ParsedAttempt, responses: { question_id: string; mark: number | null; state: string | null }[], maxOf: Map<string, number>, warn: Warn) {
+  if (responses.some((r) => r.mark === null && AWAITS_MARKING.test(r.state ?? ""))) return; // part of it is still to be marked, so there is no total yet
   if (a.reported_grade === null || a.reported_max_grade === null) return warn(a.submission_id, "no grade was reported on the cover");
   const sum = responses.reduce((t, r) => t + (r.mark ?? 0), 0);
   const outOf = responses.reduce((t, r) => t + (maxOf.get(r.question_id) ?? 0), 0);
@@ -758,7 +761,7 @@ function buildAttempt(a: ParsedAttempt, quiz: Quiz, groupId: string | null, ques
       continue;
     }
     taken.add(id);
-    if (q.mark === null && q.state !== "Not answered") warn(a.submission_id, `question ${q.position} has no mark recorded`);
+    if (q.mark === null && q.state !== "Not answered" && !AWAITS_MARKING.test(q.state ?? "")) warn(a.submission_id, `question ${q.position} has no mark recorded`);
     responses.push({
       question_id: id,
       position: q.position,

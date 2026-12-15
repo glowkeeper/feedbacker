@@ -20,7 +20,9 @@
   let comments = $state("");
   let commentsRead = false; // the saved comments fill the box once; after that the box holds what is being typed
   let drafts: Record<string, { mark: string; reason: string }> = $state({}); // a proposed mark and its reason, for each response, as typed
-  let own = $state(false); // whether the checks are over the educator's own marks, in place of the original marker's
+  const marking = $derived(workspace.manifest.workspace_type === "marking"); // marking a quiz: there is no other marker's work to check, only your own
+  let ownChosen = $state(false);
+  const own = $derived(marking || ownChosen); // whether the checks are over the educator's own marks, in place of the original marker's
   let screen: StepScreen;
 
   let reads = 0; // the latest read is the one shown, whatever order they finish in
@@ -104,14 +106,22 @@
 
 </script>
 
-<StepScreen bind:this={screen} title="Checks on the quiz's marking" {step} optional recorded={view !== null} complete={everyDecided}>
+<StepScreen bind:this={screen} title="Checks on the quiz's marking" {step} optional recorded={view !== null} complete={marking || everyDecided}>
   {#snippet how()}
+    {#if marking}
+      <p>
+        These checks look across the whole cohort, question by question, at the marks you have given. They find equal answers that earned different marks, and answers that
+        match the key but lost marks. They are for you to read and to put right as you mark: change a mark on the Marking tab and the finding goes. Nothing here is decided or
+        reported, and none of it is needed before you give feedback.
+      </p>
+    {:else}
     <p>
       The checks look across the whole cohort, question by question, at the marks the original marker gave. They find equal answers that earned different marks, and answers that
       match the key but lost marks. Nothing here changes a mark: a finding is only a place to look. Accept a finding you agree is a fault, or reject it; for each response in
       an accepted finding you can recommend the mark it should have had, with your reason. The report lists your recommendations beside how the marks fell, and says so plainly:
       they are recommendations, not amendments. Your own comments on how the quiz is designed go in the report in your words.
     </p>
+    {/if}
   {/snippet}
   {#snippet messages()}
     <Status message={asDone(message)} />
@@ -131,11 +141,11 @@
   {/snippet}
   {#snippet work()}
     {#if view}
-      {#if view.ownMarks || own}
+      {#if !marking && (view.ownMarks || own)}
         <fieldset class="group">
           <legend>Which marks to check</legend>
-          <label class="check"><input type="radio" name="whose" checked={!own} onchange={() => ((own = false), (current = 0))} /> The original marker's marks</label>
-          <label class="check"><input type="radio" name="whose" checked={own} onchange={() => ((own = true), (current = 0))} /> My own marks</label>
+          <label class="check"><input type="radio" name="whose" checked={!own} onchange={() => ((ownChosen = false), (current = 0))} /> The original marker's marks</label>
+          <label class="check"><input type="radio" name="whose" checked={own} onchange={() => ((ownChosen = true), (current = 0))} /> My own marks</label>
         </fieldset>
         {#if own}
           <p>

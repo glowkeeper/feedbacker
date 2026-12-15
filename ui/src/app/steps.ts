@@ -10,7 +10,7 @@ import { loadAssessment, type AssessmentDetails, type AssessmentKind, type Recor
 import { loadExportState } from "./exportStep.ts";
 import { loadOverview, type Overview, type Step } from "./overview.ts";
 
-export type StepId = "overview" | "request" | "assessment" | "cohort" | "rubric" | "brief" | "quiz" | "quizchecks" | "quizai" | "quizmarking" | "quizfeedback" | "quizreport" | "originals" | "marking" | "anonymisation" | "reading" | "review" | "mark" | "feedback" | "export";
+export type StepId = "overview" | "request" | "assessment" | "cohort" | "rubric" | "brief" | "quiz" | "quizchecks" | "quizai" | "quizmarking" | "quizfeedback" | "quizreport" | "quizexport" | "originals" | "marking" | "anonymisation" | "reading" | "review" | "mark" | "feedback" | "export";
 
 export interface StepDef {
   id: StepId;
@@ -45,6 +45,7 @@ export const MODERATION_STEPS: NavEntry[] = [
       { id: "quizmarking", label: "Quiz marking", tab: "Marking", heading: "Marking the quiz", optional: true },
       { id: "quizfeedback", label: "Quiz feedback", tab: "Feedback", heading: "Feedback on the quiz", optional: true },
       { id: "quizreport", label: "Quiz report", tab: "Report", heading: "The report on the quiz's marking", optional: true },
+      { id: "quizexport", label: "Quiz export", tab: "Export", heading: "Export the quiz's marks and feedback", optional: true },
     ],
   },
   {
@@ -143,10 +144,12 @@ function quizState(o: Overview): StepState {
 }
 
 /** The checks on a quiz's marking: they open once a quiz is imported, and are done when each finding has been decided (or there are none). */
-function quizChecksState(o: Overview): StepState {
-  const { imported, findings, decided } = o.quiz;
+function quizChecksState(o: Overview, marking = false): StepState {
+  const { imported, findings, decided, marked } = o.quiz;
   if (imported === "attention") return { status: "attention", reason: o.quiz.problem, locked: null };
   if (imported !== "done") return { status: "missing", reason: null, locked: [{ text: "Import the quiz", goTo: "quiz" }] };
+  // Marking a quiz: the checks are over your own marks, to read as you go, so nothing is waiting to be decided.
+  if (marking) return marked ? { status: "done", reason: "over your own marks, to read as you mark", locked: null } : { status: "missing", reason: null, locked: [{ text: "Mark some responses", goTo: "quizmarking" }] };
   if (!findings) return { status: "done", reason: "the checks found nothing to look at", locked: null };
   return { status: decided === findings ? "done" : decided ? "attention" : "missing", reason: `${decided} of ${plural(findings, "finding", "findings")} decided`, locked: null };
 }
@@ -161,13 +164,33 @@ function quizAiState(o: Overview): StepState {
   return { status: suggestionsDecided === suggestions ? "done" : suggestionsDecided ? "attention" : "missing", reason: `${suggestionsDecided} of ${plural(suggestions, "suggestion", "suggestions")} of equal credit decided`, locked: null };
 }
 
-/** The quiz report: done once it is exported and still matches the workspace, so the quiz is not finished while its report is unwritten or out of date. */
+/** The quiz report, which the moderator's judgement heads: done once both judgements are recorded. The report is written on the export step. */
 function quizReportStepState(o: Overview): StepState {
   if (o.quiz.imported === "attention") return { status: "attention", reason: o.quiz.problem, locked: null };
   if (o.quiz.imported !== "done") return { status: "missing", reason: null, locked: [{ text: "Import the quiz", goTo: "quiz" }] };
-  if (o.quizReport === "current") return { status: "done", reason: "exported, and up to date", locked: null };
-  if (o.quizReport === "stale") return { status: "attention", reason: "the exported report is out of date: the marks or decisions have changed since", locked: null };
-  return { status: "missing", reason: "not exported yet", locked: null };
+  return o.quizJudged ? { status: "done", reason: "your judgement of the marks and the feedback is recorded", locked: null } : { status: "missing", reason: "your judgement of the marks and of the feedback is not recorded yet", locked: null };
+}
+
+type Written = "nothing" | "none" | "current" | "stale" | null;
+
+/**
+ * The last step of a quiz: everything leaves the workspace here. Marking, it is the marks tables and the students' sheets;
+ * moderating, the report and the marks tables (when the educator gave marks), and the sheets if any were written. Done when
+ * each is written and still matches the workspace.
+ */
+function quizExportState(o: Overview, marking: boolean): StepState {
+  if (o.quiz.imported === "attention") return { status: "attention", reason: o.quiz.problem, locked: null };
+  if (o.quiz.imported !== "done") return { status: "missing", reason: null, locked: [{ text: "Import the quiz", goTo: "quiz" }] };
+  const parts: [string, Written][] = marking
+    ? [["the marks tables", o.quizMarksExport === "nothing" ? "none" : o.quizMarksExport], ["the student sheets", o.quizSheets]]
+    : [["the report", o.quizReport], ["the marks tables", o.quizMarksExport], ["the student sheets", o.quizSheets === "none" ? "nothing" : o.quizSheets]];
+  const needed = parts.filter(([, state]) => state !== "nothing");
+  const stale = needed.filter(([, state]) => state === "stale").map(([name]) => name);
+  const missing = needed.filter(([, state]) => state !== "stale" && state !== "current").map(([name]) => name);
+  const sayList = (names: string[]) => names.join(" and ");
+  if (stale.length) return { status: "attention", reason: `${sayList(stale)} out of date: the marks or decisions have changed since${missing.length ? `; ${sayList(missing)} not written yet` : ""}`, locked: null };
+  if (missing.length) return { status: missing.length === needed.length ? "missing" : "attention", reason: `${sayList(missing)} not written yet`, locked: null };
+  return { status: "done", reason: `${sayList(needed.map(([name]) => name))} written, and up to date`, locked: null };
 }
 
 /** Marking a quiz: it opens once a quiz is imported, and is done when every response has the educator's mark. */
@@ -238,6 +261,7 @@ export function moderationStates(o: Overview, readiness: Readiness): Map<StepId,
     ["quiz", quizState(o)],
     ["quizchecks", quizChecksState(o)],
     ["quizreport", quizReportStepState(o)],
+    ["quizexport", quizExportState(o, false)],
     ["quizai", quizAiState(o)],
     ["quizmarking", quizMarkingState(o)],
     ["quizfeedback", quizFeedbackState(o)],
@@ -268,13 +292,13 @@ export function moderationStates(o: Overview, readiness: Readiness): Map<StepId,
   // A quiz may have had no rubric: saying so settles the rubric step, with the reason as the step's own words.
   if (o.kind === "quiz" && o.rubric === "missing") states.set("rubric", open(o.noRubric ? "done" : "missing", o.noRubric ? "no rubric was supplied for the quiz, and the report says so" : "no rubric saved; if the quiz had none, tick that no rubric was supplied"));
   // For an online quiz, importing it and checking it are the work itself, not extras.
-  if (o.request?.kind === "quiz") for (const id of ["quiz", "quizchecks", "quizreport"] as StepId[]) states.set(id, { ...states.get(id)!, required: true });
+  if (o.request?.kind === "quiz") for (const id of ["quiz", "quizchecks", "quizreport", "quizexport"] as StepId[]) states.set(id, { ...states.get(id)!, required: true });
   if (o.request) for (const [id, state] of states) if (!KIND_STEPS[o.request.kind].has(id)) states.set(id, { ...state, hidden: true });
   return states;
 }
 
 /** The steps each kind of assessment uses, of those a moderation workspace has: a new kind is a new entry here. */
-const QUIZ_STEPS: StepId[] = ["quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "quizreport"];
+const QUIZ_STEPS: StepId[] = ["quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "quizreport", "quizexport"];
 const WRITTEN_STEPS: StepId[] = ["originals", "marking", "reading", "review", "export"];
 const SHARED_STEPS: StepId[] = ["overview", "request", "rubric", "brief", "anonymisation"];
 const KIND_STEPS: Record<AssessmentKind, Set<StepId>> = {
@@ -322,6 +346,7 @@ export const MARKING_STEPS: NavEntry[] = [
       { id: "quizai", label: "Quiz and the AI", tab: "The AI", heading: "Asking the AI about the quiz", optional: true },
       { id: "quizmarking", label: "Quiz marking", tab: "Marking", heading: "Marking the quiz", optional: true },
       { id: "quizfeedback", label: "Quiz feedback", tab: "Feedback", heading: "Feedback on the quiz", optional: true },
+      { id: "quizexport", label: "Quiz export", tab: "Export", heading: "Export the quiz's marks and feedback", optional: true },
     ],
   },
   { step: { id: "cohort", label: "Submissions", heading: "The cohort's submissions" } },
@@ -419,10 +444,11 @@ export function markingStates(o: Overview, assessment: AssessmentDetails | null,
     ["assessment", open(assessmentProblem ? "attention" : assessment ? "done" : "missing", assessmentProblem ?? (assessment ? assessment.title : "no assessment recorded yet"))],
     ["rubric", shared.get("rubric")!],
     ["quiz", quizState(o)],
-    ["quizchecks", quizChecksState(o)],
+    ["quizchecks", quizChecksState(o, true)],
     ["quizai", quizAiState(o)],
     ["quizmarking", quizMarkingState(o)],
     ["quizfeedback", quizFeedbackState(o)],
+    ["quizexport", quizExportState(o, true)],
     ["brief", o.brief.imported === "missing" ? open("missing", "no brief imported; it is optional, but the AI's suggestions use it") : shared.get("brief")!],
     ["cohort", cohort],
     ["anonymisation", anonymisation],
@@ -432,15 +458,20 @@ export function markingStates(o: Overview, assessment: AssessmentDetails | null,
     ["export", exportState],
   ]);
   // What is being marked decides the steps: a quiz is marked in its own tabs, so the cohort's written-work steps go, and the other way round.
-  if (o.kind === "quiz") for (const id of ["quiz", "quizmarking"] as StepId[]) states.set(id, { ...states.get(id)!, required: true });
-  if (o.kind) for (const [id, state] of states) if (!MARKING_KIND_STEPS[o.kind].has(id)) states.set(id, { ...state, hidden: true });
+  if (o.kind === "quiz") for (const id of ["quiz", "quizchecks", "quizmarking", "quizfeedback", "quizexport"] as StepId[]) states.set(id, { ...states.get(id)!, required: true });
+  // Until the assessment says what kind it is, only the steps every kind shares show: the kind is the first thing to say.
+  const shown = o.kind ? MARKING_KIND_STEPS[o.kind] : MARKING_BEFORE_KIND;
+  for (const [id, state] of states) if (!shown.has(id)) states.set(id, { ...state, hidden: true });
   return states;
 }
+
+/** The steps a marking workspace shows before it knows what kind of assessment it is. */
+const MARKING_BEFORE_KIND = new Set<StepId>(["overview", "assessment", "rubric", "brief"]);
 
 /** The steps each kind of assessment uses in a marking workspace: a new kind is a new entry here. */
 const MARKING_KIND_STEPS: Record<AssessmentKind, Set<StepId>> = {
   written: new Set<StepId>(["overview", "assessment", "rubric", "brief", "cohort", "anonymisation", "reading", "mark", "feedback", "export"]),
-  quiz: new Set<StepId>(["overview", "assessment", "rubric", "brief", "quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "anonymisation"]),
+  quiz: new Set<StepId>(["overview", "assessment", "rubric", "brief", "quiz", "quizchecks", "quizai", "quizmarking", "quizfeedback", "quizexport", "anonymisation"]),
 };
 
 export const MARKING: Navigation = {
@@ -483,4 +514,14 @@ export function progressOf(entries: NavEntry[], states: Map<StepId, StepState>):
 export function progressText(p: Progress): string {
   if (!p.next) return `All ${p.total} steps done.`;
   return `${p.done} of ${p.total} steps done. Next: ${p.next.heading}${p.next.reason ? `: ${p.next.reason}` : ""}.`;
+}
+
+/**
+ * The number each step has in its navigation, so the work reads as a sequence. A quiz is worked through in its tabs, so only
+ * the tabs are numbered, from 1; any other assessment numbers each of its steps after the overview.
+ */
+export function stepNumbers(entries: NavEntry[]): Map<StepId, number> {
+  const tabs = entries.find((e): e is Extract<NavEntry, { group: string }> => "group" in e && e.tabs === true);
+  const steps = tabs ? tabs.steps : stepList(entries).filter((s) => s.id !== "overview");
+  return new Map(steps.map((s, i) => [s.id, i + 1]));
 }

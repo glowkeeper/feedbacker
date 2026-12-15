@@ -6,6 +6,9 @@
  * read. Run `node scripts/quiz/make_moodle_quiz.ts` to rebuild the PDFs
  * (needs a local Chrome); they are committed so tests need no browser.
  *
+ * With `--unmarked` it builds the same attempts as they arrive before any marking by hand: closed questions carry
+ * Moodle's automatic marks, typed answers and essays "Requires grading" with no mark, and the grade is "Not yet graded".
+ *
  * The set has deliberate faults, listed in `planted.json`, for the checks that
  * come later to find: equal answers marked differently, a correct answer
  * that lost its marks, a total that does not add up.
@@ -28,6 +31,9 @@ interface Family {
   version: Record<"a" | "b", number>;
 }
 
+const UNMARKED = process.argv.includes("--unmarked");
+/** Left for a person to mark when the attempts are printed before marking. */
+const awaitsMarking = (f: Family) => UNMARKED && (f.kind === "short_answer" || f.kind === "essay");
 const MAX = 5;
 const TITLE = (g: "a" | "b") => (g === "a" ? "Group 1 - Tuesday" : "Group 2 - Wednesday");
 const QUIZ = (g: "a" | "b") => `In-Class Test - Week 4 - GRW1010 - Spring 2027 - ${TITLE(g)}`;
@@ -79,6 +85,17 @@ const STUDENTS: Student[] = [
 /** Answers that are the same but for capitals, spaces and a full stop at the end. */
 const normal = (answer: string) => answer.trim().toLowerCase().replace(/\.$/, "");
 
+/** What Moodle gives a closed question by itself: all or nothing for one answer, a half for each right pick and minus a half for each wrong one for several. */
+function automaticMark(f: Family, answer: string): number {
+  if (!answer) return 0;
+  if (f.kind !== "multiple_answer") return normal(answer) === normal(f.key) ? MAX : 0;
+  const key = f.key.split(",").map(normal);
+  const picks = answer.split(";").map(normal);
+  const net = picks.reduce((t, p) => t + (key.includes(p) ? MAX / 2 : -MAX / 2), 0);
+  return Math.min(MAX, Math.max(0, net));
+}
+if (UNMARKED) for (const s of STUDENTS) s.rows = s.rows.map((row, i) => (awaitsMarking(FAMILIES[i]) ? row : [row[0], automaticMark(FAMILIES[i], row[0]), row[2]]));
+
 /** The students who met the same question: both groups if the wording is the same, else each group on its own. */
 const askedTogether = (f: Family): ("a" | "b")[][] => (f.text.a === f.text.b ? [["a", "b"]] : [["a"], ["b"]]);
 
@@ -124,10 +141,12 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
 const clock = (m: number) => `${pad2(16 + Math.floor(m / 60))}:${pad2(m % 60)}:${pad2((m * 7) % 60)}`;
 
 function history(f: Family, answer: string, mark: number, comment: string | undefined, offset: number): string {
-  const manual = f.kind === "essay" || f.kind === "short_answer";
+  const manual = (f.kind === "essay" || f.kind === "short_answer") && !UNMARKED;
+  const waiting = awaitsMarking(f) && answer;
   const rows: [string, string, string][] = [["Started", "Not yet answered", ""]];
   if (answer) rows.push([`Saved: ${answer}`, "Answer saved", ""]);
-  rows.push(["Attempt finished", f.kind === "essay" ? "Complete" : stateOf(answer, mark), f.kind === "essay" ? "" : num(mark)]);
+  if (waiting) rows.push(["Attempt finished", "Requires grading", ""]);
+  else rows.push(["Attempt finished", f.kind === "essay" ? "Complete" : stateOf(answer, mark), f.kind === "essay" ? "" : num(mark)]);
   if (manual && comment) rows.push([`Manually graded ${mark} with comment: ${comment} A. Marker`, stateOf(answer, mark), num(mark)]);
   const body = rows
     .map(([action, state, marks], i) => {
@@ -142,8 +161,10 @@ function question(student: Student, f: Family, row: Row, n: number): string {
   const [answer, mark, comment] = row;
   const g = student.group;
   const essay = f.kind === "essay";
-  const state = essay ? (answer ? "Complete" : "Not answered") : stateOf(answer, mark);
-  const info = `<div class="info"><p class="n">Question <span>${n}</span></p><p>${state}</p><p>${answer || essay ? "Mark" : "Marked"} ${answer || essay ? `${num(mark)} out of ` : "out of "}${num(MAX)}</p><p>v${f.version[g]} (latest)</p></div>`;
+  const waiting = awaitsMarking(f) && answer;
+  const state = waiting ? "Requires grading" : essay ? (answer ? "Complete" : "Not answered") : stateOf(answer, mark);
+  const marked = waiting ? "Marked out of " : `${answer || essay ? "Mark" : "Marked"} ${answer || essay ? `${num(mark)} out of ` : "out of "}`;
+  const info = `<div class="info"><p class="n">Question <span>${n}</span></p><p>${state}</p><p>${marked}${num(MAX)}</p><p>v${f.version[g]} (latest)</p></div>`;
   const options = (f.options ?? []).map((o, i) => `<p class="opt">${"abcde"[i]}. ${esc(o)}</p>`).join("");
   let content = `<p>${esc(f.text[g])}</p>`;
   if (essay && answer) content += `<p class="answer">${esc(answer)}</p><p>Word count: ${answer.split(/\s+/).length}</p>`; // the answer is printed under the question
@@ -151,9 +172,9 @@ function question(student: Student, f: Family, row: Row, n: number): string {
   if (f.kind === "multiple_choice") content += `<p>Select one:</p>${options}`;
   if (f.kind === "multiple_answer") content += `<p>Select one or more:</p>${options}`;
   if (f.kind === "short_answer" && answer) content += `<p>Answer: ${esc(answer)}</p>`;
-  if (f.kind !== "essay" && answer) content += `<p>Your answer is ${stateOf(answer, mark).toLowerCase()}.</p>`;
+  if (f.kind !== "essay" && answer && !awaitsMarking(f)) content += `<p>Your answer is ${stateOf(answer, mark).toLowerCase()}.</p>`;
   if (f.kind !== "essay") content += `<p>The correct ${f.kind === "multiple_answer" ? "answers are" : "answer is"}: ${esc(f.key)}</p>`;
-  if (comment) content += `<p>Comment:</p><p>${esc(comment)}</p>`;
+  if (comment && !UNMARKED) content += `<p>Comment:</p><p>${esc(comment)}</p>`;
   const offset = 27 + n * 4;
   return `<section class="q">${info}<div class="content">${content}${history(f, answer, mark, comment, offset)}</div></section>`;
 }
@@ -197,7 +218,7 @@ function page(student: Student, index: number): string {
       <dt style="top:18pt">Started</dt><dd style="top:18pt">Tuesday, 5 January 2027, 4:27 PM</dd>
       <dt style="top:36pt">Completed</dt><dd style="top:36pt">Tuesday, 5 January 2027, 5:07 PM</dd>
       <dt style="top:54pt">Duration</dt><dd style="top:54pt">39 mins 36 secs</dd>
-      <dt style="top:72pt">Grade</dt><dd style="top:72pt">${num(grade)} out of ${num(total)}</dd>
+      <dt style="top:72pt">Grade</dt><dd style="top:72pt">${UNMARKED ? "Not yet graded" : `${num(grade)} out of ${num(total)}`}</dd>
     </dl>
     <p style="position:absolute;left:442pt;top:140pt;margin:0">${esc(student.name)}</p>
     <input type="hidden" value="${attemptId}">
@@ -206,7 +227,7 @@ function page(student: Student, index: number): string {
 </body></html>`;
 }
 
-const out = join(dirname(fileURLToPath(import.meta.url)), "../../../fixtures/synthetic/quiz-moodle-01");
+const out = join(dirname(fileURLToPath(import.meta.url)), `../../../fixtures/synthetic/${UNMARKED ? "quiz-moodle-unmarked-01" : "quiz-moodle-01"}`);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: chromePath() });
 try {
@@ -228,5 +249,5 @@ try {
 } finally {
   await browser.close();
 }
-writeFileSync(join(out, "planted.json"), `${JSON.stringify({ note: "Invented material. Faults put in on purpose for the checks to find.", faults: plantedFaults() }, null, 2)}\n`);
+if (!UNMARKED) writeFileSync(join(out, "planted.json"), `${JSON.stringify({ note: "Invented material. Faults put in on purpose for the checks to find.", faults: plantedFaults() }, null, 2)}\n`);
 console.log(`wrote ${STUDENTS.length} attempt reviews to ${out}`);
