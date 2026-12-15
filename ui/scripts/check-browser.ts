@@ -1476,7 +1476,7 @@ try {
     await page.locator(".export-list li").first().waitFor({ timeout: 15_000 });
     const listed = await page.locator(".export-list li").allInnerTexts();
     const exportsListed =
-      listed.length === 7 && // the record and summary (3), the re-identified copy (2), and the quiz report (2)
+      listed.length === 5 && // the record and summary (3), and the re-identified copy (2)
       listed.every((l) => l.startsWith("/Users/moderator/Feedbacker/workspaces/app-check/exports/")) &&
       listed.filter((l) => l.endsWith("(a re-identified copy: it contains personal data)")).length === 2;
     await page.locator("#confirm-name").fill("app-chec");
@@ -1666,7 +1666,7 @@ try {
     await page.getByRole("heading", { name: "Marking overview" }).waitFor({ timeout: 15_000 });
     const typed = (await page.locator(".workspace-head").innerText()).startsWith("Marking workspace mark-check");
     const steps = await page.getByRole("navigation", { name: "Marking steps" }).getByRole("button").allInnerTexts();
-    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
+    const ownSteps = JSON.stringify(steps) === JSON.stringify(["Overview", "Details", "Rubric", "Brief", "Quiz", "Submissions", "Anonymisation", "AI proposals", "Marking", "Feedback", "Export"]);
     await audit("Marking overview");
     await press("Details");
     await page.getByRole("heading", { name: "The assessment" }).waitFor({ timeout: 15_000 });
