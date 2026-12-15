@@ -31,6 +31,7 @@
 
   const saveJudgement = async (event: SubmitEvent) => {
     event.preventDefault();
+    if (busy) return; // buttons stay enabled while busy, so focus isn't lost from them
     busy = true;
     problems = [];
     done = null;
@@ -61,6 +62,7 @@
 
   const exportReport = async (event: SubmitEvent) => {
     event.preventDefault();
+    if (busy) return; // buttons stay enabled while busy, so focus isn't lost from them
     busy = true;
     problems = [];
     done = null;

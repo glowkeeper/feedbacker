@@ -20,7 +20,7 @@ import { identifierMatches } from "./identifiers.ts";
 import { AnswerEquivalence, EquivalenceEvidence, type ModelCall, type Quiz, type QuizAttempt, type QuizQuestion, type QuestionType } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
 import { normalAnswer } from "./quizChecks.ts";
-import { type AskInput, modelCallProvenance, mostGiven, planAsks, questionLines, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
+import { type AskInput, modelCallProvenance, mostGiven, planAsks, noWebAddresses, questionLines, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
 import { keepSuggestions } from "./quizStore.ts";
 import { type ProxyResponse, type ReadingProxy, type ReadingRequest } from "./reading.ts";
 import { sha256Text } from "./text.ts";
@@ -83,7 +83,7 @@ const ANSWERS_HEADING = "The key, and the distinct answers students gave:";
 
 /** The question's own words, and its key. */
 const questionText = (q: QuizQuestion) =>
-  [...questionLines(q), `How partial credit is given: ${q.scheme?.trim() || "(not given)"}`, "", ANSWERS_HEADING, `${KEY_REF}: ${q.key!.trim()}`].join("\n");
+  [...questionLines(q), `How partial credit is given: ${noWebAddresses(q.scheme?.trim() || "(not given)")}`, "", ANSWERS_HEADING, `${KEY_REF}: ${noWebAddresses(q.key!.trim())}`].join("\n");
 
 interface Distinct {
   text: string;
@@ -109,7 +109,7 @@ function buildAsk(q: QuizQuestion, responses: string[], redact: (text: string) =
   if (!distinct.length) return null;
   const { kept, left_out } = mostGiven(distinct);
   const given: SentAnswer[] = kept.map(([normal, d], i) => ({ ref: `A${i + 1}`, normal, sent: redact(d.text) }));
-  const answers: SentAnswer[] = [{ ref: KEY_REF, normal: null, sent: q.key!.trim() }, ...given];
+  const answers: SentAnswer[] = [{ ref: KEY_REF, normal: null, sent: noWebAddresses(q.key!.trim()) }, ...given];
   const question_text = questionText(q);
   const answers_text = given.map((a) => `${a.ref}: ${a.sent}`).join("\n");
   const text = `${question_text}\n${answers_text}`;

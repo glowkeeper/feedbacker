@@ -133,12 +133,14 @@ test("the report lists the same wrong answer given by two or more students, from
 test("a web address in a question's wording is sent as a placeholder, not refused", async () => {
   const quiz = (await loadCheckedQuiz(ws)).quiz;
   quiz.questions[0].text += " Visit https://example.com/page first.";
+  quiz.questions[0].key = `${quiz.questions[0].key} https://key.example/page`;
   await ws.writeJson("quiz.json", quiz);
   await approveQuizText(ws);
   const plan = await planEqualCredit(ws, client);
   const ask = plan.asks.find((x) => x.question_number === quiz.questions[0].number)!;
   expect(ask.question_text).toContain("[web address]");
   expect(ask.question_text).not.toContain("example.com");
+  expect(ask.question_text).not.toContain("key.example");
 });
 
 test("the report gives grade bands, the students whose total changes, each group, the marker's comments and the moderator's judgement", async () => {

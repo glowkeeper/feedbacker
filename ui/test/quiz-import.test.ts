@@ -148,7 +148,7 @@ describe("a cohort", () => {
     expect(quiz.questions.map((q) => q.text)).toEqual(["The ____ is the computing component that performs arithmetic and logical operations in the model."]);
   });
 
-  test("a question's pictures are kept once, from the first attempt that showed them", () => {
+  test("a question's pictures are kept once, however many attempts showed them", () => {
     const bytes = new Uint8Array([1, 2, 3]);
     const figure = { bytes, sha256: "a".repeat(64), width: 10, height: 8 };
     const question = (figures: (typeof figure)[]) => ({ position: 1, page: 2, text: "Look at the diagram. What is it?", inline: false, type: "short_answer" as const, options: [], key: "tree", response: "tree", state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [], figures });
@@ -156,9 +156,21 @@ describe("a cohort", () => {
       submission_id: id, attempt_ref: null, sha256: id.padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null,
       raw_grade: null, reported_grade: 5, reported_max_grade: 5, questions: [question(figures)], warnings: [],
     });
-    const { quiz, figureFiles } = assembleQuiz([attempt("a1", []), attempt("a2", [figure]), attempt("a3", [figure])], { quizId: "q", actor });
+    const { quiz, figureFiles } = assembleQuiz([attempt("a1", [figure]), attempt("a2", [figure]), attempt("a3", [figure])], { quizId: "q", actor });
     expect(quiz.questions[0].figures).toEqual([{ sha256: "a".repeat(64), width: 10, height: 8 }]);
     expect([...figureFiles.keys()]).toEqual(["a".repeat(64)]);
+  });
+
+  test("two questions with the same wording but different diagrams are two questions", () => {
+    const fig = (c: string) => ({ bytes: new Uint8Array([1]), sha256: c.repeat(64), width: 5, height: 5 });
+    const question = (figures: ReturnType<typeof fig>[]) => ({ position: 1, page: 2, text: "Look at the diagram. What is it?", inline: false, type: "short_answer" as const, options: [], key: "tree", response: "tree", state: "Correct", mark: 5, raw_mark: "5.0 out of 5.0", max_mark: 5, comment: null, history: [], figures });
+    const attempt = (id: string, figures: ReturnType<typeof fig>[]): ParsedAttempt => ({
+      submission_id: id, attempt_ref: null, sha256: id.padEnd(64, "0"), quiz_title: "Quiz", group_label: null, raw_started: null, raw_completed: null, duration_seconds: null,
+      raw_grade: null, reported_grade: 5, reported_max_grade: 5, questions: [question(figures)], warnings: [],
+    });
+    const { quiz } = assembleQuiz([attempt("a1", [fig("a")]), attempt("a2", [fig("b")])], { quizId: "q", actor });
+    expect(quiz.questions).toHaveLength(2);
+    expect(quiz.questions.map((q) => q.figures[0].sha256).sort()).toEqual(["a".repeat(64), "b".repeat(64)]);
   });
 
   test("the blank is shown even when the first student to be read gave no answer", () => {

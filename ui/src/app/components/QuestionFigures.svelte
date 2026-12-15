@@ -30,6 +30,6 @@
 
 {#each urls as url, i (url)}
   <figure class="question-figure">
-    <img src={url} alt={`Picture ${i + 1} in the question`} />
+    <img src={url} alt={`Picture ${i + 1} of ${urls.length} in the question. The source gives no description of it, so it is not described here: see the original attempt review.`} />
   </figure>
 {/each}

@@ -173,7 +173,7 @@ const BANDS: [string, number][] = [["70+", 70], ["60–69", 60], ["50–59", 50]
 const bandOf = (percent: number) => BANDS.find(([, lowest]) => percent >= lowest)![0];
 const oneDecimal = (n: number) => Math.round(n * 10) / 10;
 
-/** Each student's total over the questions they answered, as a percentage: as recorded, and with the educator's own mark wherever they gave one. */
+/** Each student's total over the questions in their version of the quiz, as a percentage: as recorded, and with the educator's own mark wherever they gave one. */
 function studentTotals(quiz: Quiz, attempts: QuizAttempt[], ownMarks: EducatorMark[]) {
   const maxOf = new Map(quiz.questions.map((q) => [q.id, q.max_mark]));
   const own = new Map(ownMarks.map((m) => [`${m.submission_id}/${m.question_id}`, m.mark]));
@@ -209,7 +209,7 @@ function totalsBlocks(quiz: Quiz, attempts: QuizAttempt[], ownMarks: EducatorMar
   };
   return [
     { kind: "heading", level: 2, text: "Totals and grade bands" },
-    { kind: "paragraph", lines: [["A student's total is their marks over the questions they answered, as a percentage. \"With the educator's marks\" uses the educator's own mark wherever they gave one, and the recorded mark everywhere else. The quiz is only part of the module's mark, so these are percentages of the quiz."]] },
+    { kind: "paragraph", lines: [["A student's total is their marks over all the questions in their version of the quiz, as a percentage; a question they left unanswered counts as no marks. \"With the educator's marks\" uses the educator's own mark wherever they gave one, and the recorded mark everywhere else. The quiz is only part of the module's mark, so these are percentages of the quiz."]] },
     {
       kind: "table",
       caption: "Students in each grade band, as recorded and with the educator's own marks",
@@ -377,7 +377,9 @@ const percentOf = (part: number, whole: number) => (whole ? Math.round((part / w
  */
 export function judgementSuggestion(input: ReportInput): JudgementSuggestion {
   const { quiz, attempts, findings, decisions, recommendations } = input;
-  const corrections = correctionRows(quiz, attempts, recommendations, acceptedResponses(findings, decisions)).length + ownMarkRows(quiz, attempts, input.ownMarks ?? [], recommendations).length;
+  // A response counts once, however many rows of the report say something about it.
+  const changed = new Set([...correctionRows(quiz, attempts, recommendations, acceptedResponses(findings, decisions)), ...ownMarkRows(quiz, attempts, input.ownMarks ?? [], recommendations)].map((row) => `${row[0]}/${row[1]}`));
+  const corrections = changed.size;
   const responses = attempts.reduce((n, a) => n + a.responses.length, 0);
   const share = percentOf(corrections, responses);
   const totals = studentTotals(quiz, attempts, input.ownMarks ?? []);
@@ -415,7 +417,10 @@ async function currentReportBlocks(ws: Workspace): Promise<SummaryBlock[]> {
 /** Whether the report has been exported ("none"), and whether the exported one is the report the workspace would give now ("current") or has fallen behind it ("stale"). */
 export async function quizReportState(ws: Workspace): Promise<"none" | "current" | "stale"> {
   const written = await ws.fs.readText(`${EXPORTS}/quiz-report.feedbacker-export.md`);
-  if (written === null) return "none";
+  const word = await ws.fs.readBytes(`${EXPORTS}/quiz-report.feedbacker-export.docx`);
+  if (written === null && word === null) return "none";
+  // Both files are the report: one missing is a report that needs exporting again.
+  if (written === null || word === null) return "stale";
   return written === toMarkdown(await currentReportBlocks(ws)) ? "current" : "stale";
 }
 

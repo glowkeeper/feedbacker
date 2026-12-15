@@ -666,6 +666,9 @@ type Warn = (submission: string | null, message: string) => void;
 type Options = { quizId: string; version?: string; actor: Actor; now?: Date };
 
 const bySubmission = (a: ParsedAttempt, b: ParsedAttempt) => a.submission_id.localeCompare(b.submission_id);
+/** Two questions with the same wording are one question only if they show the same pictures: a diagram can be what tells them apart. */
+const questionKey = (q: ParsedQuestion) => `${identity(q.text)}|${(q.figures ?? []).map((f) => f.sha256).join(",")}`;
+
 const inPosition = (a: ParsedAttempt) => [...a.questions].sort((x, y) => x.position - y.position);
 
 /** Each group's label with an id of its own (two labels can make the same slug). */
@@ -697,7 +700,7 @@ function collectQuestions(attempts: ParsedAttempt[], groupOf: (a: ParsedAttempt)
   const seen = new Map<string, Seen>();
   for (const a of attempts) {
     for (const q of inPosition(a)) {
-      const key = identity(q.text);
+      const key = questionKey(q);
       const s = seen.get(key) ?? { key, text: q.text, types: [], marks: [], keys: [], groups: new Set(), figures: [] };
       seen.set(key, s);
       s.types.push(q.type);
@@ -749,7 +752,7 @@ function buildAttempt(a: ParsedAttempt, quiz: Quiz, groupId: string | null, ques
   const responses = [];
   const taken = new Set<string>();
   for (const q of inPosition(a)) {
-    const id = questionId.get(identity(q.text))!;
+    const id = questionId.get(questionKey(q))!;
     if (taken.has(id)) {
       warn(a.submission_id, `question ${q.position} has the same wording as an earlier question in this attempt and was left out`);
       continue;

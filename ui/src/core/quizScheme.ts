@@ -19,7 +19,7 @@ import * as z from "zod";
 import { identifierMatches } from "./identifiers.ts";
 import { type ModelCall, type Quiz, type QuizAttempt, type QuizQuestion, SchemeEvidence, SuggestedScheme } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { type AskInput, modelCallProvenance, mostGiven, planAsks, questionLines, QuizAskError, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
+import { type AskInput, modelCallProvenance, mostGiven, planAsks, noWebAddresses, questionLines, QuizAskError, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun, runAsks } from "./quizAsk.ts";
 import { normalAnswer } from "./quizChecks.ts";
 import { keepSchemeSuggestion, loadQuiz, noRubricSupplied } from "./quizStore.ts";
 import { type ProxyResponse, type ReadingProxy, type ReadingRequest } from "./reading.ts";
@@ -59,7 +59,7 @@ export type SchemePlan = QuizPlan<SchemeAsk>;
 export type SchemeResult = QuizRun<SuggestedScheme>;
 
 const header = (q: QuizQuestion) =>
-  [...questionLines(q), `The key: ${q.key?.trim() || "(not given)"}`, "", "The distinct answers students gave, with the marks and comments the marker gave them:"].join("\n");
+  [...questionLines(q), `The key: ${noWebAddresses(q.key?.trim() || "(not given)")}`, "", "The distinct answers students gave, with the marks and comments the marker gave them:"].join("\n");
 
 /** What the marker gave to the responses that were one answer: the distinct marks, lowest first, and the distinct comments. */
 interface Given {

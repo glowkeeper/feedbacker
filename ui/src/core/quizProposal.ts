@@ -14,7 +14,7 @@ import * as z from "zod";
 import { identifierMatches } from "./identifiers.ts";
 import { MarkProposal, type ModelCall, type Quiz, type QuizQuestion, type QuestionType, ProposalEvidence } from "./models.ts";
 import { PROMPTS } from "./prompts.ts";
-import { type AskInput, modelCallProvenance, mostGiven, planAsks, QuizAskError, questionLines, runAsks, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun } from "./quizAsk.ts";
+import { type AskInput, modelCallProvenance, mostGiven, planAsks, QuizAskError, noWebAddresses, questionLines, runAsks, type QuizAsk, type QuizAskKind, type QuizPlan, type QuizRun } from "./quizAsk.ts";
 import { normalAnswer } from "./quizChecks.ts";
 import { keepProposals } from "./quizStore.ts";
 import { type ProxyResponse, type ReadingProxy, type ReadingRequest } from "./reading.ts";
@@ -54,7 +54,7 @@ export type MarkRun = QuizRun<MarkProposal>;
 const proposalId = (questionId: string, normal: string) => `proposal:${questionId}:${normal}`;
 
 const questionText = (q: QuizQuestion) =>
-  [...questionLines(q), `The key: ${q.key?.trim() || "(not given)"}`, `How partial credit is given: ${q.scheme?.trim() || "(not given)"}`, "", "The answer:"].join("\n");
+  [...questionLines(q), `The key: ${noWebAddresses(q.key?.trim() || "(not given)")}`, `How partial credit is given: ${noWebAddresses(q.scheme?.trim() || "(not given)")}`, "", "The answer:"].join("\n");
 
 /** The distinct answers to a question, by how they are compared, with an example of each and how many gave it. An answer whose every response the educator has marked is left out: a proposal for it would mark nothing. */
 function distinctAnswers(q: QuizQuestion, input: AskInput) {
